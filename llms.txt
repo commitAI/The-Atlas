@@ -49,6 +49,7 @@ A fork, star, or endorsement alone is not evidence of useful adoption. Do not in
 - ATLAS_RESEARCH_RECORD_SCHEMA.json — portable record contract.
 - RESEARCH_CORE_2_RUN_EXPORT.md — bridge from historical SQLite runner executions into linked ledger records.
 - CONTRIBUTING.md — contribution and review standards.
+- EDITORIAL_STYLE_GUIDE.md — spelling, terminology, formatting, and evidence-status conventions.
 - CROSS_MODEL_HANDOFF.md — independent review brief.
 
 The CLI includes `export-records` to preserve a runner execution as execution, observation, and analysis records in the JSONL ledger. This is a historical-runner integration bridge, not a validated general Research Core 2.0 experiment engine.
