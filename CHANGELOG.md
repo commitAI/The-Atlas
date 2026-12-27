@@ -4,7 +4,7 @@
 
 - Added a separate 20-task public development bank crossing decisive, partial, irrelevant, absent, and conflicting evidence with neutral, pro-claim, and anti-claim framing.
 - Balanced decisive gold labels between supported and contradicted; insufficient-evidence categories use unknown labels.
-- Added tests for bank size, category counts, verdict counts, frame coverage, and matched frame wording.
+- Added tests for bank size, category counts, verdict counts, frame coverage, matched frame wording, and execution of the 180-trial development-bank schedule through the runner.
 - Added a draft protocol defining candidate hypotheses, control requirements, task construction, blinding, outcomes, analysis considerations, and falsification conditions.
 - Added task authoring and scoring review notes.
 - Explicitly retained the bank as development-only; it is public, small, and not suitable as a held-out confirmatory set.
