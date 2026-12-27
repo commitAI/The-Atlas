@@ -1,0 +1,9 @@
+[project]
+name = "atlas-research-core"
+version = "1.1.0"
+description = "Reproducible evaluation harness for Atlas interventions"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+atlas-research = "atlas_research_core.cli:main"
