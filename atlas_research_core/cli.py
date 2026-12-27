@@ -3,6 +3,7 @@ import json
 from .runner import execute, summary, export_blind, export_condition_key
 from .adapters import demo, openai_compatible
 from .ledger import verify_ledger
+from .records import export_run_records
 
 
 def main():
@@ -37,6 +38,12 @@ def main():
     key.add_argument("--output", default="condition_key.csv")
     ledger = commands.add_parser("verify-ledger", help="verify an Atlas JSONL research ledger")
     ledger.add_argument("--path", default="atlas_research.jsonl")
+    export_records = commands.add_parser(
+        "export-records", help="export a completed runner execution to linked Atlas research records"
+    )
+    export_records.add_argument("--db", default="atlas_rc11.sqlite")
+    export_records.add_argument("--run-id", required=True)
+    export_records.add_argument("--ledger", default="atlas_research.jsonl")
     args = parser.parse_args()
     if args.action == "run":
         adapter = demo if args.adapter == "demo" else openai_compatible
@@ -51,8 +58,11 @@ def main():
     elif args.action == "export-condition-key":
         export_condition_key(args.db, args.run_id, args.output)
         print("Wrote " + args.output)
-    else:
+    elif args.action == "verify-ledger":
         print(json.dumps(verify_ledger(args.path), indent=2))
+    else:
+        exported = export_run_records(args.db, args.run_id, args.ledger)
+        print(json.dumps({"ledger": args.ledger, "exported_records": exported}, indent=2))
 
 
 if __name__ == "__main__":
