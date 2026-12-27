@@ -14,9 +14,10 @@ python -m atlas_research_core.cli export-records \
 ```
 
 The exporter appends:
-1. An `execution` record containing run metadata, trial manifest, and the SQLite database artifact hash.
-2. One `observation` record for each condition reported by the runner, linked to the execution.
-3. An `analysis` record containing the runner's descriptive report, linked to the execution and observations.
+1. A `protocol` record containing a **retrospective configuration manifest** reconstructed from run metadata. It is not proof of prospective preregistration or a frozen protocol.
+2. An `execution` record containing run metadata, trial manifest, and the SQLite database artifact hash, linked to the protocol manifest.
+3. One `observation` record for each condition reported by the runner, linked to the execution.
+4. An `analysis` record containing the runner's descriptive report, linked to the execution and observations.
 
 The ledger seals each record with the existing hash-chain implementation. Verify it with:
 
