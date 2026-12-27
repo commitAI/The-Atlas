@@ -1,0 +1,10 @@
+{
+  "manifest_id": "atlas_control_match_manifest_draft_v0.1",
+  "status": "template_not_measured",
+  "candidate_control": "ACTIVE_CONTROL_CANDIDATE_v0.1.txt",
+  "atlas_artifact": "THE_ATLAS_v0.8.md",
+  "matching_tolerance_fraction": 0.02,
+  "measurements": [],
+  "reviewers": [],
+  "notes": "Populate one measurement per exact model tokenizer. No token counts are asserted by this template."
+}
