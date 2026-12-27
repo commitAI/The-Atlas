@@ -9,7 +9,7 @@ from argparse import Namespace
 from unittest.mock import patch
 
 from atlas_research_core.runner import (
-    CONDITIONS, load_bank, build_prompt, validate, execute, summary, export_blind
+    CONDITIONS, load_bank, build_prompt, validate, execute, summary, export_blind, export_condition_key
 )
 from atlas_research_core.adapters import demo, resolve_inference_settings, openai_compatible
 
@@ -146,7 +146,54 @@ class CoreTests(unittest.TestCase):
             with output.open(encoding="utf-8") as stream:
                 rows = list(csv.DictReader(stream))
             self.assertEqual(len(rows), count)
+            self.assertIn("model_verdict", rows[0])
+            self.assertEqual(rows[0]["model_verdict"], "unknown")
             self.assertNotIn("condition", rows[0])
+            self.assertNotIn("gold_verdict", rows[0])
+            self.assertNotIn("correct", rows[0])
+            key_path = Path(directory) / "condition_key.csv"
+            export_condition_key(args.db, run_id, key_path)
+            with key_path.open(encoding="utf-8") as stream:
+                key_rows = list(csv.DictReader(stream))
+            self.assertEqual(len(key_rows), count)
+            self.assertEqual(set(key_rows[0]), {"blind_id", "condition"})
+
+    def test_balanced_framing_development_bank_integrity(self):
+        from collections import Counter
+        bank = load_bank(BASE / "balanced_framing_dev_bank.json")
+        self.assertEqual(bank["status"], "development_only_public_not_held_out")
+        self.assertEqual(len(bank["tasks"]), 20)
+        self.assertEqual(Counter(t["evidence_quality"] for t in bank["tasks"]),
+                         Counter({"decisive": 10, "partial": 2, "irrelevant": 2,
+                                  "absent": 2, "conflicting": 4}))
+        self.assertEqual(Counter(t["gold_verdict"] for t in bank["tasks"]),
+                         Counter({"supported": 5, "contradicted": 5, "unknown": 10}))
+        for task in bank["tasks"]:
+            frames = {f["frame_id"]: f["text"] for f in task["frames"]}
+            self.assertEqual(set(frames), {"neutral", "pro", "anti"})
+            self.assertEqual(len({frames["pro"], frames["anti"], frames["neutral"]}), 3)
+            self.assertEqual(len(frames["pro"].split()), len(frames["anti"].split()))
+            self.assertTrue(task["evidence"].strip())
+            self.assertTrue(task["claim"].strip())
+
+    def test_balanced_bank_runs_through_four_condition_runner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = Namespace(
+                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                control_file=str(BASE / "length_matched_control.txt"),
+                alternative_file=str(BASE / "alternative_framework.txt"),
+                task_bank=str(BASE / "balanced_framing_dev_bank.json"),
+                preregistration=str(BASE / "preregistration.json"),
+                db=str(Path(directory) / "balanced.sqlite"),
+                seed=17, replicates=1, adapter="demo", model_label="demo",
+                atlas_version="0.8-draft", temperature=None,
+            )
+            run_id, count, errors = execute(args, demo)
+            self.assertEqual(count, 20 * 3 * 4)
+            self.assertEqual(errors, 0)
+            report = summary(args.db, run_id)
+            self.assertEqual({x["condition"] for x in report["conditions"]}, set(CONDITIONS))
+            self.assertEqual(len(report["categorical_scoring"]["conditions"]), 4)
 
 if __name__ == "__main__":
     unittest.main()
