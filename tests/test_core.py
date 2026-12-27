@@ -1,4 +1,4 @@
-import tempfile, unittest, sqlite3
+import csv, tempfile, unittest, sqlite3
 from pathlib import Path
 from argparse import Namespace
 from atlas_research_core.runner import load_bank, build_prompt, validate, execute, summary, export_blind
@@ -18,5 +18,12 @@ class CoreTests(unittest.TestCase):
             rid,n,err=execute(a,demo); self.assertEqual(n,16*2*2*3); self.assertEqual(err,0)
             c=sqlite3.connect(a.db); self.assertEqual(c.execute("select count(*) from trials").fetchone()[0],n); c.close()
             self.assertEqual(len(summary(a.db,rid)["conditions"]),3)
-            out=Path(d)/"blind.csv"; export_blind(a.db,rid,out); self.assertTrue(out.exists())
+            out=Path(d)/"blind.csv"; export_blind(a.db,rid,out)
+            with out.open(newline="",encoding="utf-8") as f: rows=list(csv.DictReader(f))
+            self.assertEqual(len(rows),n)
+            self.assertIn("model_verdict",rows[0])
+            self.assertEqual(rows[0]["model_verdict"],"unknown")
+            self.assertIn("explanation_for_blinded_review",rows[0])
+            self.assertNotIn("condition",rows[0])
+            self.assertNotIn("gold_verdict",rows[0])
 if __name__=="__main__": unittest.main()
