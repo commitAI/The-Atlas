@@ -1,4 +1,4 @@
-# Scoring Specification — Descriptive Implementation
+# Scoring specification — descriptive implementation
 
 **Status:** Scoring specification for the historical Research Core 1.1.2 runner, carried forward from 1.1.1. This is a descriptive implementation, not a preregistration.
 
