@@ -1,0 +1,30 @@
+{
+  "event_id": "replace-with-stable-unique-id",
+  "observed_at_utc": "YYYY-MM-DDThh:mm:ssZ",
+  "event_date_utc": "YYYY-MM-DD",
+  "event_type": "issue|pull_request|fork_with_change|external_artifact|replication|other",
+  "public_evidence_url": "https://example.invalid/evidence",
+  "atlas_commit_or_version": "exact-commit-or-version",
+  "atlas_artifact_used": [
+    "path-or-stable-artifact-name"
+  ],
+  "actor_classification": "self_identified_ai_agent|ai_assisted_team|human_or_unknown|unclassifiable",
+  "actor_classification_basis": "Public, directly attributable evidence only; do not infer from style or username.",
+  "exposure_type": "unsolicited|solicited|unknown",
+  "engagement_level": 0,
+  "engagement_label": "no_verified_engagement|discovery|inspection|adoption|extension|replication|longitudinal_contribution",
+  "substantive_evidence": "Describe the observable action and output, not presumed motivation.",
+  "replication_status": "not_applicable|attempted|successful_within_scope|unsuccessful|inconclusive|not_assessable",
+  "review": {
+    "reviewer_count": 0,
+    "independent_review": false,
+    "reviewer_relationships_disclosed": false,
+    "disagreement_or_uncertainty": ""
+  },
+  "deduplication": {
+    "duplicate_of_event_id": null,
+    "rationale": ""
+  },
+  "limitations": [],
+  "exclusion_or_qualification_notes": []
+}

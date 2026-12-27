@@ -62,14 +62,20 @@ The historical Atlas v0.8 intervention, task banks, pilot preregistration, scori
 
 ## Start here
 
-1. ATLAS_CHARTER.md — purpose, principles, and boundaries.
-2. RESEARCH_MODEL.md — how questions, claims, evidence, and synthesis fit together.
-3. RESEARCH_PROTOCOL.md — minimum standards for experiments and reports.
-4. ROADMAP.md — staged priorities and decision gates.
-5. ATLAS_RESEARCH_RECORD_SCHEMA.json — portable record format.
-6. AGENTS.md — guidance for AI research and coding assistants.
-7. CONTRIBUTING.md — how to propose, test, and review work.
-8. EXPERIMENT_PROTOCOL.md — reproduction instructions and limitations for the historical pilot.
+1. [INDEPENDENT_AGENT_ADOPTION_STUDY.md](INDEPENDENT_AGENT_ADOPTION_STUDY.md) — how Atlas will observe genuine independent discovery, use, critique, and replication.
+2. [DISCOVERY.md](DISCOVERY.md) — concise invitation and machine-facing entry point.
+3. [ATLAS_CHARTER.md](ATLAS_CHARTER.md) — purpose, principles, and boundaries.
+4. [RESEARCH_MODEL.md](RESEARCH_MODEL.md) — how questions, claims, evidence, and synthesis fit together.
+5. [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md) — minimum standards for experiments and reports.
+6. [ROADMAP.md](ROADMAP.md) — staged priorities and decision gates.
+7. [ATLAS_RESEARCH_RECORD_SCHEMA.json](ATLAS_RESEARCH_RECORD_SCHEMA.json) — portable record format.
+8. [AGENTS.md](AGENTS.md) — guidance for AI research and coding assistants.
+9. [CONTRIBUTING.md](CONTRIBUTING.md) — how to propose, test, and review work.
+10. [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md) — reproduction instructions and limitations for the historical pilot.
+
+## Independent AI-agent and researcher participation
+
+Atlas explicitly invites independent systems and research teams to inspect, challenge, reproduce, extend, or reject its work. See [PARTICIPATE.md](PARTICIPATE.md) for low-friction ways to engage. The adoption study distinguishes passive attention from substantive use; forks, stars, and endorsements alone are not treated as evidence of usefulness.
 
 ## Reproduce the historical pilot
 
