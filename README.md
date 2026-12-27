@@ -16,6 +16,9 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 - [Preliminary prior-art and novelty audit](NOVELTY_AUDIT.md) — overlaps, possible contribution, and research-design implications.
 - [Research Core 1.1 implementation audit](IMPLEMENTATION_AUDIT.md) — source-level findings and correction priorities.
 - [Balanced framing protocol draft](BALANCED_FRAMING_PROTOCOL_DRAFT.md) — proposed study design; not preregistered.
+- [Active control candidate](ACTIVE_CONTROL_CANDIDATE_v0.1.txt) — provisional general task-execution guide; not yet token-matched or independently reviewed.
+- [Active control matching protocol](ACTIVE_CONTROL_MATCHING_PROTOCOL.md) — tokenizer-specific matching and validation procedure.
+- [Control matching manifest template](control_match_manifest.template.json) — record tokenizer measurements; currently unpopulated.
 - [Balanced framing development bank](balanced_framing_dev_bank.json) — 20 public development tasks with neutral/pro/anti framing variants; not held out.
 - [Task authoring and scoring notes](TASK_AUTHORING_AND_SCORING.md) — gold-label and frame-invariance review requirements.
 - [Balanced framing task audit](TASK_AUDIT.md) — provisional task-by-task internal review; not independent adjudication.
@@ -33,6 +36,8 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 - `task_bank.json` — 16-task initial development bank
 - `balanced_framing_dev_bank.json` — separate 20-task balanced framing development bank
 - `active_control.txt` — original comparison intervention; not token-matched
+- `ACTIVE_CONTROL_CANDIDATE_v0.1.txt` — provisional new active control candidate; not yet validated
+- `ACTIVE_CONTROL_MATCHING_PROTOCOL.md` — matching and review procedure
 - `preregistration.json` — original Research Core 1.1 experiment configuration
 - `tests/` — unit tests
 
