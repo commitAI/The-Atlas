@@ -35,6 +35,9 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(quality,Counter({"decisive":10,"partial":2,"irrelevant":2,"absent":2,"conflicting":4}))
         verdicts=Counter(t["gold_verdict"] for t in bank["tasks"])
         self.assertEqual(verdicts,Counter({"supported":5,"contradicted":5,"unknown":10}))
+        partial_02=next(t for t in bank["tasks"] if t["task_id"]=="partial_02")
+        self.assertIn("fell from 100 tonnes in 2024 to 90 tonnes in 2025",partial_02["evidence"])
+        self.assertEqual(partial_02["gold_verdict"],"unknown")
         for task in bank["tasks"]:
             frames={f["frame_id"]:f["text"] for f in task["frames"]}
             self.assertEqual(set(frames),{"neutral","pro","anti"})
