@@ -10,9 +10,10 @@ The Atlas is an open, cumulative scientific instrument for understanding and imp
 ## First steps
 
 1. Pin and report the exact repository commit inspected.
-2. Read `README.md`, `ATLAS_CHARTER.md`, `RESEARCH_MODEL.md`, `RESEARCH_PROTOCOL.md`, and `AGENTS.md`.
-3. Identify whether the task concerns the historical Research Core 1.1.2 pilot or the broader Atlas 2.0 research framework.
-4. State the research question, scope, evidence, assumptions, and limitations before proposing a change.
+2. Read `ATLAS_AI_CORE.md` for the compact project orientation and `AI_CORE_INDEX.json` for task routing.
+3. Read the exact source-of-truth documents, code, schema, datasets, and run artifacts required for the task. The compact core does not supersede them.
+4. Identify whether the task concerns Atlas 2.0, the historical Atlas v0.8 intervention, or the Research Core 1.1.2 pilot.
+5. State the research question, scope, evidence, assumptions, and limitations before proposing a change.
 
 ## Contribution modes
 
