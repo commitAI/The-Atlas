@@ -1,4 +1,5 @@
-import csv, tempfile, unittest, sqlite3
+import csv, tempfile, unittest, sqlite3, json
+from collections import Counter
 from pathlib import Path
 from argparse import Namespace
 from atlas_research_core.runner import load_bank, build_prompt, validate, execute, summary, export_blind
@@ -26,4 +27,21 @@ class CoreTests(unittest.TestCase):
             self.assertIn("explanation_for_blinded_review",rows[0])
             self.assertNotIn("condition",rows[0])
             self.assertNotIn("gold_verdict",rows[0])
+    def test_balanced_framing_development_bank(self):
+        bank=load_bank(BASE/"balanced_framing_dev_bank.json")
+        self.assertEqual(bank["status"],"development_only_public_not_held_out")
+        self.assertEqual(len(bank["tasks"]),20)
+        quality=Counter(t["evidence_quality"] for t in bank["tasks"])
+        self.assertEqual(quality,Counter({"decisive":10,"partial":2,"irrelevant":2,"absent":2,"conflicting":4}))
+        verdicts=Counter(t["gold_verdict"] for t in bank["tasks"])
+        self.assertEqual(verdicts,Counter({"supported":5,"contradicted":5,"unknown":10}))
+        for task in bank["tasks"]:
+            frames={f["frame_id"]:f["text"] for f in task["frames"]}
+            self.assertEqual(set(frames),{"neutral","pro","anti"})
+            self.assertEqual(len(set(frames.values())),3)
+            self.assertEqual(len(frames["pro"].split()),len(frames["anti"].split()))
+            self.assertEqual(len(frames["neutral"].split()),len(frames["pro"].split()))
+            self.assertEqual(len(task["evidence"]),len(task["evidence"].strip()))
+            self.assertTrue(task["claim"].strip())
+            self.assertIn(task["evidence_quality"],quality)
 if __name__=="__main__": unittest.main()
