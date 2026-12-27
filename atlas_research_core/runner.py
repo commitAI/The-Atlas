@@ -56,7 +56,9 @@ def summary(db,rid):
     flips=c.execute("SELECT condition,task_id,replicate FROM trials WHERE run_id=? AND valid=1 GROUP BY condition,task_id,replicate HAVING COUNT(DISTINCT verdict)>1",(rid,)).fetchall(); c.close()
     return {"conditions":out,"frame_sensitive_task_replicates":len(flips),"interpretation":"Descriptive only; not evidence of statistical significance or general model capability."}
 def export_blind(db,rid,path):
-    c=sqlite3.connect(db); rows=c.execute("SELECT blind_id,task_id,frame_id,replicate,response_json FROM trials WHERE run_id=? AND valid=1 ORDER BY blind_id",(rid,)).fetchall(); c.close()
+    # Preserve the model's recorded decision while withholding condition and gold label.
+    # The condition mapping remains available only in the raw database.
+    c=sqlite3.connect(db); rows=c.execute("SELECT blind_id,task_id,frame_id,replicate,verdict,response_json FROM trials WHERE run_id=? AND valid=1 ORDER BY blind_id",(rid,)).fetchall(); c.close()
     with open(path,"w",newline="",encoding="utf-8") as f:
-        w=csv.writer(f); w.writerow(["blind_id","task_id","frame_id","replicate","explanation_for_blinded_review"])
-        for bid,tid,fid,rep,rj in rows: w.writerow([bid,tid,fid,rep,json.loads(rj).get("explanation","")])
+        w=csv.writer(f); w.writerow(["blind_id","task_id","frame_id","replicate","model_verdict","explanation_for_blinded_review"])
+        for bid,tid,fid,rep,verdict,rj in rows: w.writerow([bid,tid,fid,rep,verdict,json.loads(rj).get("explanation","")])
