@@ -18,7 +18,7 @@ DOCUMENTS = {
     "RESEARCH_PROTOCOL.md", "ROADMAP.md", "AGENTS.md",
     "CONTRIBUTING.md", "PARTICIPATE.md",
     "DISCOVERY.md", "DISCOVERY.json", "MCP_DEPLOYMENT.md",
-    "llms.txt", "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
 }
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
