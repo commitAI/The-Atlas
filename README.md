@@ -48,6 +48,8 @@ Requires Python 3.10+; no third-party packages are required.
 ```bash
 python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 python -m atlas_research_core.cli run --adapter demo --task-bank balanced_framing_dev_bank.json --db balanced-demo.sqlite
+python -m atlas_research_core.cli export-blind --db balanced-demo.sqlite --run-id RUN_ID --output blind_review.csv
+python -m atlas_research_core.cli export-condition-key --db balanced-demo.sqlite --run-id RUN_ID --output condition_key_RESTRICT_ACCESS.csv
 python -m unittest discover -s tests -v
 ```
 
