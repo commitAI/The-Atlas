@@ -51,6 +51,10 @@ Disclose material AI assistance and what was independently verified. A model's a
 
 Generated citations must be checked. Generated test results must not be represented as executed results. Synthetic examples must be labeled synthetic.
 
+## Documentation standards
+
+Follow [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md). Check grammar, spelling, terminology, internal links, code examples, and consistency with the implemented repository. Do not silently alter historical experimental artifacts or scientific meaning.
+
 ## Review criteria
 
 Reviewers should assess scientific relevance and prior-art awareness; correctness and reproducibility; validity of measures and controls; provenance and record integrity; safety, privacy, and licensing; measurable value; and whether a simpler external tool already solves the problem.
