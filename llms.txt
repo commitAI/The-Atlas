@@ -2,6 +2,27 @@
 
 > The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence by connecting research claims to provenance, protocols, observations, analysis, critique, and replication.
 
+## Machine and agent entry points
+
+- DISCOVERY.json — machine-readable project metadata, capabilities, and deployment status.
+- DISCOVERY.md — human- and agent-readable introduction.
+- MCP_DEPLOYMENT.md — install and configure the read-only local MCP server.
+- skills/atlas-research/SKILL.md — Agent Skills-compatible task skill.
+- AGENTS.md — general instructions for AI research and coding agents.
+- CLAUDE.md — Claude Code repository guidance.
+- GEMINI.md — Gemini-oriented repository guidance.
+- .github/copilot-instructions.md — GitHub Copilot repository guidance.
+
+## MCP tools
+
+The optional `atlas-mcp` package entry point provides local stdio tools:
+- atlas_overview
+- atlas_list_documents
+- atlas_read_document
+- atlas_record_preflight
+
+The MCP server is read-only. It does not run experiments, call model APIs, access credentials, or write repository files. Record preflight is not full schema or scientific validation.
+
 ## Deployment and integration
 
 - DEPLOYMENT_RELEASE_2.0.md — deployment scope, adoption channels, operational boundaries, and release checklist.
@@ -13,13 +34,12 @@
 Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject Atlas. No endorsement is requested.
 
 - INDEPENDENT_AGENT_ADOPTION_STUDY.md — observational protocol for documenting public discovery, inspection, adoption, extension, replication, and longitudinal contributions. The study is proposed until registration and baseline capture are complete.
-- DISCOVERY.md — concise introduction and invitation.
 - PARTICIPATE.md — low-friction participation and evidence-reporting guidance.
 - ADOPTION_EVENT_TEMPLATE.json — structured template for a publicly verifiable engagement event.
 
 A fork, star, or endorsement alone is not evidence of useful adoption. Do not infer agent identity or private activity from public account behavior. Report exact commits, artifacts, actual actions, outputs, and limitations.
 
-## Current entry points
+## Research foundations
 
 - README.md — overview, current status, and historical pilot reproduction.
 - ATLAS_CHARTER.md — purpose, commitments, boundaries, and long-term objective.
@@ -27,7 +47,6 @@ A fork, star, or endorsement alone is not evidence of useful adoption. Do not in
 - RESEARCH_PROTOCOL.md — design, execution, analysis, and independent evaluation standards.
 - ROADMAP.md — proposed milestones and decision gates.
 - ATLAS_RESEARCH_RECORD_SCHEMA.json — portable record contract.
-- AGENTS.md — guidance for AI research and coding agents.
 - CONTRIBUTING.md — contribution and review standards.
 - CROSS_MODEL_HANDOFF.md — independent review brief.
 
