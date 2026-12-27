@@ -2,7 +2,7 @@
 
 **Version:** 0.1-draft  
 **Status:** design proposal; not registered, implemented, or run  
-**Budget authorization ceiling:** USD 100 for paid inference and hosted execution combined  
+**Budget policy:** no standing dollar ceiling is set by this protocol; resources and costs are disclosed per run  
 **Execution strategy:** local-first, hosted inference only where needed
 
 ## 1. Research question
@@ -38,20 +38,20 @@ An inventory entry becomes eligible for a run only after an operator verifies:
 - safety and tool-permission profile;
 - known evaluation or benchmark contamination risks.
 
-Record unavailable, incompatible, unlicensed, or over-budget entries with reasons. Never silently drop them. Refresh the discovery inventory on a declared schedule; freeze a dated snapshot for each experiment.
+Record unavailable, incompatible, unlicensed, or resource-infeasible entries with reasons. Never silently drop them. Refresh the discovery inventory on a declared schedule; freeze a dated snapshot for each experiment.
 
 “Open-weight” describes availability of weights, not necessarily open training data, training code, or unrestricted licensing. Classify these separately.
 
 ## 4. Initial study design
 
-Use a staged design to avoid spending the budget on a huge, uninterpretable Cartesian product.
+Use a staged design to avoid consuming resources on a huge, uninterpretable Cartesian product.
 
 **Stage 0 — inventory and environment validation**
 - Create a dated candidate inventory with exact versions.
 - Validate local runtime on at least one small model.
 - Validate a hosted inference route only if local execution cannot cover a selected model.
 - Validate framework installation and tool isolation with synthetic tasks.
-- No capability claims; no paid calls unless explicitly included in the frozen run budget.
+- No capability claims; any external service use must follow its actual access terms and an explicitly recorded authorization.
 
 **Stage 1 — model-only screening**
 - Select a stratified, feasible sample across model families and size classes.
@@ -103,15 +103,15 @@ Report counts and denominators, not only percentages. Treat tasks and repeated r
 
 ## 7. Resource and safety controls
 
-- The combined paid-inference/hosted-execution authorization ceiling is USD 100. This is a ceiling, not a spending target.
+- There is no standing dollar ceiling in this protocol. Each run records its resource plan and any applicable authorization before execution; do not invent a budget or assume spending is authorized.
 - Prefer local inference when feasible; report hardware, energy proxies if measured, runtime, and memory. Local compute is not costless and must not be described as free.
-- Before any paid run, freeze exact model IDs, prices, maximum input/output tokens, concurrency, timeout, and maximum trial count.
+- Before using a paid or metered service, verify the applicable terms and current prices, and record exact model IDs, expected usage, token limits, concurrency, timeout, and trial count. Seek research access, grants, free tiers, or explicit provider sponsorship where appropriate, but never presume that scientific use makes a service free.
 - Use provider-side spending limits where available. Workflow estimates are not billing hard caps.
-- Fail closed when model identity, price, or budget cannot be verified.
+- Fail closed when model identity, access terms, or applicable usage charges cannot be verified. If access is explicitly free or sponsored, record the basis and scope of that access.
 - No automatic retries that incur hidden charges. A retry is a separately recorded attempt.
 - Agent tools run in isolated, disposable sandboxes with least privilege, no access to secrets, no unrestricted host filesystem, and no uncontrolled network access.
 - Never expose repository credentials or API keys to agent tasks. Log tool permissions and attempted boundary violations.
-- Stop on budget exhaustion, repeated infrastructure failure, unexpected external side effects, or a safety boundary violation.
+- Stop when a run-specific resource limit is reached, on repeated infrastructure failure, unexpected external side effects, or a safety boundary violation.
 
 ## 8. Provenance record
 
