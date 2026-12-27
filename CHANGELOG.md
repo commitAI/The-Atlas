@@ -1,5 +1,13 @@
 # Changelog
 
+## Active control design iteration — 2026-12-26
+
+- Added a provisional general task-execution active-control candidate with sectioning and structured examples intended to control for general instruction organization without reproducing Atlas-specific evidence-analysis operations.
+- Added a matching protocol requiring tokenizer-specific measurement for each exact model revision, a predeclared tolerance, independent contamination/effort review, and a development-only pilot.
+- Added a manifest template for recording model/tokenizer provenance and measured counts; it intentionally contains no fabricated measurements.
+- Candidate length is approximately 1,285 words versus approximately 1,300 words for Atlas v0.8, but word-count similarity is not token matching. No tokenizer-specific counts, independent review, or live pilot have been completed.
+- Retained the original `active_control.txt` unchanged for provenance; it remains unsuitable for confirmatory causal comparisons.
+
 ## Run metadata improvement — 2026-12-26
 
 - Expanded run-level metadata with Python version, platform, adapter configuration, endpoint host/path, requested model, fixed temperature, response format, and timeout where applicable.
