@@ -100,7 +100,7 @@ def execute(args,adapter_fn):
     run_metadata={"task_count":len(bank["tasks"]),"trial_count":len(schedule),
         "python_version":platform.python_version(),"platform":platform.platform(),
         "adapter_config":adapter_metadata(args),"schedule_sha256":schedule_sha256,
-        "blind_id_scheme":"seeded_rng_48bit_hex_v1"}
+        "blind_id_scheme":"run_scoped_sha256_64bit_v1"}
     c.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         (run_id,datetime.now(timezone.utc).isoformat(),args.adapter,args.model_label,args.seed,args.replicates,
          digest(atlas),args.atlas_version,digest(control),canonical_hash(bank),canonical_hash(prereg),
@@ -115,7 +115,7 @@ def execute(args,adapter_fn):
         except Exception as e:
             error=f"{type(e).__name__}: {e}"; errors+=1
         input_tokens,output_tokens=_usage_counts(usage)
-        blind_id="B"+format(rng.getrandbits(48),"012x")
+        blind_id="B"+digest(f"{run_id}:{i}")[:16]
         c.execute("""INSERT INTO trials
           (trial_id,run_id,task_id,condition,frame_id,replicate,order_index,blind_id,
            prompt_sha256,prompt,response_json,verdict,correct,valid,latency_ms,usage_json,error,
