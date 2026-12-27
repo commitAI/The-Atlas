@@ -1,4 +1,4 @@
-# The Atlas — Research Core 1.1.1
+# The Atlas — Research Core 1.1.2
 
 **An open experimental harness for comparing observable language-model responses under four prompt conditions.**
 
@@ -39,7 +39,7 @@ python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID 
 python -m atlas_research_core.cli export-condition-key --db live.sqlite --run-id RUN_ID --output condition_key.csv
 ```
 
-Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdict flips, validity, and latency. Metrics are descriptive only.
+Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdict flips, validity, and latency. Metrics are descriptive only. Each run records a canonical schedule hash and adapter metadata; provider usage is retained both raw and as normalized input/output token counts. The blinded review export contains evidence, frame text, claim, and model response, but omits condition, gold label, task ID, and frame ID. Keep the separate condition-key file restricted until blinded review is locked.
 
 ## Research materials
 - `THE_ATLAS_v0.8.md` — original framework, preserved as the intervention.
