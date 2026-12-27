@@ -22,6 +22,10 @@ class MCPServerTests(unittest.TestCase):
         text = mcp_server.atlas_read_document("README.md")
         self.assertIn("scientific instrument", text)
 
+    def test_reads_bundled_editorial_style_guide(self):
+        text = mcp_server.atlas_read_document("EDITORIAL_STYLE_GUIDE.md")
+        self.assertIn("US English", text)
+
     def test_rejects_unlisted_document(self):
         with self.assertRaises(ValueError):
             mcp_server.atlas_read_document("../pyproject.toml")
