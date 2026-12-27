@@ -1,5 +1,13 @@
 # Changelog
 
+## Research Core 1.1.2 package metadata alignment
+
+- Align the package metadata and `atlas_research_core.__version__` with the 1.1.2 implementation documented in the README and changelog.
+- Correct the README's PR #14 reference now that the architecture-reduction proposal is merged.
+- Update the cross-model handoff to describe the four-condition Research Core 1.1.2 pilot and the current Inspect migration investigation.
+- No runtime behavior, task data, historical results, or dependencies are changed by this documentation/metadata correction.
+
+
 ## Research Core 1.1.2 — reproducibility and blinded review corrections
 
 - Record a canonical SHA-256 hash of the seeded trial schedule and use run-scoped deterministic blind IDs.

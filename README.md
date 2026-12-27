@@ -13,7 +13,8 @@ The current proposal is to reuse established evaluation and optimization systems
 See:
 - `ARCHITECTURE_REDUCTION_AND_PRIOR_ART_1.0.md` — current architecture-reduction proposal and prior-art register.
 - `ATLAS_V0.8_OPERATOR_REDUNDANCY_MAP.md` — component-level overlap assessment for the v0.8 operator set.
-- [Draft PR #14](https://github.com/commitAI/The-Atlas/pull/14) — review the proposal before any migration or deprecation.
+- `INSPECT_MIGRATION_ASSESSMENT_0.1.md` — source-level migration assessment; no replacement has yet been adopted.
+- [Merged PR #14](https://github.com/commitAI/The-Atlas/pull/14) — architecture reduction and prior-art review.
 
 The only provisional research direction is to test whether a lean protocol can add measurable reliability to claims of AI self-improvement under independent, repeated, leakage-resistant evaluation. This is not yet a novelty claim. Direct comparisons with AIDE², Darwin Gödel Machine, RSI-Compass, EvalResearchBench, GEPA and related work are required.
 
