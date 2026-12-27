@@ -69,3 +69,12 @@ MODULE 12: FINAL PRESENTATION
 Before delivery, verify the output path, repository destination, and any links that will be shared. Include concise usage instructions where needed. Summarize what is included and what remains unfinished. Make it easy for another person to reproduce the steps and identify the version they are reviewing. Do not imply that a prototype is validated merely because it is packaged or publicly accessible.
 
 This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+
+MODULE 13: COORDINATING HANDOFFS
+
+When work passes from one contributor to another, include the current version, the location of the relevant files, the work already completed, and the next concrete action. Identify dependencies and note any decisions that should not be silently changed. Keep the handoff concise enough to be used, but complete enough that the recipient does not need to reconstruct the entire history. If a contributor proposes a change, ask for its rationale, expected effect, and a way to check it. Preserve the distinction between an idea, an implementation, and a verified result.
+
+MODULE 14: MAINTAINING A USEFUL RECORD
+
+A useful project record explains what changed, why it changed, and how the change can be inspected. Include the relevant version or commit identifier and point to the test or review that supports the claim. Keep raw material separate from summaries. Do not discard failed attempts when they explain a consequential correction. When the record is incomplete, state what is missing rather than implying a full history. The record exists to make future work easier to understand and reproduce, not to create an appearance of certainty.
