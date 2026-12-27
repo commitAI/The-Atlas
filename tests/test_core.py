@@ -100,8 +100,23 @@ class CoreTests(unittest.TestCase):
             key=Path(d)/"condition-key.csv"; export_condition_key(a.db,rid,key)
             with key.open(newline="",encoding="utf-8") as f: key_rows=list(csv.DictReader(f))
             self.assertEqual(len(key_rows),n)
-            self.assertIn("condition",key_rows[0])
+            self.assertEqual(set(key_rows[0]),{"blind_id","condition"})
             self.assertNotIn("condition",rows[0])
+
+    def test_provider_usage_and_request_metadata_are_persisted(self):
+        with tempfile.TemporaryDirectory() as d:
+            args=self._args(Path(d)/"usage.db",seed=22,replicates=1)
+            def fake_adapter(prompt):
+                return {"verdict":"unknown","explanation":"test response","model":"provider-model-revision",
+                        "provider_request_id":"req-test-123",
+                        "usage":{"prompt_tokens":123,"completion_tokens":17}}
+            rid,n,err=execute(args,fake_adapter)
+            self.assertEqual(err,0)
+            c=sqlite3.connect(args.db)
+            row=c.execute("SELECT returned_model,provider_request_id,input_tokens,output_tokens,usage_json FROM trials WHERE run_id=? LIMIT 1",(rid,)).fetchone()
+            c.close()
+            self.assertEqual(row[:4],("provider-model-revision","req-test-123",123,17))
+            self.assertEqual(json.loads(row[4]),{"prompt_tokens":123,"completion_tokens":17})
 
     def test_seed_reproduces_assignment_and_blind_ids(self):
         with tempfile.TemporaryDirectory() as d:
