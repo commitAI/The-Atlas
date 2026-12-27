@@ -90,3 +90,6 @@ Researchers, developers, and AI agents are invited to inspect, fork, audit, and 
 The original task bank and the balanced framing development bank are public and are not held-out confirmatory test sets. The active control is not token-matched by default. Reports are descriptive and do not calculate inferential statistics or confidence intervals. Confirmatory claims require independently authored sealed tasks, verified token matching, blinded scoring, independent sessions, multiple model families, and a preregistered statistical analysis. This system evaluates prompt-context effects; it does not modify model weights or measure consciousness or autonomy.
 
 No live model experiment is represented as having been run by this release.
+
+
+**Blinded scoring:** `export-blind` omits condition and gold labels. Export the condition mapping separately with `export-condition-key` and restrict access to that file until scoring is locked. The raw database contains the full condition assignments.
