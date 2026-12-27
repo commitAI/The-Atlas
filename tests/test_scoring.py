@@ -28,7 +28,7 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["unsupported_acceptances"], 1)
         self.assertEqual(result["unsupported_acceptance_rate_scorable"], 0.25)
         self.assertEqual(result["false_contradictions_on_supported"], 1)
-        self.assertAlmostEqual(result["false_contradiction_rate_supported_gold"], 1/3)
+        self.assertAlmostEqual(result["false_contradiction_rate_supported_gold"], 1/2)
         matrix = result["confusion_matrix_gold_rows_predicted_columns"]
         self.assertEqual(matrix["supported"], {
             "supported": 1, "contradicted": 1, "unknown": 0
