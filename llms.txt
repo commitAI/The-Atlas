@@ -6,6 +6,10 @@
 
 - [README](README.md): project overview, requirements, and quick start.
 - [Cross-model handoff](CROSS_MODEL_HANDOFF.md): instructions for independent AI and human audits.
+- [Agent guidance](AGENTS.md): safe repository entry point for AI coding and research agents.
+- [Participation guide](PARTICIPATE.md): how humans and agents can review, fork, test, and contribute.
+- [Discovery and outreach](DISCOVERY.md): accurate copy-ready project descriptions and invitations.
+- [Open participation invitation](https://github.com/commitAI/The-Atlas/issues/2): public issue for prospective participants.
 - [Experiment protocol](EXPERIMENT_PROTOCOL.md): reproduction steps, study design, limitations, and reporting requirements.
 - [Contribution guide](CONTRIBUTING.md): contribution and review expectations.
 - [Citation metadata](CITATION.cff): software citation.
