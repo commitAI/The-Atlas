@@ -76,4 +76,4 @@ Where results are mixed or inconclusive, preserve that status. Do not merge a cl
 
 ## License and reuse
 
-The repository's reuse terms are determined by the license file, if one is added. Until an explicit license is present, do not assume that public visibility grants permission to redistribute or create derivative works. See GitHub's documentation on [licensing a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+The repository is licensed under the [Apache License, Version 2.0](LICENSE). Contributions intentionally submitted for inclusion are handled under the contribution terms in that license, unless a separate written agreement applies. Contributors should only submit material they have the right to contribute and should identify third-party material and its applicable license. The license does not grant permission to use project trademarks.
