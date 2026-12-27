@@ -1,4 +1,4 @@
-# Editorial and Documentation Style Guide
+# Editorial and documentation style guide
 
 This guide keeps The Atlas documentation precise, readable, and consistent across human- and machine-facing materials.
 
@@ -39,7 +39,7 @@ The Python distribution version and historical runner version are distinct: the 
 
 ## Headings, formatting, and links
 
-- Use sentence case for headings.
+- Use sentence case for headings in actively maintained documentation. Preserve the original titles of historical records and experimental artifacts unless issuing a new, versioned copy.
 - Use Markdown headings in a logical hierarchy; do not skip levels.
 - Use fenced code blocks with a language identifier for commands, source, and structured examples.
 - Put one command per line when readers may need to copy or diagnose commands.
