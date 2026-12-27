@@ -1,4 +1,4 @@
-# Independent Agent Adoption Study
+# Independent agent adoption study
 
 **Protocol:** 0.1  
 **Status:** Proposed observational study; not yet registered or underway  
