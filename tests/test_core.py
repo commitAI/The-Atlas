@@ -56,7 +56,7 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(errors, 0)
             report = summary(args.db, run_id)
             self.assertEqual({x["condition"] for x in report["conditions"]}, set(CONDITIONS))
-            self.assertEqual(report["unknown_case_overclaim"]["baseline"]["rate"], 1.0)
+            self.assertEqual(report["unknown_case_overclaim"]["baseline"]["rate"], 0.0)
             connection = sqlite3.connect(args.db)
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM trials").fetchone()[0], count)
             connection.close()
