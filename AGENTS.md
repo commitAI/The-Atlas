@@ -42,6 +42,10 @@ A system that generated a hypothesis or intervention should not be the sole eval
 
 If you analyze your own prior output, label it self-review. It is useful but is not independent confirmation.
 
+## Documentation quality
+
+Follow [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md) for spelling, terminology, formatting, version references, and evidence-status language. Preserve historical experimental artifacts; do not silently edit interventions, task banks, preregistrations, or raw results.
+
 ## Reporting format
 
 For substantive work, report repository and exact commit; question and scope; files and artifacts inspected; commands actually executed; verified observations; inferences and hypotheses; changes and exact locations; tests and actual results; unresolved questions; and evidence that would change the conclusion.
