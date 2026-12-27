@@ -44,4 +44,11 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(len(task["evidence"]),len(task["evidence"].strip()))
             self.assertTrue(task["claim"].strip())
             self.assertIn(task["evidence_quality"],quality)
+    def test_balanced_bank_executes_in_runner(self):
+        with tempfile.TemporaryDirectory() as d:
+            a=Namespace(atlas_file=str(BASE/"THE_ATLAS_v0.8.md"),control_file=str(BASE/"active_control.txt"),task_bank=str(BASE/"balanced_framing_dev_bank.json"),preregistration=str(BASE/"preregistration.json"),db=str(Path(d)/"balanced.db"),seed=17,replicates=1,adapter="demo",model_label="demo",atlas_version="0.8-draft")
+            rid,n,err=execute(a,demo)
+            self.assertEqual(n,20*3*3)
+            self.assertEqual(err,0)
+            self.assertEqual(len(summary(a.db,rid)["conditions"]),3)
 if __name__=="__main__": unittest.main()
