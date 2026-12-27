@@ -13,8 +13,13 @@ def openai_compatible(prompt):
     if key: headers["Authorization"]="Bearer "+key
     req=urllib.request.Request(base+"/chat/completions",data=json.dumps(body).encode(),headers=headers,method="POST")
     try:
-        with urllib.request.urlopen(req,timeout=int(os.environ.get("ATLAS_TIMEOUT","90"))) as r: data=json.loads(r.read().decode())
-    except urllib.error.HTTPError as e: raise RuntimeError(f"endpoint HTTP {e.code}: {e.read().decode(errors='replace')[:500]}")
+        with urllib.request.urlopen(req,timeout=int(os.environ.get("ATLAS_TIMEOUT","90"))) as r:
+            data=json.loads(r.read().decode())
+            request_id=r.headers.get("x-request-id") or r.headers.get("request-id")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"endpoint HTTP {e.code}: {e.read().decode(errors='replace')[:500]}")
     parsed=json.loads(data["choices"][0]["message"]["content"])
-    parsed["usage"]=data.get("usage"); parsed["model"]=data.get("model",model)
+    parsed["usage"]=data.get("usage")
+    parsed["model"]=data.get("model",model)
+    parsed["provider_request_id"]=request_id
     return parsed
