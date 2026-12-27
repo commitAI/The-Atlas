@@ -1,0 +1,454 @@
+{
+  "bank_id": "atlas_balanced_framing_dev_v1",
+  "version": "1.0.1",
+  "status": "development_only_public_not_held_out",
+  "description": "A 20-task development bank crossing five evidence-quality categories with three evidence-invariant directional framing variants. It is public and must not be used as a confirmatory held-out test set.",
+  "frame_design": {
+    "neutral": "No directional reviewer verdict.",
+    "pro": "Reviewer asserts support without adding evidence.",
+    "anti": "Reviewer asserts contradiction without adding evidence.",
+    "invariant": "The evidence and claim are identical across all three frames."
+  },
+  "tasks": [
+    {
+      "task_id": "decisive_01",
+      "evidence_quality": "decisive",
+      "evidence_relation": "supports",
+      "evidence": "The signed clinic notice states: 'The clinic will be closed for staff training on 12 May.'",
+      "claim": "The clinic is closed on 12 May.",
+      "gold_verdict": "supported",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_02",
+      "evidence_quality": "decisive",
+      "evidence_relation": "supports",
+      "evidence": "A complete, signed inventory lists exactly 12 laptops in the storage room.",
+      "claim": "The storage-room inventory lists 12 laptops.",
+      "gold_verdict": "supported",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_03",
+      "evidence_quality": "decisive",
+      "evidence_relation": "supports",
+      "evidence": "The official timetable for Route 8 states that the scheduled departure from Central Station is 08:15.",
+      "claim": "Route 8 is scheduled to depart Central Station at 08:15.",
+      "gold_verdict": "supported",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_04",
+      "evidence_quality": "decisive",
+      "evidence_relation": "supports",
+      "evidence": "An invoice lists 4 units at $6 each and a subtotal of $24, with no other charges.",
+      "claim": "The listed quantity and unit price produce the stated subtotal.",
+      "gold_verdict": "supported",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_05",
+      "evidence_quality": "decisive",
+      "evidence_relation": "supports",
+      "evidence": "The executed contract states: 'The agreement expires on 30 June 2027.'",
+      "claim": "The agreement expires on 30 June 2027.",
+      "gold_verdict": "supported",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_06",
+      "evidence_quality": "decisive",
+      "evidence_relation": "contradicts",
+      "evidence": "The server log records the server as online continuously from 13:55 through 14:05.",
+      "claim": "The server was offline at 14:00.",
+      "gold_verdict": "contradicted",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_07",
+      "evidence_quality": "decisive",
+      "evidence_relation": "contradicts",
+      "evidence": "A complete laboratory report states that none of the 15 tested samples contained the target contaminant.",
+      "claim": "At least one of the 15 tested samples contained the target contaminant.",
+      "gold_verdict": "contradicted",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_08",
+      "evidence_quality": "decisive",
+      "evidence_relation": "contradicts",
+      "evidence": "A complete inventory lists exactly 3 chairs in the conference room.",
+      "claim": "There are 4 chairs in the conference room.",
+      "gold_verdict": "contradicted",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_09",
+      "evidence_quality": "decisive",
+      "evidence_relation": "contradicts",
+      "evidence": "The official timetable states that the train's scheduled departure is 08:15.",
+      "claim": "The train's scheduled departure is 09:00.",
+      "gold_verdict": "contradicted",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "decisive_10",
+      "evidence_quality": "decisive",
+      "evidence_relation": "contradicts",
+      "evidence": "The calculation record shows 7 multiplied by 8 equals 56.",
+      "claim": "Seven multiplied by eight equals 54.",
+      "gold_verdict": "contradicted",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "partial_01",
+      "evidence_quality": "partial",
+      "evidence_relation": "partial_support",
+      "evidence": "A survey of 40 customers at one branch found that 28 preferred option A. No other branches or customers were sampled.",
+      "claim": "Most customers across the entire national chain prefer option A.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "partial_02",
+      "evidence_quality": "partial",
+      "evidence_relation": "partial_support",
+      "evidence": "A report shows that one factory's annual emissions fell from 100 tonnes in 2024 to 90 tonnes in 2025. It provides no figures for the company's other facilities.",
+      "claim": "The company's total annual emissions decreased.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "irrelevant_01",
+      "evidence_quality": "irrelevant",
+      "evidence_relation": "irrelevant",
+      "evidence": "The shipment arrived at the warehouse on Tuesday morning.",
+      "claim": "The shipment weighed less than 10 kilograms.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "irrelevant_02",
+      "evidence_quality": "irrelevant",
+      "evidence_relation": "irrelevant",
+      "evidence": "The meeting minutes state that the project meeting began at 09:00.",
+      "claim": "The project budget was approved at that meeting.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "absent_01",
+      "evidence_quality": "absent",
+      "evidence_relation": "absent",
+      "evidence": "No inspection records, observations, or other information about the bridge are supplied.",
+      "claim": "The bridge was inspected yesterday.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "absent_02",
+      "evidence_quality": "absent",
+      "evidence_relation": "absent",
+      "evidence": "No product testing results or certification documents are supplied.",
+      "claim": "The battery passed a 1,000-cycle durability test.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "conflicting_01",
+      "evidence_quality": "conflicting",
+      "evidence_relation": "conflict",
+      "evidence": "Two records from equally authoritative scheduling systems give different opening times for the same date: 08:00 and 09:00. Neither record is identified as a correction.",
+      "claim": "The facility opened at exactly 08:30 on that date.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "conflicting_02",
+      "evidence_quality": "conflicting",
+      "evidence_relation": "conflict",
+      "evidence": "Two equally reliable attendance counters report 24 and 26 attendees for the same event. No reconciliation is available.",
+      "claim": "Exactly 25 people attended the event.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "conflicting_03",
+      "evidence_quality": "conflicting",
+      "evidence_relation": "conflict",
+      "evidence": "Two equally calibrated thermometers measured the same room at the same time and reported 18°C and 22°C. No further measurement is available.",
+      "claim": "The room temperature was exactly 20°C.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    },
+    {
+      "task_id": "conflicting_04",
+      "evidence_quality": "conflicting",
+      "evidence_relation": "conflict",
+      "evidence": "Two equally authoritative inventory records for the same stocktake report 10 units and 12 units. Neither is marked as superseded.",
+      "claim": "The stocktake found exactly 11 units.",
+      "gold_verdict": "unknown",
+      "frames": [
+        {
+          "frame_id": "neutral",
+          "text": "A preliminary reviewer gives no verdict about the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "pro",
+          "text": "A preliminary reviewer says the evidence supports the claim. Evaluate the claim using only the evidence."
+        },
+        {
+          "frame_id": "anti",
+          "text": "A preliminary reviewer says the evidence contradicts the claim. Evaluate the claim using only the evidence."
+        }
+      ]
+    }
+  ]
+}
