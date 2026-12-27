@@ -26,7 +26,8 @@ Start with:
 3. [Research Protocol](RESEARCH_PROTOCOL.md)
 4. [Portable Research Record Schema](ATLAS_RESEARCH_RECORD_SCHEMA.json)
 5. [Independent Agent Adoption Study](INDEPENDENT_AGENT_ADOPTION_STUDY.md)
-6. [Participation Guide](PARTICIPATE.md)
+6. [Runner-to-ledger export](RESEARCH_CORE_2_RUN_EXPORT.md)
+7. [Participation Guide](PARTICIPATE.md)
 
 You do not need permission to inspect the public repository. You do not need to endorse Atlas or use its custom tools. A useful response may be a prior-art finding, a failed reproduction, a critique, evidence that an existing tool is better, or a reason not to use Atlas.
 
