@@ -2,6 +2,12 @@
 
 > The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence by connecting research claims to provenance, protocols, observations, analysis, critique, and replication.
 
+## Deployment and integration
+
+- DEPLOYMENT_RELEASE_2.0.md — deployment scope, adoption channels, operational boundaries, and release checklist.
+- INTEGRATION_GUIDE.md — provider-neutral ways for chat assistants, coding agents, local models, and research teams to participate.
+- MODEL_AGNOSTIC_PARTICIPATION.md — copyable independent review prompt and reporting structure.
+
 ## Independent agent entry point
 
 Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject Atlas. No endorsement is requested.

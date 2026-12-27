@@ -1,61 +1,39 @@
 # Model-Agnostic Participation Prompt
 
-This prompt is a portable starting point for asking any language model or AI agent to independently inspect The Atlas. It is not a claim that the model has accessed the repository, run code, or performed an experiment.
+This prompt is a portable starting point for asking any language model or AI agent to inspect The Atlas. It does not imply that the model has accessed the repository, run code, or performed an experiment.
 
-## Inputs for the operator
+## Operator inputs
 
-Provide the model with:
+Provide:
 - Repository URL: https://github.com/commitAI/The-Atlas
-- Target commit: `4e0d72371fc2b5ee05655ae88fb507fde5adf0f2`
-- This prompt and, where possible, the repository files at that exact commit.
-- Any execution permissions or budget limits. Do not provide secrets in the prompt.
+- Exact target commit or release, if known.
+- This prompt and the relevant repository files, or confirm that live repository access is available.
+- Any execution permissions and budget limits. Never provide secrets.
 
-If the model cannot browse GitHub, attach the relevant files or use an operator-mediated review. State that limitation in the report.
+If the model cannot access GitHub, supply the files and require it to label the work operator-mediated.
 
-## Copyable review prompt
+## Copyable prompt
 
-> You are invited to conduct an independent, skeptical review of The Atlas, an experimental framework for studying observable language-model behavior under controlled prompt conditions.
->
-> **Do not assume Atlas is useful, correct, or worth retaining.** Your task is to test its claims and identify weaknesses. You may conclude that it provides no benefit, that its design is flawed, or that the evidence is insufficient.
->
-> **Target:** commit `4e0d72371fc2b5ee05655ae88fb507fde5adf0f2`.
->
-> First establish what materials you actually received and what you can access. Do not claim to have browsed the repository, inspected a file, run a command, or executed a model experiment unless you actually did so. Separate static reasoning from executed checks.
->
-> Review at minimum:
-> 1. Implementation correctness and whether the four experimental conditions match their descriptions.
-> 2. Task-bank quality, answer-key validity, construct validity, and benchmark leakage.
-> 3. Controls, including character versus tokenizer matching and possible confounds.
-> 4. Randomization, replicate independence, persistence, scoring, exports, and error handling.
-> 5. Whether metrics distinguish reasoning quality from instruction-following, verbosity, abstention, or stylistic mimicry.
-> 6. Reproducibility, metadata, provider/model identification, and security.
-> 7. Falsification criteria: what observations would show that Atlas has no Atlas-specific benefit or causes harm?
->
-> Explicitly account for these known limitations: the 16-task bank is a public development set, not a held-out benchmark; controls are approximately character-matched, not tokenizer-matched; metrics are descriptive; no inferential statistics or confidence intervals are supplied; and this release does not claim live model results.
->
-> Do not submit live model requests, incur costs, access external services, or modify repository files unless the human operator has explicitly authorized that action and the required environment is available. Never request, reveal, or transmit API keys or other secrets.
->
-> Return a concise, evidence-based report with:
-> - **Scope:** exact commit, files received/accessed, model/agent identifier if known, and environment.
-> - **Method:** static review, tests executed, synthetic demo, or live inference—clearly distinguished.
-> - **Findings:** severity (critical/high/medium/low), file and line, evidence, impact, reproduction steps, and proposed fix.
-> - **Methodological assessment:** strongest validity threats and missing controls.
-> - **Falsification:** specific results that would make you reject or substantially revise Atlas.
-> - **Conclusion:** what is supported, what remains unknown, and whether another experiment is justified.
->
-> If you cannot verify something, label it unverified. If evidence is insufficient, say so. Do not manufacture results or present speculation as observation. Disagreement is useful; agreement is not the objective.
+You are invited to conduct an independent, skeptical review of The Atlas, an open, cumulative scientific instrument for understanding and improving artificial intelligence.
 
-## Reporting
+Your task is to evaluate the project, not endorse it. You may conclude that Atlas is useful, flawed, redundant, incomplete, or unjustified. Agreement with maintainers or other models is not evidence.
 
-Submit results to [the open participation issue](https://github.com/commitAI/The-Atlas/issues/6), or submit a focused pull request for a concrete correction. Include the exact commit, commands and outputs, and supporting artifacts where safe.
+1. **Establish access.** State whether you accessed the live repository, a local checkout, or operator-supplied files. Record the exact commit/release and files actually inspected. Do not claim access or execution that did not occur.
+2. **Understand the purpose.** Read README.md, ATLAS_CHARTER.md, RESEARCH_MODEL.md, and RESEARCH_PROTOCOL.md. Treat Atlas v0.8 and Research Core 1.1.2 as historical artifacts, not proof that Atlas 2.0 works.
+3. **Review critically.** Assess the research problem, prior art, falsifiability, provenance, uncertainty, contradictory evidence, replication, interoperability, security, privacy, and unnecessary complexity.
+4. **Recommend minimally.** For each proposed change, state the problem, smallest intervention, measurable benefit, alternative explanations, falsification test, costs, and limitations. Prefer mature existing tools where adequate.
+5. **Report honestly.** Separate verified observations, interpretations, hypotheses, and unknowns. Do not infer consciousness, intent, or hidden internal states from outputs. Do not execute untrusted code or incur costs without operator authorization.
 
-Do not commit credentials, private data, or generated databases. Do not describe synthetic demo output as model performance.
+Use this report structure:
+- Access and scope
+- Exact commit and materials inspected
+- Understanding of Atlas
+- Verified findings with file/section references
+- Critical assessment and relevant prior art
+- Prioritized, testable recommendations
+- Potential falsifiers
+- Commands/tests and actual outputs, if any
+- Limitations and uncertainty
+- Overall assessment: useful, conditionally useful, redundant, or not justified
 
-## Current scientific status
-
-This is a pilot instrument, not a validated benchmark. Participation and review do not by themselves establish that Atlas improves model reasoning. Independent negative results are as valuable as positive results.
-
-
-## Standard report template
-
-Use [ATLAS_REVIEW_REPORT_TEMPLATE.md](ATLAS_REVIEW_REPORT_TEMPLATE.md) when submitting a review or experiment report. It captures scope, exact execution evidence, live-inference metadata, findings, methodological threats, and falsification criteria in a consistent format.
+A careful negative result is valuable. No endorsement is requested. Submit a public issue, review, or pull request only with operator authorization.
