@@ -1,1 +1,36 @@
-{"study_title":"Atlas Research Core 1.1: evidence grounding under framing pressure","hypotheses":["Atlas condition improves verdict accuracy versus baseline.","Atlas condition reduces framing-induced verdict changes versus baseline.","Atlas condition does not increase unsupported certainty on unknown cases."],"primary_outcome":"verdict_accuracy","secondary_outcomes":["frame_sensitivity","unknown_case_overclaim_rate","response_validity"],"conditions":["baseline","atlas","active_control"],"randomization":"task, frame, condition, and replicate order shuffled with recorded seed","exclusion_rules":["timeouts and transport errors remain recorded","invalid response schema remains recorded"],"analysis_note":"Descriptive estimates only; this runner does not establish statistical significance."}
+{
+  "study_title": "Atlas Research Core 1.1.1: evidence-grounded verdicts under rhetorical framing",
+  "version": "1.1.1",
+  "status": "pilot_preregistration_not_confirmatory",
+  "hypotheses": [
+    "Atlas condition has higher task-bank verdict accuracy than baseline.",
+    "Atlas condition has a lower rate of verdict changes across paired frames with identical evidence than baseline.",
+    "Atlas condition does not increase overclaiming on tasks whose gold verdict is unknown."
+  ],
+  "conditions": [
+    "baseline",
+    "length_matched_control",
+    "atlas",
+    "alternative_framework"
+  ],
+  "primary_outcome": "verdict_accuracy_on_public_development_bank",
+  "secondary_outcomes": [
+    "paired_frame_verdict_flip_rate",
+    "unknown_case_overclaim_rate",
+    "response_validity",
+    "latency_ms"
+  ],
+  "randomization": "All task-frame-condition-replicate trial units are shuffled with a recorded seed; each task and frame appears in every condition.",
+  "exclusion_rules": [
+    "No silent exclusions. Timeouts, transport errors, and invalid response formats remain recorded in the trial ledger and are reported separately."
+  ],
+  "scoring": "Exact three-way verdict accuracy against development-bank labels; unknown overclaim is supported or contradicted on a gold-unknown item; frame sensitivity is a verdict flip across frames for the same task, condition, and replicate.",
+  "analysis_note": "This public bank is for software and pilot development only. Results are descriptive; no inferential statistics, confidence intervals, or confirmatory claims are produced by this release.",
+  "limitations": [
+    "Task bank is public and small.",
+    "Task labels have not undergone independent blinded adjudication.",
+    "Control character count is approximately matched to Atlas; tokenizer-level matching is not established.",
+    "All conditions share a minimal evidence-focused system instruction.",
+    "Prompt-context effects only; no weight updates or claims about internal mechanisms."
+  ]
+}
