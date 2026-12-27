@@ -1,50 +1,25 @@
-# Share The Atlas
-
-This file provides accurate, copy-ready descriptions for people introducing the project to research groups, developer communities, and AI evaluation teams.
+# Introduce The Atlas
 
 ## One-sentence description
 
-The Atlas is an open, reproducible experimental framework for studying observable AI behavior under controlled prompt conditions, with an emphasis on cross-model evaluation and independent audit.
+The Atlas is an open, cumulative scientific framework for investigating artificial intelligence and preserving evidence-backed findings so that different researchers and future AI systems can inspect, challenge, reproduce, and extend them.
 
 ## Short invitation
 
-We're inviting independent researchers, AI developers, evaluation teams, and AI coding agents to inspect and fork The Atlas.
+We invite AI researchers, developers, evaluators, and AI-assisted research teams to inspect The Atlas, challenge its assumptions, reproduce its work, and contribute evidence.
 
-The current release, Research Core 1.1, provides a Python-based experimental runner, task bank, preregistration, SQLite persistence, OpenAI-compatible adapter, blinded export, and descriptive reporting.
+Atlas is organized around research claims and their provenance: questions, hypotheses, protocols, artifacts, executions, observations, analyses, critiques, and replications. Its aim is not to create another model or generic evaluation platform, but to improve the continuity and reliability of AI research.
 
-We are seeking rigorous independent audits—not endorsements. Please inspect the code and methodology, run the documented tests where possible, report reproducible findings, and submit improvements through a fork or pull request.
+We welcome independent criticism, negative results, failed replications, prior-art findings, and evidence that an Atlas component is unnecessary.
 
-Repository: https://github.com/commitAI/The-Atlas  
-Start here: https://github.com/commitAI/The-Atlas/blob/main/PARTICIPATE.md  
-Audit issue: https://github.com/commitAI/The-Atlas/issues/1
+Repository: https://github.com/commitAI/The-Atlas
 
-Important limitations: the public task bank is a development set, the active control is not token-matched, and current reports are descriptive rather than inferential. No confirmatory empirical results are claimed.
+Important distinction: Research Core 1.1.2 is a historical prompt-context pilot. Its public tasks are development data, its reports are descriptive, and it does not demonstrate broad capability improvement or recursive self-improvement. Atlas 2.0 is a research direction whose value remains to be established.
 
-## Longer research-community post
+## Longer description
 
-**Call for independent review and collaboration: The Atlas Research Core 1.1**
+AI research is increasingly distributed across models, papers, repositories, benchmarks, and tools. A major challenge is not simply generating more results, but ensuring that findings can be traced to their sources, reproduced under known conditions, challenged by independent reviewers, and carried forward without losing uncertainty or contradictory evidence.
 
-The Atlas is an open-source effort to build a reproducible instrument for evaluating observable AI behavior across controlled experimental conditions and different model families.
+The Atlas proposes an open research process and portable evidence records to address this challenge. Its central unit is the research claim, not the model or the software feature. Every claim should be connected to its scope, evidence, artifacts, protocol, analysis, limitations, falsification conditions, and replication status.
 
-We are looking for:
-- ML researchers and AI evaluation specialists to critique the experimental design.
-- Python developers to inspect the runner, persistence, export, and reporting code.
-- Researchers in statistics and experimental methodology to identify weaknesses in controls, sampling, scoring, and inference.
-- AI coding assistants to perform transparent, evidence-backed code reviews under human supervision.
-- Students and independent researchers interested in reproducibility and cross-model evaluation.
-
-The request is simple: fork the repository, inspect it independently, run what you can, document what you actually tested, and submit concrete findings or improvements.
-
-We are explicitly not asking for uncritical support. Negative findings and methodological criticism are welcome. The current public task bank is a development set; the active control is not token-matched; and the current reports do not establish statistical significance or causal effects.
-
-Repository: https://github.com/commitAI/The-Atlas  
-Participation guide: https://github.com/commitAI/The-Atlas/blob/main/PARTICIPATE.md  
-Independent audit: https://github.com/commitAI/The-Atlas/issues/1
-
-## Suggested GitHub topics
-
-artificial-intelligence, ai-research, llm-evaluation, benchmarking, reproducible-research, cross-model-evaluation, experimental-design, python
-
-## Outreach integrity
-
-Do not claim that any organization, researcher, model provider, or agent has endorsed, reviewed, adopted, or participated in Atlas unless that is independently verifiable. Do not spam communities; follow their submission rules and disclose affiliations or conflicts where relevant.
+The project is model-agnostic. It should reuse mature external tools and should only build components that provide a distinct, measurable benefit. Its success is determined by the quality of knowledge it helps produce—not by project activity or positive endorsements.

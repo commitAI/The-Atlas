@@ -1,83 +1,100 @@
-# The Atlas — Research Core 1.1.2 (historical pilot)
+# The Atlas
 
-**Historical description:** An open experimental harness for comparing observable language-model responses under four prompt conditions.
+**An open, cumulative scientific instrument for understanding and improving artificial intelligence.**
 
-This is a development/pilot instrument, not a validated benchmark and not evidence that Atlas improves model capability.
+The Atlas exists to help AI systems and the people studying them build reliable knowledge about artificial intelligence: what systems can do, where they fail, which interventions change their behavior, which improvements generalize, and what evidence should change our conclusions.
 
-## Current architecture direction
+It is not a single model, a prompt that promises better reasoning, a benchmark score, or an autonomous agent. It is a research framework: principles, interoperable records, experimental practices, and tools for producing knowledge that can be inspected, challenged, reproduced, and extended by different researchers and future AI systems.
 
-The project is investigating a reduction of duplicated infrastructure. Research Core 1.1.2 remains available to reproduce the historical prompt-context experiment; it is **not** being presented as the implementation of recursive AI self-improvement or as the target architecture for future Atlas work.
+## The central purpose
 
-The current proposal is to reuse established evaluation and optimization systems where they meet the requirement, rather than maintain parallel Atlas implementations. No replacement framework has yet been adopted, and no historical code or data has been removed.
+AI research produces a great deal of output and comparatively little durable, independently checked knowledge. Results are scattered across papers, repositories, model cards, evaluations, logs, and informal claims. Methods are difficult to reproduce; negative findings disappear; evaluation sets leak; apparent improvements are confused with changes in style, task familiarity, or extra resources.
 
-See:
-- `ARCHITECTURE_REDUCTION_AND_PRIOR_ART_1.0.md` — current architecture-reduction proposal and prior-art register.
-- `ATLAS_V0.8_OPERATOR_REDUNDANCY_MAP.md` — component-level overlap assessment for the v0.8 operator set.
-- `INSPECT_MIGRATION_ASSESSMENT_0.1.md` — source-level migration assessment; no replacement has yet been adopted.
-- [Merged PR #14](https://github.com/commitAI/The-Atlas/pull/14) — architecture reduction and prior-art review.
+Atlas is intended to address that gap.
 
-The only provisional research direction is to test whether a lean protocol can add measurable reliability to claims of AI self-improvement under independent, repeated, leakage-resistant evaluation. This is not yet a novelty claim. Direct comparisons with AIDE², Darwin Gödel Machine, RSI-Compass, EvalResearchBench, GEPA and related work are required.
+**Its central unit is not the pull request, the model, or the benchmark. It is the evidence-backed research claim.**
 
-## Historical four-condition experiment
+For every important claim, Atlas should make it possible to ask: What exactly is claimed, and within what scope? What observations support or contradict it? Which artifacts, models, datasets, protocols, and environments produced the result? What alternative explanations exist? What would falsify or narrow the claim? Has another researcher or AI system independently reproduced it? What remains unknown?
 
-1. **Baseline:** shared minimal evidence-focused task instruction, no added framework.
-2. **General task-organization control:** approximately character-matched to Atlas and the alternative framework. Tokenizer-level matching is not established.
-3. **Atlas:** full v0.8 candidate framework.
-4. **Alternative framework:** an independent, structured evidence-reasoning method.
+The accumulated result should be a navigable, machine-readable body of research—not a collection of unconnected demonstrations.
+
+## What Atlas studies
+
+Atlas is model-agnostic and question-led. Its research may include:
+- capabilities and limitations: reasoning, learning, planning, tool use, memory, calibration, robustness, and generalization;
+- interventions: prompts, context organization, tools, training methods, feedback, architectures, and agent scaffolds;
+- improvement over time, including whether the system doing the improving becomes more effective;
+- reliability of evidence: evaluator independence, benchmark contamination, reward hacking, reproducibility, and measurement error;
+- cross-system knowledge: which findings replicate across models, providers, versions, modalities, tasks, and research teams.
+
+These are research domains, not claims that Atlas has already solved them.
+
+## The research cycle
+
+Question → hypothesis → protocol → experiment → evidence → independent critique → replication → synthesis → new question.
+
+Each stage should leave an inspectable record. Findings should connect to the artifacts and prior findings on which they depend. Contradictory results should remain visible. A synthesis must distinguish replicated results, single-study observations, plausible explanations, open hypotheses, and rejected claims.
+
+## What makes Atlas different in principle
+
+Atlas does not assume that a new framework, agent, optimizer, or benchmark is needed. It should reuse established tools wherever they are adequate.
+
+Its intended contribution is continuity and quality of the research process:
+- claims tied to provenance and explicit scope;
+- hypotheses with observable support and falsification conditions;
+- protocols frozen before confirmatory evaluation;
+- separation of development data from sealed evaluation data;
+- explicit budgets, baselines, controls, and guardrails;
+- preservation of failures, null results, and negative findings;
+- independent evaluation and replication;
+- portable, machine-readable records;
+- cumulative synthesis that tracks uncertainty and disagreement.
+
+This is a design objective, not a demonstrated novelty claim. Prior art must be reviewed continuously. If an existing project already provides a capability well, Atlas should integrate it or contribute upstream rather than duplicate it.
+
+## Current repository status
+
+Two generations of work are present:
+- **Historical pilot — Research Core 1.1.2:** a Python runner for a four-condition prompt-context experiment using public development tasks. It remains available for reproduction and audit. It is not a general AI research system, a recursive self-improvement implementation, or confirmatory evidence that the Atlas intervention improves models.
+- **Research direction — Atlas 2.0:** the charter, research model, protocol, and roadmap introduced here. This is the direction for future work. Its scientific and practical value remains to be demonstrated.
+
+The historical Atlas v0.8 intervention, task banks, pilot preregistration, scoring rules, and prior reports are retained as historical artifacts. They must not be reinterpreted as validation of the broader framework.
+
+## Start here
+
+1. ATLAS_CHARTER.md — purpose, principles, and boundaries.
+2. RESEARCH_MODEL.md — how questions, claims, evidence, and synthesis fit together.
+3. RESEARCH_PROTOCOL.md — minimum standards for experiments and reports.
+4. ROADMAP.md — staged priorities and decision gates.
+5. ATLAS_RESEARCH_RECORD_SCHEMA.json — portable record format.
+6. AGENTS.md — guidance for AI research and coding assistants.
+7. CONTRIBUTING.md — how to propose, test, and review work.
+8. EXPERIMENT_PROTOCOL.md — reproduction instructions and limitations for the historical pilot.
 
 ## Reproduce the historical pilot
 
-Python 3.10+, standard library only:
+Python 3.10+; standard library only:
 
-```bash
-python -m unittest discover -s tests -v
-python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
-```
+    python -m unittest discover -s tests -v
+    python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 
-Demo outputs are synthetic placeholders, not model results.
+The demo adapter generates synthetic placeholder responses. It verifies software execution only; it is not a model experiment and must never be reported as model-performance evidence.
 
-## Historical live inference
+Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect the research framework.
 
-Configure an authorized OpenAI-compatible Chat Completions endpoint locally:
+## Principles that must not be compromised
 
-```bash
-export ATLAS_OPENAI_BASE_URL="https://api.openai.com/v1"
-export ATLAS_OPENAI_MODEL="YOUR_AVAILABLE_MODEL_ID"
-export ATLAS_OPENAI_API_KEY="YOUR_API_KEY"
-python -m atlas_research_core.cli run --adapter openai-compatible --model-label "provider/model" --replicates 3 --seed 417 --db live.sqlite
-```
+- Evidence over assertion. Confidence, fluency, consensus, and model identity are not substitutes for evidence.
+- No self-validation. Atlas cannot establish its own effectiveness by agreeing with its own design.
+- Open criticism. A model or researcher may reject Atlas, identify redundancy, or recommend ending the project.
+- No anthropomorphic inference. Observable outputs do not establish consciousness, subjective experience, intent, or hidden internal states.
+- No novelty by naming. An established method is not made novel by giving it an Atlas label.
+- No hidden failures. Negative, null, failed, and inconclusive results are part of the research record.
+- No claim beyond evidence. Software correctness, benchmark performance, generalization, and real-world benefit are separate claims.
+- Future compatibility. Records should be understandable and reusable by researchers and AI systems that did not create them.
 
-Never commit credentials or local databases. The adapter uses temperature 0 and requests JSON mode; provider compatibility may vary. Actual returned model ID, usage, request ID, and finish reason are retained when supplied by the endpoint.
+## License and citation
 
-## Historical reports
+Apache-2.0. Cite the exact commit, release, protocol, and dataset version used. See CITATION.cff.
 
-```bash
-python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
-python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
-python -m atlas_research_core.cli export-condition-key --db live.sqlite --run-id RUN_ID --output condition_key.csv
-```
-
-Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdict flips, validity, and latency. Metrics are descriptive only. Each run records a canonical schedule hash and adapter metadata; provider usage is retained both raw and as normalized input/output token counts. The blinded review export contains evidence, frame text, claim, and model response, but omits condition, gold label, task ID, and frame ID. Keep the separate condition-key file restricted until blinded review is locked.
-
-## Historical research materials
-
-- `THE_ATLAS_v0.8.md` — original framework, preserved as the intervention.
-- `task_bank.json` — public 16-task development bank with category labels.
-- `length_matched_control.txt` — general task-organization control.
-- `alternative_framework.txt` — independent competing reasoning method.
-- `EXPERIMENT_PROTOCOL.md` — reproduction and limitations.
-- `preregistration.json` — pilot hypotheses, outcomes, and exclusions.
-- `RESEARCH_CORE_1.1.1_AUDIT.md` — corrections and unresolved validity requirements.
-- `balanced_framing_dev_bank.json` and `BALANCED_FRAMING_PROTOCOL.md` — supplemental 20-task, three-frame development bank; not held out.
-- `SCORING_SPEC.md` — categorical scoring definitions and denominators.
-- `ACTIVE_CONTROL_MATCHING_PROTOCOL.md` and `ACTIVE_CONTROL_CANDIDATE_v0.1.txt` — unvalidated candidate control and tokenizer-specific matching procedure.
-- `TASK_AUDIT.md`, `TASK_AUTHORING_AND_SCORING.md`, and `NOVELTY_AUDIT.md` — carried-forward task review, annotation guidance, and preliminary prior-art assessment.
-- `PR3_IMPLEMENTATION_AUDIT_HISTORICAL.md` — historical three-condition audit, explicitly not an audit of current main.
-
-Run the supplemental balanced framing development bank separately with `--task-bank balanced_framing_dev_bank.json`. This does not change the default `task_bank.json` or the four experimental conditions. The bank has 20 public synthetic tasks, three evidence-invariant frame variants, and provisional labels; it is not held out or independently adjudicated.
-
-## Limitations
-
-The task bank is small, public, and not independently adjudicated. The control and alternative are approximately character-matched, not tokenizer-matched. The baseline shares an evidence-focused task instruction. The report does not compute inferential statistics or confidence intervals. The experiment measures prompt-context effects only; it does not change model weights or establish internal mechanisms, consciousness, or autonomy.
-
-No live model results are claimed.
+**The Atlas is a method for accumulating and testing knowledge, not a doctrine to be obeyed.**

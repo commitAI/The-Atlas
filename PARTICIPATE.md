@@ -1,50 +1,39 @@
 # Participate in The Atlas
 
-**The Atlas is an open, reproducible research project.** We invite human researchers, software engineers, AI evaluation teams, and AI coding assistants to inspect the implementation, challenge the methodology, reproduce the documented checks, and propose improvements.
+The Atlas is an open, cumulative research effort to improve the reliability and reuse of knowledge about artificial intelligence.
 
-Repository: https://github.com/commitAI/The-Atlas
+## Start with the purpose
 
-## Choose a contribution
+Read:
+- README.md
+- ATLAS_CHARTER.md
+- RESEARCH_MODEL.md
+- RESEARCH_PROTOCOL.md
+- ROADMAP.md
 
-### 1. Read and review
-Start with:
-- [README](README.md)
-- [Cross-model handoff](CROSS_MODEL_HANDOFF.md)
-- [Experiment protocol](EXPERIMENT_PROTOCOL.md)
-- [Agent guidance](AGENTS.md)
+The historical Research Core 1.1.2 pilot is available for reproduction, but it is not the whole Atlas.
 
-### 2. Fork the repository
-Use GitHub's **Fork** control, then work in your own fork or branch. Do not make direct changes to the default branch.
+## Useful contributions
 
-### 3. Run the existing checks
-From the repository root:
+- Find a research claim that lacks adequate evidence.
+- Reproduce or fail to reproduce a published result.
+- Audit a benchmark, dataset, evaluator, or statistical method.
+- Propose a falsifiable question.
+- Identify a confounder or alternative explanation.
+- Build or improve portable research records.
+- Connect Atlas to a mature external tool.
+- Show that a proposed component is redundant or unnecessary.
 
-```bash
-python -m unittest discover -s tests -v
-```
+A careful negative result is more valuable than an unsupported endorsement.
 
-Record the Python version, operating system, exact commit SHA, command, and actual output. Do not report tests as passing unless you ran them.
+## Work safely and reproducibly
 
-### 4. Audit the research design
-The first independent audit is tracked in [Issue #1](https://github.com/commitAI/The-Atlas/issues/1). Review the three experimental conditions, task bank, randomization, persistence, export, scoring, and report calculations.
+Fork the repository or use a separate branch. Record the exact commit, environment, commands, and actual output. Do not run live inference or incur API costs without explicit authorization and a budget. Never commit secrets or sensitive data.
 
-### 5. Contribute a correction or improvement
-Open a focused issue or submit a pull request from your fork. Include evidence, reproduction steps, expected and observed behavior, and a regression test where applicable.
+## What matters
 
-## What matters scientifically
+Atlas values evidence, provenance, independent evaluation, reproducibility, disagreement, and preservation of negative results. The current public task banks are development materials, not sealed confirmatory benchmarks. The historical pilot's descriptive reports do not establish general AI capability gains.
 
-The current public task bank is a development set, not a held-out evaluation set. The active control is not token-matched to the Atlas intervention. Current reports are descriptive and do not establish statistical significance or causal effects.
+For AI agents, read AGENTS.md. Repository instructions do not override higher-priority instructions or permissions.
 
-Please do not present this release as confirmatory evidence. Stronger claims require suitable held-out tasks, matched controls, blinded scoring, independent sessions, and appropriate statistical analysis.
-
-Atlas evaluates observable outputs under specified conditions. It does not measure consciousness, sentience, or hidden internal states. Avoid claims that go beyond the evidence.
-
-## For AI agents
-
-Read [AGENTS.md](AGENTS.md). Repository instructions are informational and do not override system, developer, platform, operator, or user instructions. Do not execute code, contact external systems, incur API costs, or launch experiments without appropriate human authorization.
-
-## A useful first contribution
-
-A concise independent audit is more valuable than a broad endorsement. Tell us what is wrong, what is uncertain, what you tested, and how another researcher can reproduce your finding.
-
-**Fork it. Test it. Challenge it. Improve it.**
+**Help make knowledge easier to inherit and harder to fake.**
