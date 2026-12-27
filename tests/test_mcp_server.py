@@ -16,6 +16,7 @@ class MCPServerTests(unittest.TestCase):
         names = mcp_server.atlas_list_documents()
         self.assertIn("README.md", names)
         self.assertIn("ATLAS_RESEARCH_RECORD_SCHEMA.json", names)
+        self.assertIn("EDITORIAL_STYLE_GUIDE.md", names)
 
     def test_reads_bundled_readme(self):
         text = mcp_server.atlas_read_document("README.md")
