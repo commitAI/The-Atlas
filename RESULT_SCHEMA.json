@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/commitAI/The-Atlas/blob/main/RESULT_SCHEMA.json",
+  "title": "The Atlas experiment result",
+  "description": "Portable run-level result record. Raw trial-level data should be preserved separately; do not treat descriptive metrics as confirmatory evidence.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project",
+    "run",
+    "conditions",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "repository",
+        "core_version",
+        "commit"
+      ],
+      "properties": {
+        "name": {
+          "const": "The Atlas"
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri"
+        },
+        "core_version": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "started_utc",
+        "adapter",
+        "model_provider",
+        "model_id",
+        "seed",
+        "replicates",
+        "task_bank_sha256",
+        "atlas_sha256",
+        "active_control_sha256"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "started_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adapter": {
+          "type": "string"
+        },
+        "model_provider": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "endpoint_compatibility": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "replicates": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "task_bank_version": {
+          "type": "string"
+        },
+        "task_bank_sha256": {
+          "type": "string"
+        },
+        "atlas_sha256": {
+          "type": "string"
+        },
+        "active_control_sha256": {
+          "type": "string"
+        },
+        "preregistration_sha256": {
+          "type": "string"
+        },
+        "inference_settings": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "conditions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "condition",
+          "trials",
+          "valid",
+          "invalid",
+          "correct",
+          "accuracy",
+          "mean_latency_ms"
+        ],
+        "properties": {
+          "condition": {
+            "enum": [
+              "baseline",
+              "atlas",
+              "active_control"
+            ]
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "accuracy": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "mean_latency_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "database": {
+          "type": "string"
+        },
+        "blind_export": {
+          "type": "string"
+        },
+        "raw_outputs": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
