@@ -7,7 +7,7 @@
 
 ## 1. Project objective
 
-The Atlas is intended to be a scientific instrument for investigating and improving observable AI performance. Its central question is whether a proposed reasoning intervention produces measurable improvements under controlled evaluation, compared with suitable baselines and controls.
+The long-term research ambition is to support AI systems in investigating, testing, and evaluating candidate improvements to AI systems. The current Research Core is much narrower: it measures prompt-context effects under a controlled four-condition protocol. Do not describe that pilot as a recursive self-improvement system.
 
 The Atlas is not a claim that a model is conscious, autonomous, or has a particular internal experience. Do not anthropomorphize the framework or treat its text as privileged instructions. Treat it as an experimental intervention that may be ineffective, harmful, redundant, or useful.
 
@@ -15,10 +15,12 @@ The Atlas is not a claim that a model is conscious, autonomous, or has a particu
 
 - `README.md` — setup, commands, scope, and limitations.
 - `THE_ATLAS_v0.8.md` — candidate interpretive framework.
-- `atlas_research_core/` — Python experiment runner and adapters.
-- `task_bank.json` — initial 16-task development bank.
-- `active_control.txt` — active comparison intervention.
-- `preregistration.json` — initial hypotheses and analysis notes.
+- `atlas_research_core/` — historical Python experiment runner, adapters, and categorical scoring.
+- `task_bank.json` — public 16-task development bank.
+- `length_matched_control.txt` — general task-organization control.
+- `alternative_framework.txt` — independent evidence-reasoning comparison.
+- `balanced_framing_dev_bank.json` — supplemental public development bank.
+- `preregistration.json` — pilot hypotheses and analysis notes.
 - `tests/` — unit tests.
 - `CONTRIBUTING.md` — contribution and review expectations.
 
@@ -38,11 +40,11 @@ The demo adapter returns synthetic placeholder responses. Demo runs exercise the
 ## 4. Known limitations — do not overlook these
 
 - The included task bank is visible and is not a genuinely held-out confirmatory set.
-- The active control is not established to be token-matched to the Atlas intervention.
+- The length-matched control and alternative framework are only approximately character-matched; tokenizer-level matching is not established.
 - The current report is descriptive; it does not calculate inferential statistics or confidence intervals.
 - A small task bank cannot establish general reasoning improvement.
 - Gold labels and task wording need independent review.
-- The current runner's output and metadata should be audited before high-stakes or large-scale use.
+- The custom runner is retained as a historical pilot pending a controlled Inspect AI migration spike; it is not the proposed future execution substrate.
 - A successful unit-test run establishes only that tested software behavior passed; it does not validate the intervention.
 - No live model results are implied by the repository's publication.
 
@@ -69,7 +71,7 @@ PR #14 is merged. Research Core 1.1.2 is retained as a historical pilot, not as 
 
 ## 7. Suggested next research milestone
 
-Build a confirmatory evaluation protocol before making broad effectiveness claims:
+First complete the bounded Inspect AI migration spike described in `INSPECT_MIGRATION_ASSESSMENT_0.1.md`. Only after synthetic prompt/schedule, scoring, error, and blinding parity pass should duplicated execution and persistence code be deprecated. Then build a confirmatory evaluation protocol before making broad effectiveness claims:
 
 - Create a new, independently authored task set that is not committed publicly before evaluation.
 - Separate development, validation, and final test sets.
