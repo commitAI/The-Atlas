@@ -19,7 +19,7 @@ The current task asks for a verdict supported by the evidence, contradicted by t
 5. Run the deterministic demo: `python -m atlas_research_core.cli run --adapter demo --db demo.sqlite`.
 6. For live inference, use an authorized OpenAI-compatible Chat Completions endpoint and set credentials through environment variables. Never commit keys.
 7. Record provider, exact model identifier, endpoint/API compatibility details, date, seed, replicate count, and any inference settings available from the provider.
-8. Preserve the SQLite database and export the descriptive report and blinded review data.
+8. Preserve the SQLite database and export the descriptive report and blinded review data. The `export-blind` output omits condition and gold labels. Export the mapping separately with `export-condition-key`; restrict access to that key until scoring is locked. The raw SQLite database remains unblinded and must be access-controlled.
 
 ## Design and interpretation
 
