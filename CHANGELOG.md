@@ -2,7 +2,7 @@
 
 ## Runner reproducibility and blinding iteration — 2026-12-26
 
-- Made seeded schedules reproducible down to blind identifiers and stored a canonical schedule SHA-256 in run metadata.
+- Made seeded assignment schedules reproducible and stored a canonical schedule SHA-256 in run metadata. Blind identifiers are run-scoped (not reused across repeated runs with the same seed).
 - Added a separate condition-key export command; the blinded scoring export continues to omit condition and gold labels. Restrict access to the key until scoring is locked.
 - Captured provider-returned model IDs, request IDs when exposed, and normalized input/output token counts as separate nullable trial columns while preserving raw usage JSON.
 - Added forward-only SQLite migrations so existing databases gain the new nullable trial columns without losing prior runs.
