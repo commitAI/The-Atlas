@@ -1,5 +1,14 @@
 # Changelog
 
+## Runner reproducibility and blinding iteration — 2026-12-26
+
+- Made seeded schedules reproducible down to blind identifiers and stored a canonical schedule SHA-256 in run metadata.
+- Added a separate condition-key export command; the blinded scoring export continues to omit condition and gold labels. Restrict access to the key until scoring is locked.
+- Captured provider-returned model IDs, request IDs when exposed, and normalized input/output token counts as separate nullable trial columns while preserving raw usage JSON.
+- Added forward-only SQLite migrations so existing databases gain the new nullable trial columns without losing prior runs.
+- Added tests for assignment reproducibility, usage normalization, condition-key separation, and old-database migration.
+- No live inference was performed; provider usage fields are optional and provider-specific.
+
 ## Active control design iteration — 2026-12-26
 
 - Added a provisional general task-execution active-control candidate with sectioning and structured examples intended to control for general instruction organization without reproducing Atlas-specific evidence-analysis operations.
