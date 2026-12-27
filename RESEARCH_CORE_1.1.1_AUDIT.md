@@ -30,3 +30,8 @@ This patch corrects implementation gaps found during an independent repository r
 
 ## Interpretation rule
 A successful unit-test suite establishes only that the software behaves as tested. It does not establish that Atlas improves reasoning. Demo adapter outputs are synthetic placeholders and must never be pooled with live model data.
+
+
+## CI check history
+
+The first automated run exposed an incorrect expected-trial-count assertion in the new test suite (the runner correctly produced 256 trials for 16 tasks × 2 frames × 4 conditions × 2 replicates). The test expectation was corrected in commit `eba7e59ff0d11ba8bc62b5d19bcda2df43a29aba`. A fresh CI run against that corrected branch head is required before merge.
