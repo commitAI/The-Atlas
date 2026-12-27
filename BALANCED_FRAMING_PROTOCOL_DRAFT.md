@@ -28,7 +28,7 @@ These hypotheses must be finalized before confirmatory data are collected. The p
 2. **Atlas:** the frozen, hashed Atlas v0.8 artifact.
 3. **Active control:** a separately authored instruction set matched to Atlas on measured token budget, structure, and expected response effort, but not containing its evidence-provenance, frame-inversion, contradiction, or calibration operations.
 
-The existing `active_control.txt` is not a valid matched control. Do not use it to make causal claims. Create and independently review a new control after choosing the tokenizer and target budget. Record actual per-request token counts where available.
+A provisional candidate and matching procedure now exist in `ACTIVE_CONTROL_CANDIDATE_v0.1.txt` and `ACTIVE_CONTROL_MATCHING_PROTOCOL.md`. Neither is validated or token-matched. The original `active_control.txt` remains unsuitable for causal claims. The candidate must be independently reviewed and measured with the tokenizer appropriate to each exact model revision before use in a pilot.
 
 ## 4. Task design
 
@@ -125,10 +125,10 @@ Do not infer generalization from a single model, one session, or this 20-task pu
 Before confirmatory evaluation:
 
 1. Freeze the exact Atlas artifact and record its SHA-256.
-2. Draft a neutral active control with comparable token count, format, and instruction burden.
-3. Measure tokens with the tokenizer appropriate to each provider/model; where tokenizer comparability is unavailable, report the limitation and actual usage metadata.
+2. Review the provisional neutral active control candidate and revise it if independent reviewers identify contamination or material differences in instruction burden.
+3. Measure both artifacts with the tokenizer appropriate to each exact provider/model revision; use the matching manifest and report tokenizer provenance.
 4. Ask independent reviewers to assess whether the control accidentally contains Atlas-specific operators or differs materially in task effort.
-5. Pilot only on development tasks.
+5. Pilot only on development tasks and preserve the token/usage measurements.
 6. Freeze both interventions before generating or opening the sealed test set.
 
 If matching cannot be achieved, change the causal claim and describe the comparison as an unmatched prompt-package comparison.
