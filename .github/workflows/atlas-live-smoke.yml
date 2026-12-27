@@ -1,0 +1,54 @@
+name: Atlas live provider smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      models_json:
+        description: 'Model IDs by provider, e.g. {"openai":["MODEL_ID"],"anthropic":[],"google":[]}'
+        required: true
+        type: string
+      prices_json:
+        description: 'USD per 1M tokens by exact model ID; include input_per_million and output_per_million'
+        required: true
+        type: string
+      budget_usd:
+        description: 'Maximum estimated spend for this run (hard workflow limit: $100)'
+        required: true
+        default: '100'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-live-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate configuration and make real provider calls
+        env:
+          ATLAS_MODELS_JSON: ${{ inputs.models_json }}
+          ATLAS_PRICES_JSON: ${{ inputs.prices_json }}
+          ATLAS_BUDGET_USD: ${{ inputs.budget_usd }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: python scripts/live_provider_smoke.py
+      - name: Preserve raw provider results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-live-smoke-results-${{ github.run_id }}
+          path: atlas-live-smoke-results.json
+          if-no-files-found: warn
+          retention-days: 90
