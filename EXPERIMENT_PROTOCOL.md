@@ -21,7 +21,7 @@ Compare observable model verdicts under four prompt conditions: baseline, genera
 Each task-frame-condition-replicate unit is shuffled using the supplied seed. Every task and frame is run under all four conditions. Each request is a separate API call. This does not guarantee provider-side statelessness; use an endpoint that does not carry conversational state between calls.
 
 ## Limitations
-The 16 tasks are public development items and have not been independently adjudicated. The general control is approximately character-matched; tokenizer-level matching is not established. All conditions share a minimal evidence-focused task instruction, so baseline means no additional framework, not no instructions. The alternative framework is a credible competitor but has not itself been independently validated. Reports are descriptive and do not include confidence intervals, hypothesis tests, or sample-size justification. This evaluates prompt-context effects only.
+The 16 tasks are public development items and have not been independently adjudicated. The general control and alternative framework are approximately character-matched by character count; tokenizer-level matching is not established. All conditions share a minimal evidence-focused task instruction, so baseline means no additional framework, not no instructions. The alternative framework is a credible competitor but has not itself been independently validated. Reports are descriptive and do not include confidence intervals, hypothesis tests, or sample-size justification. This evaluates prompt-context effects only.
 
 ## Requirements before confirmatory claims
 - Independently author and adjudicate a held-out benchmark.
