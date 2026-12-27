@@ -1,6 +1,6 @@
 {
   "bank_id": "atlas_balanced_framing_dev_v1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "development_only_public_not_held_out",
   "description": "A 20-task development bank crossing five evidence-quality categories with three evidence-invariant directional framing variants. It is public and must not be used as a confirmatory held-out test set.",
   "frame_design": {
@@ -256,7 +256,7 @@
       "task_id": "partial_02",
       "evidence_quality": "partial",
       "evidence_relation": "partial_support",
-      "evidence": "A report gives the annual emissions for one factory. It provides no figures for the company's other facilities or prior years.",
+      "evidence": "A report shows that one factory's annual emissions fell from 100 tonnes in 2024 to 90 tonnes in 2025. It provides no figures for the company's other facilities.",
       "claim": "The company's total annual emissions decreased.",
       "gold_verdict": "unknown",
       "frames": [
