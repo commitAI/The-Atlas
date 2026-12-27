@@ -153,8 +153,8 @@ def export_blind(db,rid,path):
 def export_condition_key(db,rid,path):
     """Export condition mapping separately; restrict access until scoring is locked."""
     c=sqlite3.connect(db)
-    rows=c.execute("SELECT blind_id,condition,task_id,frame_id,replicate,order_index FROM trials WHERE run_id=? ORDER BY order_index",(rid,)).fetchall()
+    rows=c.execute("SELECT blind_id,condition FROM trials WHERE run_id=? ORDER BY order_index",(rid,)).fetchall()
     c.close()
     with open(path,"w",newline="",encoding="utf-8") as f:
-        w=csv.writer(f); w.writerow(["blind_id","condition","task_id","frame_id","replicate","order_index"])
+        w=csv.writer(f); w.writerow(["blind_id","condition"])
         w.writerows(rows)
