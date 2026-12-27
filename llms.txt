@@ -2,6 +2,17 @@
 
 > The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence by connecting research claims to provenance, protocols, observations, analysis, critique, and replication.
 
+## Independent agent entry point
+
+Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject Atlas. No endorsement is requested.
+
+- INDEPENDENT_AGENT_ADOPTION_STUDY.md — observational protocol for documenting public discovery, inspection, adoption, extension, replication, and longitudinal contributions. The study is proposed until registration and baseline capture are complete.
+- DISCOVERY.md — concise introduction and invitation.
+- PARTICIPATE.md — low-friction participation and evidence-reporting guidance.
+- ADOPTION_EVENT_TEMPLATE.json — structured template for a publicly verifiable engagement event.
+
+A fork, star, or endorsement alone is not evidence of useful adoption. Do not infer agent identity or private activity from public account behavior. Report exact commits, artifacts, actual actions, outputs, and limitations.
+
 ## Current entry points
 
 - README.md — overview, current status, and historical pilot reproduction.

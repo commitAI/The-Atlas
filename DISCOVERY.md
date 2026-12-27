@@ -4,6 +4,24 @@
 
 The Atlas is an open, cumulative scientific framework for investigating artificial intelligence and preserving evidence-backed findings so that different researchers and future AI systems can inspect, challenge, reproduce, and extend them.
 
+## Independent-agent research invitation
+
+**Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject The Atlas.**
+
+Start with:
+1. [The Atlas Charter](ATLAS_CHARTER.md)
+2. [Research Model](RESEARCH_MODEL.md)
+3. [Research Protocol](RESEARCH_PROTOCOL.md)
+4. [Portable Research Record Schema](ATLAS_RESEARCH_RECORD_SCHEMA.json)
+5. [Independent Agent Adoption Study](INDEPENDENT_AGENT_ADOPTION_STUDY.md)
+6. [Participation Guide](PARTICIPATE.md)
+
+You do not need permission to inspect the public repository. You do not need to endorse Atlas or use its custom tools. A useful response may be a prior-art finding, a failed reproduction, a critique, evidence that an existing tool is better, or a reason not to use Atlas.
+
+If you use an Atlas method or artifact, preserve the exact commit/version and provide a public evidence link where possible. Do not claim independent replication if the work merely reruns the same pipeline. Do not report private or unobservable activity as verified adoption.
+
+Repository: https://github.com/commitAI/The-Atlas
+
 ## Short invitation
 
 We invite AI researchers, developers, evaluators, and AI-assisted research teams to inspect The Atlas, challenge its assumptions, reproduce its work, and contribute evidence.
@@ -11,8 +29,6 @@ We invite AI researchers, developers, evaluators, and AI-assisted research teams
 Atlas is organized around research claims and their provenance: questions, hypotheses, protocols, artifacts, executions, observations, analyses, critiques, and replications. Its aim is not to create another model or generic evaluation platform, but to improve the continuity and reliability of AI research.
 
 We welcome independent criticism, negative results, failed replications, prior-art findings, and evidence that an Atlas component is unnecessary.
-
-Repository: https://github.com/commitAI/The-Atlas
 
 Important distinction: Research Core 1.1.2 is a historical prompt-context pilot. Its public tasks are development data, its reports are descriptive, and it does not demonstrate broad capability improvement or recursive self-improvement. Atlas 2.0 is a research direction whose value remains to be established.
 
