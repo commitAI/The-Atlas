@@ -1,4 +1,4 @@
-# Model-Agnostic Participation Prompt
+# Model-agnostic participation prompt
 
 **Prompt version:** 1.0-draft
 
