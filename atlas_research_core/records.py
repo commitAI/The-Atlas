@@ -84,6 +84,7 @@ def export_run_records(db_path: str, run_id: str, ledger_path: str) -> list[dict
         "Metrics are descriptive only; no inferential statistics or confidence intervals are computed.",
         "The database file hash supports artifact integrity checking but does not authenticate its author or establish the truth of its contents.",
         "Task-bank suitability, label validity, benchmark contamination, and independent replication must be assessed separately.",
+        "The protocol record is reconstructed retrospectively from run metadata; it does not prove that the protocol was frozen or preregistered before execution.",
     ]
     trial_manifest = []
     for row in trials:
@@ -95,6 +96,34 @@ def export_run_records(db_path: str, run_id: str, ledger_path: str) -> list[dict
                 except (TypeError, json.JSONDecodeError):
                     pass
         trial_manifest.append(item)
+
+    protocol_id = f"protocol-{run_id}"
+    protocol = {
+        "schema_version": "1.0",
+        "record_id": protocol_id,
+        "record_type": "protocol",
+        "created_utc": now,
+        "title": f"Retrospective protocol manifest for run {run_id}",
+        "summary": "Recorded configuration manifest reconstructed from the completed runner execution.",
+        "content": {
+            "status": "retrospective_manifest_not_preregistration",
+            "adapter": run_data["adapter"],
+            "model_label": run_data["model_label"],
+            "seed": run_data["seed"],
+            "replicates": run_data["replicates"],
+            "runner_metadata": metadata,
+            "artifact_hashes": {
+                "atlas": run_data.get("atlas_sha256"),
+                "control": run_data.get("control_sha256"),
+                "alternative": run_data.get("alternative_sha256"),
+                "task_bank": run_data.get("task_bank_sha256"),
+                "preregistration": run_data.get("prereg_sha256"),
+            },
+        },
+        "provenance": provenance,
+        "limitations": limitations,
+        "relations": [],
+    }
 
     execution = {
         "schema_version": "1.0",
@@ -112,10 +141,14 @@ def export_run_records(db_path: str, run_id: str, ledger_path: str) -> list[dict
         },
         "provenance": provenance,
         "limitations": limitations,
-        "relations": [],
+        "relations": [{
+            "relation": "depends_on",
+            "target_record_id": protocol_id,
+            "note": "Execution metadata is interpreted against this retrospective configuration manifest.",
+        }],
     }
 
-    records = [execution]
+    records = [protocol, execution]
     observation_ids = []
     for condition in metrics.get("conditions", []):
         condition_name = condition["condition"]
