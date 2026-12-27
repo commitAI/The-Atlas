@@ -34,4 +34,4 @@ A successful unit-test suite establishes only that the software behaves as teste
 
 ## CI check history
 
-The first automated run exposed an incorrect expected-trial-count assertion in the new test suite (the runner correctly produced 256 trials for 16 tasks × 2 frames × 4 conditions × 2 replicates). The test expectation was corrected in commit `eba7e59ff0d11ba8bc62b5d19bcda2df43a29aba`. A fresh CI run against that corrected branch head is required before merge.
+The first automated run exposed an incorrect expected-trial-count assertion in the new test suite (the runner correctly produced 256 trials for 16 tasks × 2 frames × 4 conditions × 2 replicates). The test expectation was corrected in commit `eba7e59ff0d11ba8bc62b5d19bcda2df43a29aba`. A fresh GitHub Actions run then passed on the corrected implementation: 4 unit tests passed and the synthetic pipeline smoke test passed (run 52066006163, commit `a94f8abd3546b44d06ae9fe1f9d575676b80ebb4`).
