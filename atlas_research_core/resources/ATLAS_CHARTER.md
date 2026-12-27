@@ -1,4 +1,4 @@
-# The Atlas Charter
+# The Atlas charter
 
 **Version:** 2.0-draft  
 **Status:** Foundational research charter; not an empirical result.
