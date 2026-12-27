@@ -1,0 +1,182 @@
+{
+  "schema_version": "0.1",
+  "status": "discovery_seed_not_verified",
+  "created_for": "The Atlas open-model and agent-framework evaluation protocol 0.1",
+  "policy": {
+    "exhaustive": false,
+    "verify_exact_release_before_run": true,
+    "record_unavailable_candidates": true,
+    "open_weights_not_equivalent_to_open_source": true,
+    "freeze_dated_snapshot_per_experiment": true
+  },
+  "model_families": [
+    {
+      "id": "meta-llama",
+      "name": "Llama",
+      "organization": "Meta",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "qwen",
+      "name": "Qwen",
+      "organization": "Alibaba",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "organization": "DeepSeek",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "organization": "Mistral AI",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "gemma",
+      "name": "Gemma",
+      "organization": "Google",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "phi",
+      "name": "Phi",
+      "organization": "Microsoft",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "gpt-oss",
+      "name": "gpt-oss",
+      "organization": "OpenAI",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "glm",
+      "name": "GLM",
+      "organization": "Z.ai",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "organization": "Moonshot AI",
+      "category": "open-weight model family",
+      "candidate_releases": []
+    }
+  ],
+  "framework_candidates": [
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "system_type": "graph/workflow orchestration",
+      "version": null
+    },
+    {
+      "id": "crewai",
+      "name": "CrewAI",
+      "system_type": "multi-agent orchestration",
+      "version": null
+    },
+    {
+      "id": "pydantic-ai",
+      "name": "Pydantic AI",
+      "system_type": "typed agent framework",
+      "version": null
+    },
+    {
+      "id": "smolagents",
+      "name": "smolagents",
+      "system_type": "agent framework",
+      "version": null
+    },
+    {
+      "id": "agno",
+      "name": "Agno",
+      "system_type": "agent framework",
+      "version": null
+    },
+    {
+      "id": "haystack",
+      "name": "Haystack",
+      "system_type": "pipeline and agent framework",
+      "version": null
+    },
+    {
+      "id": "mastra",
+      "name": "Mastra",
+      "system_type": "TypeScript agent/workflow framework",
+      "version": null
+    },
+    {
+      "id": "openai-agents-sdk",
+      "name": "OpenAI Agents SDK",
+      "system_type": "agent SDK",
+      "version": null
+    },
+    {
+      "id": "google-adk",
+      "name": "Google ADK",
+      "system_type": "agent development kit",
+      "version": null
+    },
+    {
+      "id": "microsoft-agent-framework",
+      "name": "Microsoft Agent Framework",
+      "system_type": "agent framework",
+      "version": null
+    },
+    {
+      "id": "strands-agents",
+      "name": "Strands Agents",
+      "system_type": "agent SDK",
+      "version": null
+    },
+    {
+      "id": "openhands",
+      "name": "OpenHands",
+      "system_type": "task-executing software agent",
+      "version": null
+    },
+    {
+      "id": "swe-agent",
+      "name": "SWE-agent",
+      "system_type": "task-executing software agent",
+      "version": null
+    },
+    {
+      "id": "autogen-ag2",
+      "name": "AutoGen / AG2",
+      "system_type": "multi-agent framework",
+      "version": null
+    },
+    {
+      "id": "llamaindex-workflows",
+      "name": "LlamaIndex Workflows",
+      "system_type": "workflow orchestration",
+      "version": null
+    }
+  ],
+  "required_candidate_fields": [
+    "exact_version_or_checkpoint",
+    "immutable_source_identifier",
+    "source_url",
+    "retrieved_at_utc",
+    "license",
+    "weights_or_runtime_access",
+    "hardware_requirements",
+    "inference_route",
+    "price_if_hosted",
+    "evaluation_status",
+    "exclusion_reason"
+  ]
+}
