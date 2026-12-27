@@ -62,7 +62,7 @@ The historical Atlas v0.8 intervention, task banks, pilot preregistration, scori
 
 ## Deployment and independent participation
 
-The Atlas 2.0 deployment package is documented in [DEPLOYMENT_RELEASE_2.0.md](DEPLOYMENT_RELEASE_2.0.md). See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for provider-neutral participation paths and [MODEL_AGNOSTIC_PARTICIPATION.md](MODEL_AGNOSTIC_PARTICIPATION.md) for a copyable independent-review task. These are integration materials, not claims that native integrations or universal adoption already exist.
+The Atlas now includes an optional local, read-only MCP server for compatible agent clients, an Agent Skills-compatible research skill, and repository discovery guidance for common coding agents. Start with [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md), [DISCOVERY.json](DISCOVERY.json), and [llms.txt](llms.txt). These entry points improve interoperability but cannot guarantee that third-party platforms index or automatically install Atlas. See [DEPLOYMENT_RELEASE_2.0.md](DEPLOYMENT_RELEASE_2.0.md) and [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for broader participation paths.
 
 ## Start here
 
