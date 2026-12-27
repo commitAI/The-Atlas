@@ -44,8 +44,37 @@ def main():
     export_records.add_argument("--db", default="atlas_rc11.sqlite")
     export_records.add_argument("--run-id", required=True)
     export_records.add_argument("--ledger", default="atlas_research.jsonl")
+    inspect_run = commands.add_parser("inspect-run", help="run the four-condition schedule with Inspect AI")
+    inspect_run.add_argument("--model", required=True)
+    inspect_run.add_argument("--atlas-file", default="THE_ATLAS_v0.8.md")
+    inspect_run.add_argument("--control-file", default="length_matched_control.txt")
+    inspect_run.add_argument("--alternative-file", default="alternative_framework.txt")
+    inspect_run.add_argument("--task-bank", default="task_bank.json")
+    inspect_run.add_argument("--seed", type=int, default=417)
+    inspect_run.add_argument("--replicates", type=int, default=1)
+    inspect_run.add_argument("--log-dir", default="inspect_logs")
+    inspect_run.add_argument("--manifest", default="inspect_logs/atlas_schedule_manifest.json")
     args = parser.parse_args()
-    if args.action == "run":
+    if args.action == "inspect-run":
+        from pathlib import Path
+        from .inspect_eval import build_inspect_task, run_inspect
+        task, manifest = build_inspect_task(
+            args.task_bank,
+            Path(args.atlas_file).read_text(encoding="utf-8"),
+            Path(args.control_file).read_text(encoding="utf-8"),
+            Path(args.alternative_file).read_text(encoding="utf-8"),
+            seed=args.seed, replicates=args.replicates,
+        )
+        logs = run_inspect(
+            task, model=args.model, log_dir=args.log_dir,
+            manifest=manifest, manifest_path=args.manifest,
+        )
+        print(json.dumps({
+            "model": args.model, "samples": manifest["sample_count"],
+            "inspect_log_count": len(logs), "log_dir": args.log_dir,
+            "manifest": args.manifest,
+        }, indent=2))
+    elif args.action == "run":
         adapter = demo if args.adapter == "demo" else openai_compatible
         run_id, count, errors = execute(args, adapter)
         print(json.dumps({"run_id": run_id, "trials": count, "errors": errors,
