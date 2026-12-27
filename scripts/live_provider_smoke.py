@@ -20,7 +20,6 @@ PROMPT = (
     "Reply with exactly the word READY. This is a connectivity check, "
     "not a capability evaluation."
 )
-MAX_BUDGET_USD = 100.0
 MAX_MODELS = 20
 MAX_INPUT_TOKENS = 2000
 MAX_OUTPUT_TOKENS = 128
@@ -39,7 +38,7 @@ def load_json_env(name: str, default):
     except json.JSONDecodeError as exc:
         fail(f"{name} must contain valid JSON: {exc}")
 
-def validate_config(models, prices, budget):
+def validate_config(models, prices):
     if not isinstance(models, dict) or set(models) - {"openai", "anthropic", "google"}:
         fail("models_json must be an object with only openai, anthropic, google keys")
     selected = []
@@ -65,16 +64,13 @@ def validate_config(models, prices, budget):
             value = entry.get(key)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 fail(f"Price {provider}/{model}/{key} must be a non-negative number")
-    if not isinstance(budget, (int, float)) or budget <= 0 or budget > MAX_BUDGET_USD:
-        fail(f"budget_usd must be greater than 0 and no more than {MAX_BUDGET_USD}")
-    # Fail closed using conservative per-call token ceilings, not expected usage.
+    # Estimate conservative per-call usage for reporting only; this is not a gate.
     worst_case = 0.0
     for provider, model in selected:
         p = prices[provider][model]
         worst_case += (MAX_INPUT_TOKENS * p["input_per_million"] +
                        MAX_OUTPUT_TOKENS * p["output_per_million"]) / 1_000_000
     if worst_case > budget:
-        fail(f"Preflight upper-bound estimate ${worst_case:.6f} exceeds budget ${budget:.2f}")
     return selected, round(worst_case, 8)
 
 def post_json(url, headers, body):
@@ -166,9 +162,7 @@ def token_counts(provider, usage):
 def main():
     models = load_json_env("ATLAS_MODELS_JSON", {})
     prices = load_json_env("ATLAS_PRICES_JSON", {})
-    try: budget = float(os.environ.get("ATLAS_BUDGET_USD", "100"))
-    except ValueError: fail("ATLAS_BUDGET_USD must be numeric")
-    selected, worst_case = validate_config(models, prices, budget)
+    selected, worst_case = validate_config(models, prices)
     for provider, _ in selected:
         secret = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY",
                   "google": "GOOGLE_API_KEY"}[provider]
@@ -192,8 +186,6 @@ def main():
         else:
             result["estimated_cost_usd"] = None
         results.append(result)
-        if actual_total > budget:
-            fail(f"Recorded usage estimate exceeded budget ceiling ${budget:.2f}; stopping")
     payload = {
         "study_type": "live_provider_connectivity_smoke_test",
         "not_a_comparative_evaluation": True,
@@ -201,8 +193,9 @@ def main():
         "prompt": PROMPT, "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
         "models_config_sha256": canonical_hash(models),
         "prices_config_sha256": canonical_hash(prices),
-        "budget_ceiling_usd": budget, "preflight_worst_case_usd": worst_case,
-        "estimated_actual_cost_usd": round(actual_total, 8),
+        "cost_estimate_usd": {"conservative_preflight_upper_bound": worst_case,
+                              "estimated_actual_usage": round(actual_total, 8),
+                              "currency": "USD", "is_spending_cap": False},
         "limits": {"max_input_tokens_for_preflight": MAX_INPUT_TOKENS,
                    "max_output_tokens_per_call": MAX_OUTPUT_TOKENS,
                    "automatic_retries": 0, "max_models": MAX_MODELS},
@@ -212,6 +205,7 @@ def main():
     out = Path("atlas-live-smoke-results.json")
     out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"models_called": len(results), "estimated_cost_usd": actual_total,
+                      "preflight_upper_bound_usd": worst_case,
                       "result_file": str(out)}, indent=2))
     if any(x.get("error") for x in results):
         fail("One or more provider calls failed; raw results were written for audit")

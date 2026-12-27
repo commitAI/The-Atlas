@@ -31,7 +31,8 @@ currently enabled for your accounts):
 ```
 
 Supply exact per-model prices in USD per one million input/output tokens. The
-price entries must match every selected model ID:
+price entries must match every selected model ID. These values support
+transparent cost estimation and reporting; they are not a spending ceiling:
 
 ```json
 {
@@ -47,23 +48,23 @@ price entries must match every selected model ID:
 ```
 
 Replace the zeroes with current published prices before running. Do not use
-placeholder prices for a paid run. Set the budget to no more than **100 USD**.
+placeholder prices for a paid run. If a provider's pricing is unavailable or
+usage cannot be measured, record that limitation rather than inventing a value.
 
 ## 3. Guardrails and limitations
 
 - One request per selected model; no automatic retries.
 - Maximum 20 selected models; maximum 128 generated tokens per request.
 - A conservative preflight estimate assumes up to 2,000 input tokens and 128
-  output tokens for every selected model. The workflow refuses to run if this
-  estimate exceeds the supplied budget.
+  output tokens for every selected model. It is reported for planning; it does
+  not block execution or impose a monetary ceiling.
 - The script records provider usage and estimates actual cost using the
   supplied price table. Missing usage means cost cannot be calculated and is
   reported as unknown.
-- This estimate is **not a provider-side billing hard cap**. Provider billing,
-  taxes, price changes, and provider-side accounting can differ. Configure
-  provider billing limits/alerts independently. The workflow stops if its
-  recorded estimate exceeds the budget, but cannot reverse charges already
-  incurred.
+- Cost estimates are not provider invoices or provider-side billing controls.
+  Provider billing, taxes, price changes, and accounting can differ. Record
+  actual usage and uncertainty; use provider billing information as the source
+  for charges.
 - Raw response bodies, returned model identifiers, request IDs, token usage,
   latency, errors, hashes, and the exact non-secret request description are
   uploaded as a 90-day Actions artifact. API keys and authorization headers
