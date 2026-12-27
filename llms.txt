@@ -2,6 +2,12 @@
 
 > The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence by connecting research claims to provenance, protocols, observations, analysis, critique, and replication.
 
+## Start here — compact AI entry
+
+- `ATLAS_AI_CORE.md` — canonical compact orientation: purpose, evidence rules, project generations/status, research model, protocols, historical pilot, implementation map, safety boundaries, and source-of-truth routing.
+- `AI_CORE_INDEX.json` — machine-readable task router. Use it to select only the source files needed for the current task.
+- These are summaries/navigation aids. Exact source documents, schemas, code, datasets, tests, and run artifacts remain authoritative.
+
 ## Machine and agent entry points
 
 - DISCOVERY.json — machine-readable project metadata, capabilities, and deployment status.
