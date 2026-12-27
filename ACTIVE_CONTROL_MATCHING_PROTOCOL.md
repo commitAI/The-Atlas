@@ -12,7 +12,7 @@ The existing `active_control.txt` is a short general writing guide. It is not ma
 
 The new candidate is deliberately a general task-execution and response-organization guide. It includes request representation, scope, planning, information organization, options, completion review, revision, communication, uncertainty about the task, effort management, and optional output records. It does not prescribe claim/evidence provenance analysis, evidence sufficiency, frame inversion, contradiction classification, calibration of claims, or Atlas's operator registry.
 
-The candidate is a *draft control*, not a validated control. Its intended neutrality is a design hypothesis that must be reviewed.
+The candidate is a *draft control*, not a validated control. Its intended neutrality is a design hypothesis that must be reviewed. The current four-condition runner continues to use `length_matched_control.txt`; this PR #3 candidate does not replace that file or alter the runner configuration.
 
 ## 2. Matching dimensions
 
