@@ -1,5 +1,15 @@
 # Changelog
 
+## Descriptive scoring and gold-label persistence — 2026-12-26
+
+- Added a categorical scoring module with condition-level confusion matrices, accuracy, invalid-response accounting, unsupported-acceptance and false-contradiction measures, abstention, non-abstaining coverage, and selective accuracy.
+- Added descriptive breakdowns by frame, task, and gold verdict, while retaining the frame-sensitive task/replicate count.
+- Persisted each trial's gold verdict in the research database, with a forward-only nullable SQLite migration. Gold labels remain excluded from blinded exports.
+- Distinguished invalid model responses from legacy valid responses that cannot be scored because their gold label was not persisted.
+- Added synthetic unit tests for metric definitions, denominators, abstention semantics, missing labels, and breakdowns.
+- Documented the scoring rules and limitations in `SCORING_SPEC.md`.
+- No probability calibration, confidence intervals, hypothesis tests, live inference, or confirmatory claims were added.
+
 ## Runner reproducibility and blinding iteration — 2026-12-26
 
 - Made seeded assignment schedules reproducible and stored a canonical schedule SHA-256 in run metadata. Blind identifiers are run-scoped (not reused across repeated runs with the same seed).
