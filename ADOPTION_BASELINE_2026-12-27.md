@@ -1,6 +1,6 @@
 # Public repository metadata baseline — 2026-12-27
 
-**Captured:** 2026-12-27T09:43:05Z (UTC; retrieval time rounded to the nearest second)
+**Capture window:** immediately after 2026-12-27T09:43:05Z (UTC; clock reading taken immediately before the read-only metadata queries; exact per-request server timestamps were not exposed)
 **Repository:** https://github.com/commitAI/The-Atlas
 **Default branch:** `main`
 **Main commit at capture:** `bcf4d35153083e8196856fa960ae46c3bd85fb22`
