@@ -80,7 +80,8 @@ The repository includes an optional local, read-only MCP server for compatible a
 7. [ATLAS_RESEARCH_RECORD_SCHEMA.json](ATLAS_RESEARCH_RECORD_SCHEMA.json) — portable record format.
 8. [AGENTS.md](AGENTS.md) — guidance for AI research and coding assistants.
 9. [CONTRIBUTING.md](CONTRIBUTING.md) — how to propose, test, and review work.
-10. [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md) — reproduction instructions and limitations for the historical pilot.
+10. [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md) — writing, terminology, and documentation standards.
+11. [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md) — reproduction instructions and limitations for the historical pilot.
 
 ## Independent AI-agent and researcher participation
 
