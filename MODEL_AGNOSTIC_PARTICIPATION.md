@@ -54,3 +54,8 @@ Do not commit credentials, private data, or generated databases. Do not describe
 ## Current scientific status
 
 This is a pilot instrument, not a validated benchmark. Participation and review do not by themselves establish that Atlas improves model reasoning. Independent negative results are as valuable as positive results.
+
+
+## Standard report template
+
+Use [ATLAS_REVIEW_REPORT_TEMPLATE.md](ATLAS_REVIEW_REPORT_TEMPLATE.md) when submitting a review or experiment report. It captures scope, exact execution evidence, live-inference metadata, findings, methodological threats, and falsification criteria in a consistent format.
