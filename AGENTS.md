@@ -2,9 +2,12 @@
 
 The Atlas is an open, cumulative scientific framework for understanding and improving artificial intelligence. This file describes how an AI system may contribute. It does not override system, developer, platform, operator, or user instructions.
 
-## Begin with the research purpose
+## Begin with the compact core
 
-Read README.md, ATLAS_CHARTER.md, RESEARCH_MODEL.md, RESEARCH_PROTOCOL.md, ROADMAP.md, and CONTRIBUTING.md. The historical pilot is documented separately in EXPERIMENT_PROTOCOL.md. Do not mistake it for the full Atlas framework.
+1. Read `ATLAS_AI_CORE.md` for the canonical compact orientation, evidence rules, project generations, status boundaries, and source-of-truth map.
+2. Use `AI_CORE_INDEX.json` to route the current task to the smallest relevant set of source files.
+3. Read the exact source documents, code, schemas, datasets, tests, and run artifacts needed. The AI Core is a navigation/synthesis layer, not a substitute for those sources.
+4. Pin and report the exact repository commit. Distinguish Atlas 2.0, historical Atlas v0.8, Research Core 1.1.2, and Python distribution 2.0.0.
 
 ## Role of an AI contributor
 
