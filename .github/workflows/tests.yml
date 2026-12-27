@@ -31,3 +31,11 @@ jobs:
         run: |
           python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'scientific instrument' in mcp_server.atlas_read_document('README.md'); assert not mcp_server.atlas_record_preflight('{}')['valid']"
           python -c "from importlib.metadata import entry_points; assert any(ep.name == 'atlas-mcp' for ep in entry_points(group='console_scripts'))"
+      - name: Run demo-to-ledger integration smoke test
+        run: |
+          RUN_DIR="$(mktemp -d)"
+          atlas-research run --adapter demo --db "$RUN_DIR/run.sqlite" --replicates 1 > "$RUN_DIR/run.json"
+          RUN_ID="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["run_id"])' "$RUN_DIR/run.json")"
+          atlas-research export-records --db "$RUN_DIR/run.sqlite" --run-id "$RUN_ID" --ledger "$RUN_DIR/records.jsonl"
+          atlas-research verify-ledger --path "$RUN_DIR/records.jsonl" > "$RUN_DIR/verification.json"
+          python -c 'import json,sys; result=json.load(open(sys.argv[1], encoding="utf-8")); assert result["valid"] is True; assert result["records"] == 7, result' "$RUN_DIR/verification.json"
