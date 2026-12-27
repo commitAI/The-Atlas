@@ -1,0 +1,19 @@
+name: Research Core tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Synthetic pipeline smoke test
+        run: python -m atlas_research_core.cli run --adapter demo --db /tmp/atlas-demo.sqlite --replicates 1 --seed 417
