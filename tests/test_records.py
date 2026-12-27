@@ -63,11 +63,12 @@ class ExportRunRecordsTests(unittest.TestCase):
             self._database(db)
             exported = export_run_records(db, "run123", ledger)
             self.assertEqual([item["record_type"] for item in exported],
-                             ["execution", "observation", "analysis"])
+                             ["protocol", "execution", "observation", "analysis"])
             verified = verify_ledger(ledger)
             self.assertTrue(verified["valid"])
-            self.assertEqual(verified["records"], 3)
-            self.assertEqual(exported[1]["record_id"], "observation-run123-baseline")
+            self.assertEqual(verified["records"], 4)
+            self.assertEqual(exported[0]["record_id"], "protocol-run123")
+            self.assertEqual(exported[2]["record_id"], "observation-run123-baseline")
 
     @patch("atlas_research_core.records.summary", return_value=SUMMARY)
     def test_prevents_duplicate_export(self, _summary):
