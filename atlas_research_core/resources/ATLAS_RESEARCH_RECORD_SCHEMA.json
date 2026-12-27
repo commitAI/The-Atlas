@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/commitAI/The-Atlas/blob/main/ATLAS_RESEARCH_RECORD_SCHEMA.json",
+  "title": "The Atlas Research Record",
+  "description": "Portable, hash-linked record for a research question, hypothesis, protocol, execution, observation, analysis, critique, replication, synthesis, or decision. A valid record is not proof that its contents are true.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "created_utc",
+    "title",
+    "summary",
+    "content",
+    "provenance",
+    "limitations",
+    "relations",
+    "previous_record_hash",
+    "record_hash"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "record_id": { "type": "string", "minLength": 1 },
+    "record_type": {
+      "enum": ["question", "hypothesis", "protocol", "execution", "observation", "analysis", "critique", "replication", "synthesis", "decision"]
+    },
+    "created_utc": { "type": "string", "format": "date-time" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "content": { "type": "object" },
+    "provenance": {
+      "type": "object",
+      "required": ["contributor", "origin", "ai_assistance", "artifact_hashes"],
+      "properties": {
+        "contributor": { "type": "string", "minLength": 1 },
+        "origin": { "type": "string", "minLength": 1 },
+        "ai_assistance": { "type": "string", "minLength": 1 },
+        "repository_commit": { "type": ["string", "null"] },
+        "artifact_hashes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+        },
+        "source_urls": { "type": "array", "items": { "type": "string", "format": "uri" } }
+      },
+      "additionalProperties": true
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Use an explicit statement such as 'not yet assessed' rather than omitting limitations."
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["relation", "target_record_id"],
+        "properties": {
+          "relation": {
+            "enum": ["supports", "contradicts", "replicates", "fails_to_replicate", "extends", "depends_on", "uses_artifact", "uses_dataset", "evaluates", "supersedes", "revises"]
+          },
+          "target_record_id": { "type": "string", "minLength": 1 },
+          "target_record_hash": { "type": ["string", "null"] },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "previous_record_hash": { "type": ["string", "null"], "pattern": "^(?:[a-fA-F0-9]{64})?$" },
+    "record_hash": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+  },
+  "additionalProperties": true
+}

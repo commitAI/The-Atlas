@@ -1,0 +1,22 @@
+{
+  "name": "The Atlas",
+  "description": "An open, cumulative scientific instrument for understanding and improving artificial intelligence through evidence-backed claims, reproducible protocols, independent critique, and replication.",
+  "repository": "https://github.com/commitAI/The-Atlas",
+  "documentation": "https://github.com/commitAI/The-Atlas/blob/main/README.md",
+  "llms_txt": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/llms.txt",
+  "agent_instructions": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/AGENTS.md",
+  "agent_skill": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/skills/atlas-research/SKILL.md",
+  "mcp_deployment": "https://github.com/commitAI/The-Atlas/blob/main/MCP_DEPLOYMENT.md",
+  "mcp_transport": "stdio",
+  "mcp_command": "atlas-mcp",
+  "capabilities": [
+    "read_project_overview",
+    "list_research_documents",
+    "read_allowlisted_documents",
+    "research_record_structural_preflight"
+  ],
+  "side_effects": "read_only",
+  "model_agnostic": true,
+  "status": "MCP deployment source and discovery materials; external indexing and adoption are not guaranteed.",
+  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement."
+}
