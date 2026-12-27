@@ -92,6 +92,15 @@ The demo adapter generates synthetic placeholder responses. It verifies software
 
 Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect the research framework.
 
+## Carry a runner execution into the research ledger
+
+The historical runner can export a completed SQLite run into linked `execution`, `observation`, and `analysis` records:
+
+    python -m atlas_research_core.cli export-records --db atlas_rc11.sqlite --run-id RUN_ID --ledger atlas_research.jsonl
+    python -m atlas_research_core.cli verify-ledger --path atlas_research.jsonl
+
+See [RESEARCH_CORE_2_RUN_EXPORT.md](RESEARCH_CORE_2_RUN_EXPORT.md) for the record mapping and limitations. This is an integration bridge, not a claim that Research Core 2.0 is complete or scientifically validated.
+
 ## Principles that must not be compromised
 
 - Evidence over assertion. Confidence, fluency, consensus, and model identity are not substitutes for evidence.
