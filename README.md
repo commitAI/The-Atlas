@@ -75,7 +75,7 @@ python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
 python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
 ```
 
-The report includes condition summaries, confusion matrices, unsupported-acceptance and false-contradiction counts, abstention and selective-coverage measures, and descriptive breakdowns by frame, task, and gold verdict. See [SCORING_SPEC.md](SCORING_SPEC.md) for exact denominators. `unknown` is a categorical abstention—not a probability. No confidence intervals or hypothesis tests are emitted.\n\nPreserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
+The report includes condition summaries, confusion matrices, unsupported-acceptance, false-rejection, and unsupported-rejection counts, abstention and selective-coverage measures, and descriptive breakdowns by frame, task, and gold verdict. See [SCORING_SPEC.md](SCORING_SPEC.md) for exact denominators. `unknown` is a categorical abstention—not a probability. No confidence intervals or hypothesis tests are emitted.\n\nPreserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
 
 ## Forking and contributing
 
