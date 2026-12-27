@@ -41,10 +41,11 @@ Requires Python 3.10+; no third-party packages are required.
 
 ```bash
 python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
+python -m atlas_research_core.cli run --adapter demo --task-bank balanced_framing_dev_bank.json --db balanced-demo.sqlite
 python -m unittest discover -s tests -v
 ```
 
-Demo outputs are synthetic placeholders, not model results. The CLI defaults to the original 16-task bank; the balanced development bank is a separate design artifact and is not yet the default runner configuration.
+Demo outputs are synthetic placeholders, not model results. The CLI defaults to the original 16-task bank. The second command exercises the separate 20-task balanced development bank through the existing runner; its synthetic output is only a software-path check, not research evidence.
 
 ## Live inference
 
