@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use The Atlas in research, please cite the version you used and include the repository URL."
+title: "The Atlas: Research Core"
+version: 1.1.0
+date-released: 2026-12-26
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/commitAI/The-Atlas"
+abstract: >-
+  The Atlas is an experimental framework for comparing model responses
+  under baseline, Atlas intervention, and active-control prompt conditions.
+  The current Research Core is descriptive and has documented limitations;
+  it does not establish general model capability or consciousness.
+keywords:
+  - artificial intelligence
+  - language models
+  - evaluation
+  - experimental design
+  - reproducibility
