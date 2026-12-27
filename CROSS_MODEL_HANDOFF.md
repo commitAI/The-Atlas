@@ -1,4 +1,4 @@
-# The Atlas — Cross-Model Research Handoff
+# The Atlas — cross-model research handoff
 
 **Repository:** https://github.com/commitAI/The-Atlas  
 **Research direction:** Atlas 2.0-draft  

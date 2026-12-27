@@ -1,4 +1,4 @@
-# Atlas Research Core 1.1.2 — Historical Experiment Protocol
+# Atlas Research Core 1.1.2 — historical experiment protocol
 
 ## Aim
 Compare observable model verdicts under four prompt conditions: baseline, general task-organization control, Atlas v0.8, and an independent evidence-reasoning framework.

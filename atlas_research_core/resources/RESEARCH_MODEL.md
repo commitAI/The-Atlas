@@ -1,4 +1,4 @@
-# The Atlas Research Model
+# The Atlas research model
 
 **Status:** Proposed operating model for Atlas 2.0.
 

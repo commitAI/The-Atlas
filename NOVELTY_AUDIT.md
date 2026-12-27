@@ -1,4 +1,4 @@
-# Preliminary Prior-Art and Novelty Audit
+# Preliminary prior-art and novelty audit
 
 **Audit date:** 2026-12-26  
 **Repository reviewed:** `commitAI/The-Atlas`, branch `main` at the repository state inspected for this audit  

@@ -1,4 +1,4 @@
-# Balanced Framing Development Bank — Internal Task Audit 0.1
+# Balanced framing development bank — internal task audit 0.1
 
 **Status:** Model-assisted internal consistency review; not independent adjudication.  
 **Bank reviewed:** `balanced_framing_dev_bank.json` 1.0.0, with one proposed correction applied in 1.0.1.  

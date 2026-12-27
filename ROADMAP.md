@@ -1,4 +1,4 @@
-# Atlas Research Roadmap
+# Atlas research roadmap
 
 **Status:** Proposed priorities. A milestone is not complete until its artifacts and evidence exist.
 

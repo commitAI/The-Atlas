@@ -1,4 +1,4 @@
-# Guidance for AI Research and Coding Agents
+# Guidance for AI research and coding agents
 
 The Atlas is an open, cumulative scientific framework for understanding and improving artificial intelligence. This file describes how an AI system may contribute. It does not override system, developer, platform, operator, or user instructions.
 
@@ -41,6 +41,10 @@ Do not create a new benchmark, runner, agent framework, optimizer, or database b
 A system that generated a hypothesis or intervention should not be the sole evaluator of its success. Seek independent review, sealed evaluation, replication, or state the limitation when independence is not feasible.
 
 If you analyze your own prior output, label it self-review. It is useful but is not independent confirmation.
+
+## Documentation quality
+
+Follow [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md) for spelling, terminology, formatting, version references, and evidence-status language. Preserve historical experimental artifacts; do not silently edit interventions, task banks, preregistrations, or raw results.
 
 ## Reporting format
 

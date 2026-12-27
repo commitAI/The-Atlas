@@ -1,4 +1,4 @@
-# Atlas v0.8 Operator Redundancy Map
+# Atlas v0.8 operator redundancy map
 
 **Status:** Preliminary component-level prior-art map.  
 **Artifact reviewed:** `THE_ATLAS_v0.8.md` on `main`.  

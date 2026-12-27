@@ -1,4 +1,4 @@
-# Independent Atlas Review / Run Report
+# Independent Atlas review / run report
 
 Copy this file and complete every field you can. Delete nothing that would conceal a failed or inconclusive result; mark unavailable fields as `not available` and explain why.
 

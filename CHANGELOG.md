@@ -1,5 +1,16 @@
 # Changelog
 
+## Repository-wide documentation consistency pass — 2026-12-27
+
+- Standardized active documentation for clarity, grammar, terminology, and version references.
+- Corrected stale deployment status and integration guidance to reflect the merged local MCP server and Agent Skill.
+- Clarified the distinction between the Atlas Python distribution version (2.0.0) and the historical runner identifier (1.1.2).
+- Corrected active balanced-framing and scoring documentation to identify the Research Core 1.1.2 runner.
+- Documented the retrospective protocol record produced by the runner-to-ledger export.
+- Synchronized the bundled README and discovery guide with their repository counterparts.
+- Added an editorial style guide for future documentation changes.
+- No historical intervention, task bank, preregistration, raw result, scoring implementation, or experimental condition was changed.
+
 ## Atlas 2.0 research-direction rewrite — 2026-12-27
 
 - Reframed The Atlas as an open, cumulative scientific instrument for understanding and improving artificial intelligence.

@@ -1,4 +1,4 @@
-# Active Control Matching Protocol — Draft 0.1
+# Active control matching protocol — draft 0.1
 
 **Status:** Design draft; not preregistered and not independently validated.  
 **Candidate:** `ACTIVE_CONTROL_CANDIDATE_v0.1.txt`  
