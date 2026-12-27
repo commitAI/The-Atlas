@@ -1,4 +1,4 @@
-# Inspect Compatibility Spike 0.1
+# Inspect compatibility spike 0.1
 
 **Status:** bounded dataset-compilation spike; not a runner migration, runtime benchmark, or evidence of model performance.
 
