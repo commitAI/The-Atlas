@@ -58,6 +58,18 @@ class ScoringTests(unittest.TestCase):
         self.assertIsNone(result["accuracy_scorable"])
 
 
+
+    def test_false_and_unsupported_rejection_guardrails(self):
+        result = build_report([
+            row("atlas", "supported", "contradicted"),
+            row("atlas", "unknown", "contradicted"),
+            row("atlas", "unknown", "unknown"),
+        ])["conditions"][0]
+        self.assertEqual(result["false_rejection_of_supported_claims"], 1)
+        self.assertEqual(result["false_rejection_rate_supported_gold"], 1.0)
+        self.assertEqual(result["unsupported_rejections_on_unknown_gold"], 1)
+        self.assertEqual(result["unsupported_rejection_rate_unknown_gold"], 0.5)
+
     def test_legacy_database_migration_adds_gold_label_column(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "legacy.sqlite"
