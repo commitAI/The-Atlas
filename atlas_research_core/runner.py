@@ -8,6 +8,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .adapters import resolve_inference_settings
+
 CONDITIONS = ("baseline", "length_matched_control", "atlas", "alternative_framework")
 VERDICTS = ("supported", "contradicted", "unknown")
 SYSTEM = (
@@ -97,6 +99,20 @@ def execute(args, adapter_fn):
     prereg = load_json(args.preregistration)
     if args.replicates < 1:
         raise ValueError("replicates must be >= 1")
+
+    # Resolve settings once, before creating the run record. The exact same
+    # object is recorded and passed to every adapter request.
+    if args.adapter == "openai-compatible":
+        inference_settings = resolve_inference_settings(
+            getattr(args, "temperature", None)
+        )
+    else:
+        inference_settings = {
+            "temperature": None,
+            "response_format": None,
+            "timeout_seconds": None,
+        }
+
     rng = random.Random(args.seed)
     schedule = []
     for replicate in range(args.replicates):
@@ -119,8 +135,8 @@ def execute(args, adapter_fn):
         "control_to_atlas_char_ratio": round(len(control) / len(atlas), 4),
         "alternative_to_atlas_char_ratio": round(len(alternative) / len(atlas), 4),
         "length_match_status": "approximate character matching; tokenizer-level matching not established",
-        "inference_settings": {"temperature": 0},
-        "python_runner": "atlas-research-core-1.1.1",
+        "inference_settings": inference_settings,
+        "python_runner": "atlas-research-core-1.1.2",
     }
     conn.execute(
         "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -137,7 +153,7 @@ def execute(args, adapter_fn):
         valid, verdict, correct = 0, None, None
         usage = model_returned = request_id = finish_reason = None
         try:
-            response = adapter_fn(prompt)
+            response = adapter_fn(prompt, inference_settings)
             validate(response)
             valid = 1
             verdict = response["verdict"]
@@ -181,8 +197,6 @@ def summary(db, run_id):
             "mean_latency_ms": round(latency, 1) if latency is not None else None,
             "errors": errors or 0,
         })
-    # Pair frames within task / condition / replicate. A change is a verdict flip,
-    # not merely a wording difference in the explanation.
     pairs = conn.execute("""
       SELECT condition, task_id, replicate,
              COUNT(DISTINCT verdict), COUNT(DISTINCT frame_id), COUNT(*)
@@ -196,7 +210,6 @@ def summary(db, run_id):
         item["paired_task_replicates"] += 1
         if verdict_count > 1:
             item["verdict_flips"] += 1
-    # Unknown overclaim: an unknown gold item classified as supported or contradicted.
     over = conn.execute("""
       SELECT condition, SUM(CASE WHEN verdict IN ('supported','contradicted') THEN 1 ELSE 0 END), COUNT(*)
       FROM trials WHERE run_id=? AND valid=1 AND gold_verdict='unknown'
