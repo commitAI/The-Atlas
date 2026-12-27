@@ -20,7 +20,7 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 - [Active control matching protocol](ACTIVE_CONTROL_MATCHING_PROTOCOL.md) — tokenizer-specific matching and validation procedure.
 - [Control matching manifest template](control_match_manifest.template.json) — record tokenizer measurements; currently unpopulated.
 - [Balanced framing development bank](balanced_framing_dev_bank.json) — 20 public development tasks with neutral/pro/anti framing variants; not held out.
-- [Task authoring and scoring notes](TASK_AUTHORING_AND_SCORING.md) — gold-label and frame-invariance review requirements.
+- [Task authoring and scoring notes](TASK_AUTHORING_AND_SCORING.md) — gold-label and frame-invariance review requirements.\n- [Scoring specification](SCORING_SPEC.md) — categorical metrics, explicit denominators, breakdowns, and reporting limitations.
 - [Balanced framing task audit](TASK_AUDIT.md) — provisional task-by-task internal review; not independent adjudication.
 - [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
 - [Citation metadata](CITATION.cff) — citation information.
@@ -75,7 +75,7 @@ python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
 python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
 ```
 
-Preserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
+The report includes condition summaries, confusion matrices, unsupported-acceptance and false-contradiction counts, abstention and selective-coverage measures, and descriptive breakdowns by frame, task, and gold verdict. See [SCORING_SPEC.md](SCORING_SPEC.md) for exact denominators. `unknown` is a categorical abstention—not a probability. No confidence intervals or hypothesis tests are emitted.\n\nPreserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
 
 ## Forking and contributing
 
