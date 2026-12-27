@@ -198,7 +198,7 @@ def execute(args, adapter_fn):
         "adapter_config": _adapter_metadata(args.adapter, inference_settings),
         "schedule_sha256": schedule_sha256,
         "blind_id_scheme": "run_scoped_sha256_64bit_v1",
-        "python_runner": "atlas-research-core-1.1.3",
+        "python_runner": "atlas-research-core-1.1.2",
     }
     conn.execute(
         """INSERT INTO runs
