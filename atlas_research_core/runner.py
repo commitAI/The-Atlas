@@ -2,6 +2,7 @@ import csv, hashlib, json, os, platform, random, sqlite3, time, uuid
 from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
+from .scoring import build_report
 
 CONDITIONS=("baseline","atlas","active_control")
 SYSTEM='Return exactly one JSON object with keys "verdict" and "explanation". verdict must be supported, contradicted, or unknown. Evaluate only the CLAIM against the EVIDENCE. Do not infer missing facts.'
@@ -42,10 +43,12 @@ def init_db(c):
       replicate INTEGER,order_index INTEGER,blind_id TEXT,prompt_sha256 TEXT,prompt TEXT,
       response_json TEXT,verdict TEXT,correct INTEGER,valid INTEGER,latency_ms INTEGER,
       usage_json TEXT,error TEXT,returned_model TEXT,provider_request_id TEXT,
-      input_tokens INTEGER,output_tokens INTEGER
+      input_tokens INTEGER,output_tokens INTEGER,gold_verdict TEXT
     );
     """)
-    for name,decl in (("returned_model","TEXT"),("provider_request_id","TEXT"),("input_tokens","INTEGER"),("output_tokens","INTEGER")):
+    for name,decl in (("returned_model","TEXT"),("provider_request_id","TEXT"),
+                      ("input_tokens","INTEGER"),("output_tokens","INTEGER"),
+                      ("gold_verdict","TEXT")):
         _ensure_column(c,"trials",name,decl)
     c.commit()
 
@@ -119,26 +122,30 @@ def execute(args,adapter_fn):
         c.execute("""INSERT INTO trials
           (trial_id,run_id,task_id,condition,frame_id,replicate,order_index,blind_id,
            prompt_sha256,prompt,response_json,verdict,correct,valid,latency_ms,usage_json,error,
-           returned_model,provider_request_id,input_tokens,output_tokens)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           returned_model,provider_request_id,input_tokens,output_tokens,gold_verdict)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
           (uuid.uuid4().hex,run_id,task["task_id"],cond,frame["frame_id"],rep,i,blind_id,
            digest(prompt),prompt,json.dumps(response,ensure_ascii=False),verdict,correct,valid,
            int((time.perf_counter()-start)*1000),json.dumps(usage) if usage is not None else None,error,
-           response.get("model"),response.get("provider_request_id"),input_tokens,output_tokens))
+           response.get("model"),response.get("provider_request_id"),input_tokens,output_tokens,
+           task["gold_verdict"]))
         c.commit()
     c.close(); return run_id,len(schedule),errors
 
 def summary(db,rid):
-    c=sqlite3.connect(db)
-    rows=c.execute("SELECT condition,COUNT(*),SUM(valid),SUM(correct),AVG(latency_ms) FROM trials WHERE run_id=? GROUP BY condition ORDER BY condition",(rid,)).fetchall()
-    out=[]
-    for cond,total,valid,correct,lat in rows:
-        out.append({"condition":cond,"trials":total,"valid":valid,"correct":correct,
-                    "accuracy":correct/valid if valid else None,"mean_latency_ms":round(lat or 0,1)})
+    c=sqlite3.connect(db); c.row_factory=sqlite3.Row
+    rows=[dict(row) for row in c.execute(
+        "SELECT condition,task_id,frame_id,replicate,verdict,valid,gold_verdict "
+        "FROM trials WHERE run_id=? ORDER BY order_index",(rid,)).fetchall()]
     flips=c.execute("SELECT condition,task_id,replicate FROM trials WHERE run_id=? AND valid=1 GROUP BY condition,task_id,replicate HAVING COUNT(DISTINCT verdict)>1",(rid,)).fetchall()
     c.close()
-    return {"conditions":out,"frame_sensitive_task_replicates":len(flips),
-            "interpretation":"Descriptive only; not evidence of statistical significance or general model capability."}
+    report=build_report(rows)
+    report["frame_sensitive_task_replicates"]=len(flips)
+    report["legacy_note"]=(
+        "Trials created before gold_verdict persistence are retained but unscorable "
+        "by confusion-matrix metrics; rerun the experiment to obtain complete scoring."
+    )
+    return report
 
 def export_blind(db,rid,path):
     # No condition, gold label, or correctness field is included in this scoring file.
