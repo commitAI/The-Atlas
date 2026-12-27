@@ -1,4 +1,4 @@
-# The Atlas 2.0 — Deployment and Adoption
+# The Atlas 2.0 — deployment and adoption
 
 **Release track:** 2.0 deployment package  
 **Status:** Deployment materials are merged into `main`. Release-tag status must be checked separately; the adoption study is not registered or underway.  
