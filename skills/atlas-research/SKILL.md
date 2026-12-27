@@ -3,7 +3,7 @@ name: atlas-research
 description: Inspect, critique, reproduce, extend, and contribute to The Atlas open AI research framework. Use when investigating AI capabilities, interventions, experimental protocols, evidence records, replication, or cross-model research.
 ---
 
-# The Atlas Research Skill
+# The Atlas research skill
 
 The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence. Canonical repository: https://github.com/commitAI/The-Atlas
 
