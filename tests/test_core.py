@@ -137,6 +137,8 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(errors, 0)
             report = summary(args.db, run_id)
             self.assertEqual({x["condition"] for x in report["conditions"]}, set(CONDITIONS))
+            self.assertEqual(len(report["run_metadata"]["schedule_sha256"]), 64)
+            self.assertEqual(report["run_metadata"]["blind_id_scheme"], "run_scoped_sha256_64bit_v1")
             self.assertEqual(report["unknown_case_overclaim"]["baseline"]["rate"], 0.0)
             connection = sqlite3.connect(args.db)
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM trials").fetchone()[0], count)
@@ -149,6 +151,11 @@ class CoreTests(unittest.TestCase):
             self.assertIn("model_verdict", rows[0])
             self.assertEqual(rows[0]["model_verdict"], "unknown")
             self.assertNotIn("condition", rows[0])
+            self.assertNotIn("task_id", rows[0])
+            self.assertNotIn("frame_id", rows[0])
+            self.assertIn("evidence", rows[0])
+            self.assertIn("claim", rows[0])
+            self.assertIn("frame_text", rows[0])
             self.assertNotIn("gold_verdict", rows[0])
             self.assertNotIn("correct", rows[0])
             key_path = Path(directory) / "condition_key.csv"
@@ -157,6 +164,69 @@ class CoreTests(unittest.TestCase):
                 key_rows = list(csv.DictReader(stream))
             self.assertEqual(len(key_rows), count)
             self.assertEqual(set(key_rows[0]), {"blind_id", "condition"})
+
+    def test_usage_normalization_and_legacy_schema_migration(self):
+        from atlas_research_core.runner import _usage_counts, init_db
+        self.assertEqual(_usage_counts({"prompt_tokens": 12, "completion_tokens": 7}), (12, 7))
+        self.assertEqual(_usage_counts({"input_tokens": 9, "output_tokens": 4}), (9, 4))
+        self.assertEqual(_usage_counts({"prompt_tokens": "12"}), (None, None))
+        with tempfile.TemporaryDirectory() as directory:
+            db = str(Path(directory) / "legacy.sqlite")
+            connection = sqlite3.connect(db)
+            connection.executescript("""
+                CREATE TABLE runs(
+                  run_id TEXT PRIMARY KEY, started_utc TEXT, adapter TEXT, model_label TEXT,
+                  seed INTEGER, replicates INTEGER, atlas_sha256 TEXT, atlas_version TEXT,
+                  control_sha256 TEXT, task_bank_sha256 TEXT, prereg_sha256 TEXT, metadata_json TEXT
+                );
+                CREATE TABLE trials(
+                  trial_id TEXT PRIMARY KEY, run_id TEXT, task_id TEXT, condition TEXT,
+                  frame_id TEXT, replicate INTEGER, order_index INTEGER, blind_id TEXT,
+                  prompt_sha256 TEXT, prompt TEXT, response_json TEXT, verdict TEXT,
+                  correct INTEGER, valid INTEGER, latency_ms INTEGER, usage_json TEXT,
+                  error TEXT, returned_model TEXT, provider_request_id TEXT,
+                  input_tokens INTEGER, output_tokens INTEGER, gold_verdict TEXT
+                );
+                INSERT INTO runs(run_id) VALUES ('legacy-run');
+                INSERT INTO trials(trial_id, returned_model) VALUES ('legacy-trial', 'old-model');
+            """)
+            init_db(connection)
+            columns = {row[1] for row in connection.execute("PRAGMA table_info(trials)")}
+            self.assertTrue({"category", "model_returned", "finish_reason", "evidence_text",
+                             "claim_text", "frame_text", "input_tokens", "output_tokens"}.issubset(columns))
+            self.assertEqual(connection.execute(
+                "SELECT model_returned FROM trials WHERE trial_id='legacy-trial'"
+            ).fetchone()[0], "old-model")
+            self.assertEqual(connection.execute(
+                "SELECT run_id FROM runs WHERE run_id='legacy-run'"
+            ).fetchone()[0], "legacy-run")
+            connection.close()
+
+    def test_provider_usage_is_normalized_in_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = Namespace(
+                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                control_file=str(BASE / "length_matched_control.txt"),
+                alternative_file=str(BASE / "alternative_framework.txt"),
+                task_bank=str(BASE / "task_bank.json"),
+                preregistration=str(BASE / "preregistration.json"),
+                db=str(Path(directory) / "usage.sqlite"),
+                seed=29, replicates=1, adapter="demo", model_label="mock",
+                atlas_version="0.8-draft", temperature=None,
+            )
+            def adapter(prompt, settings):
+                return {"verdict": "unknown", "explanation": "test",
+                        "usage": {"prompt_tokens": 31, "completion_tokens": 8},
+                        "model": "provider-model", "provider_request_id": "request-123"}
+            run_id, _, errors = execute(args, adapter)
+            self.assertEqual(errors, 0)
+            connection = sqlite3.connect(args.db)
+            row = connection.execute(
+                "SELECT input_tokens, output_tokens, model_returned, provider_request_id "
+                "FROM trials WHERE run_id=? LIMIT 1", (run_id,)
+            ).fetchone()
+            connection.close()
+            self.assertEqual(row, (31, 8, "provider-model", "request-123"))
 
     def test_balanced_framing_development_bank_integrity(self):
         from collections import Counter
