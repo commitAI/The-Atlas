@@ -1,4 +1,5 @@
-import csv, hashlib, json, random, sqlite3, time, uuid
+import csv, hashlib, json, os, platform, random, sqlite3, sys, time, uuid
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -7,6 +8,22 @@ SYSTEM='Return exactly one JSON object with keys "verdict" and "explanation". ve
 def digest(s): return hashlib.sha256(s.encode("utf-8")).hexdigest()
 def canonical_hash(o): return digest(json.dumps(o,sort_keys=True,ensure_ascii=False,separators=(",",":")))
 def load_json(p): return json.loads(Path(p).read_text(encoding="utf-8"))
+def adapter_metadata(args):
+    """Return reproducibility metadata without ever persisting credentials."""
+    meta={"name":args.adapter}
+    if args.adapter=="openai-compatible":
+        base=os.environ.get("ATLAS_OPENAI_BASE_URL","")
+        if base:
+            parsed=urlsplit(base)
+            meta["endpoint_host"]=parsed.hostname
+            meta["endpoint_path"]=parsed.path
+        meta["requested_model"]=os.environ.get("ATLAS_OPENAI_MODEL") or None
+        meta["temperature"]=0
+        meta["response_format"]={"type":"json_object"}
+        meta["timeout_seconds"]=int(os.environ.get("ATLAS_TIMEOUT","90"))
+    elif args.adapter=="demo":
+        meta["synthetic"]=True
+    return meta
 def load_bank(p):
     b=load_json(p); tasks=b.get("tasks")
     if not isinstance(tasks,list) or not tasks: raise ValueError("task bank must contain tasks")
@@ -40,7 +57,7 @@ def execute(args,adapter_fn):
             for cond in conditions:
                 for frame in frames: schedule.append((rep,task,cond,frame))
     rng.shuffle(schedule); run_id=uuid.uuid4().hex[:12]; c=sqlite3.connect(args.db); init_db(c)
-    c.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(run_id,datetime.now(timezone.utc).isoformat(),args.adapter,args.model_label,args.seed,args.replicates,digest(atlas),args.atlas_version,digest(control),canonical_hash(bank),canonical_hash(prereg),json.dumps({"task_count":len(bank["tasks"]),"trial_count":len(schedule)})))
+    c.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(run_id,datetime.now(timezone.utc).isoformat(),args.adapter,args.model_label,args.seed,args.replicates,digest(atlas),args.atlas_version,digest(control),canonical_hash(bank),canonical_hash(prereg),json.dumps({"task_count":len(bank["tasks"]),"trial_count":len(schedule),"python_version":platform.python_version(),"platform":platform.platform(),"adapter_config":adapter_metadata(args)},sort_keys=True)))
     errors=0
     for i,(rep,t,cond,frame) in enumerate(schedule):
         prompt=build_prompt(t,frame,cond,atlas,control); start=time.perf_counter(); response={}; error=None; valid=0; verdict=None; correct=None; usage=None
