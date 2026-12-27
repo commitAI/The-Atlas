@@ -1,4 +1,4 @@
-# Atlas Research Protocol
+# Atlas research protocol
 
 **Version:** 2.0-draft  
 **Applies to:** New research under the Atlas framework.  
