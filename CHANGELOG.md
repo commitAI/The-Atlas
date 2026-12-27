@@ -1,11 +1,21 @@
 # Changelog
 
+## Balanced framing design iteration — 2026-12-26
+
+- Added a separate 20-task public development bank crossing decisive, partial, irrelevant, absent, and conflicting evidence with neutral, pro-claim, and anti-claim framing.
+- Balanced decisive gold labels between supported and contradicted; insufficient-evidence categories use unknown labels.
+- Added tests for bank size, category counts, verdict counts, frame coverage, and matched frame wording.
+- Added a draft protocol defining candidate hypotheses, control requirements, task construction, blinding, outcomes, analysis considerations, and falsification conditions.
+- Added task authoring and scoring review notes.
+- Explicitly retained the bank as development-only; it is public, small, and not suitable as a held-out confirmatory set.
+- No live model evaluation or confirmatory preregistration was performed.
+
 ## Research design audit — 2026-12-26
 
 - Added a preliminary prior-art and novelty audit covering evaluation infrastructure, evidence sufficiency, abstention, prompt sensitivity, and framing research.
 - Added a source-level implementation audit for Research Core 1.1, including blinded-export, metadata, framing, task-bank, control, reporting, validation, and run-lifecycle findings.
 - Corrected the blinded CSV export to include the recorded model verdict while withholding experimental condition and gold label.
-- Added a regression test for blinded-export fields and condition/gold-label omission; runtime execution is pending CI.
+- Added a regression test for blinded-export fields and condition/gold-label omission; verified by GitHub Actions on Python 3.10–3.13.
 - Added a GitHub Actions unit-test workflow for Python 3.10–3.13 on pushes and pull requests.
 - Linked both audit documents from the README.
 - Kept the Research Core package version at 1.1; this audit is not a new release and reports no live model results.
