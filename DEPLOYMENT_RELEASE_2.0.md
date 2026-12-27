@@ -1,7 +1,7 @@
 # The Atlas 2.0 — Deployment and Adoption
 
 **Release track:** 2.0 deployment package  
-**Status:** Deployment materials are merged into `main`; no release tag has been published. The adoption study is not registered or underway.  
+**Status:** Deployment materials are merged into `main`. Release-tag status must be checked separately; the adoption study is not registered or underway.  
 **Repository:** https://github.com/commitAI/The-Atlas
 
 ## Purpose
