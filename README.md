@@ -18,6 +18,7 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 - [Balanced framing protocol draft](BALANCED_FRAMING_PROTOCOL_DRAFT.md) — proposed study design; not preregistered.
 - [Balanced framing development bank](balanced_framing_dev_bank.json) — 20 public development tasks with neutral/pro/anti framing variants; not held out.
 - [Task authoring and scoring notes](TASK_AUTHORING_AND_SCORING.md) — gold-label and frame-invariance review requirements.
+- [Balanced framing task audit](TASK_AUDIT.md) — provisional task-by-task internal review; not independent adjudication.
 - [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
 - [Citation metadata](CITATION.cff) — citation information.
 - [Result schema](RESULT_SCHEMA.json) — portable run-level result format.
