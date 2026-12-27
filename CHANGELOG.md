@@ -6,7 +6,7 @@
 - Added a separate condition-key export command; the blinded scoring export continues to omit condition and gold labels. Restrict access to the key until scoring is locked.
 - Captured provider-returned model IDs, request IDs when exposed, and normalized input/output token counts as separate nullable trial columns while preserving raw usage JSON.
 - Added forward-only SQLite migrations so existing databases gain the new nullable trial columns without losing prior runs.
-- Added tests for assignment reproducibility, usage normalization, condition-key separation, and old-database migration.
+- Added tests for assignment reproducibility, provider usage/request metadata, usage normalization, condition-key separation, and old-database migration. Reduced the condition key to the minimal blind-ID-to-condition mapping.
 - No live inference was performed; provider usage fields are optional and provider-specific.
 
 ## Active control design iteration — 2026-12-26
