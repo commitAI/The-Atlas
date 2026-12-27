@@ -6,7 +6,7 @@ This is a development/pilot instrument, not a validated benchmark and not eviden
 
 ## Four conditions
 1. **Baseline:** shared minimal evidence-focused task instruction, no added framework.
-2. **General task-organization control:** approximate character-length comparison to Atlas. Tokenizer-level matching is not established.
+2. **General task-organization control:** approximately character-matched to Atlas and the alternative framework. Tokenizer-level matching is not established.
 3. **Atlas:** full v0.8 candidate framework.
 4. **Alternative framework:** an independent, structured evidence-reasoning method.
 
@@ -50,6 +50,6 @@ Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdic
 - `RESEARCH_CORE_1.1.1_AUDIT.md` — corrections and unresolved validity requirements.
 
 ## Limitations
-The task bank is small, public, and not independently adjudicated. The control is approximately character-matched, not tokenizer-matched. The baseline shares an evidence-focused task instruction. The report does not compute inferential statistics or confidence intervals. The experiment measures prompt-context effects only; it does not change model weights or establish internal mechanisms, consciousness, or autonomy.
+The task bank is small, public, and not independently adjudicated. The control and alternative are approximately character-matched, not tokenizer-matched. The baseline shares an evidence-focused task instruction. The report does not compute inferential statistics or confidence intervals. The experiment measures prompt-context effects only; it does not change model weights or establish internal mechanisms, consciousness, or autonomy.
 
 No live model results are claimed.
