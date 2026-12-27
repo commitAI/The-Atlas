@@ -116,7 +116,9 @@ def execute(args, adapter_fn):
         "atlas_chars": len(atlas),
         "control_chars": len(control),
         "alternative_chars": len(alternative),
-        "length_match_status": "character counts recorded; tokenizer-level matching not established",
+        "control_to_atlas_char_ratio": round(len(control) / len(atlas), 4),
+        "alternative_to_atlas_char_ratio": round(len(alternative) / len(atlas), 4),
+        "length_match_status": "approximate character matching; tokenizer-level matching not established",
         "inference_settings": {"temperature": 0},
         "python_runner": "atlas-research-core-1.1.1",
     }
