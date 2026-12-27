@@ -1,5 +1,16 @@
 # Changelog
 
+## Research Core 1.1.2 — reproducibility and blinded review corrections
+
+- Record a canonical SHA-256 hash of the seeded trial schedule and use run-scoped deterministic blind IDs.
+- Normalize provider input/output token counts while retaining the raw usage payload, returned model, request ID, and finish reason.
+- Record safe adapter configuration metadata (endpoint host/path and requested model only; no credentials or URL query strings).
+- Add forward-only SQLite migrations for legacy databases, including the earlier PR #3 metadata column names.
+- Remove task/frame identifiers from blinded review exports while including the evidence, frame text, and claim needed to assess each response.
+- Preserve condition mappings in the separate restricted condition-key export.
+- No live inference or efficacy claim is introduced by these implementation changes.
+
+
 ## PR #3 research contributions ported to four-condition main — 2026-12-27
 
 - Added the categorical scoring module and descriptive confusion-matrix, unsupported-acceptance, false-rejection, abstention, coverage, selective-accuracy, and subgroup reports. Corrected selective accuracy to use correct non-abstaining predictions divided by all non-abstaining predictions.
