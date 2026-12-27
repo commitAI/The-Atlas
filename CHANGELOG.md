@@ -4,9 +4,10 @@
 
 - Added a preliminary prior-art and novelty audit covering evaluation infrastructure, evidence sufficiency, abstention, prompt sensitivity, and framing research.
 - Added a source-level implementation audit for Research Core 1.1, including blinded-export, metadata, framing, task-bank, control, reporting, validation, and run-lifecycle findings.
+- Corrected the blinded CSV export to include the recorded model verdict while withholding experimental condition and gold label.
+- Added a regression test for blinded-export fields and condition/gold-label omission; runtime execution is pending because the environment could not resolve GitHub.
 - Linked both audit documents from the README.
-- Kept the Research Core 1.1 implementation and version unchanged. This audit is not a new software release and reports no live model results.
-- Recorded that a local test run could not be executed because the environment could not resolve GitHub; no test pass is claimed.
+- Kept the Research Core package version at 1.1; this audit is not a new release and reports no live model results.
 
 ## Repository distribution and reproducibility update — 2026-12-26
 
