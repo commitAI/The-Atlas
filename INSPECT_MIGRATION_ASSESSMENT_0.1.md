@@ -1,4 +1,4 @@
-# Inspect AI Migration Assessment 0.1
+# Inspect AI migration assessment 0.1
 
 **Status:** Source-level feasibility assessment. Not an implementation migration, benchmark result, or dependency adoption.  
 **Repository baseline:** `main` at `cf7a7f2de742d36ffefd01da4c801f008beeb55c`.  
