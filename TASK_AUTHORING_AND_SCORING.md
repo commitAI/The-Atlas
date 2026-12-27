@@ -1,4 +1,4 @@
-# Task Authoring and Scoring Notes — Balanced Framing Study
+# Task authoring and scoring notes — balanced framing study
 
 ## Purpose
 
