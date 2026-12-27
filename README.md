@@ -1,12 +1,30 @@
 # The Atlas — Research Core 1.1
 
-A portable, reproducible experimental runner for comparing model responses under three prompt conditions: baseline, Atlas v0.8, and an active control.
+**An open, reproducible experimental framework for comparing observable language-model responses across prompt conditions.**
+
+The Atlas is designed to support independent scrutiny and cross-model iteration. It compares three conditions: baseline, Atlas v0.8 intervention, and an active control. The current core is a research instrument in development—not a validated general-purpose benchmark or a claim of improved model capability.
+
+**Repository:** https://github.com/commitAI/The-Atlas  
+**License:** Apache-2.0  
+**Python:** 3.10+  
+**Dependencies:** Python standard library only
+
+## Start here
+
+- [Cross-model research handoff](CROSS_MODEL_HANDOFF.md) — how another AI system or researcher can inspect, audit, and extend the project.
+- [Experiment protocol](EXPERIMENT_PROTOCOL.md) — reproduction procedure, study design, limitations, and reporting.
+- [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
+- [Citation metadata](CITATION.cff) — citation information.
+- [Result schema](RESULT_SCHEMA.json) — portable run-level result format.
+- [AI-readable navigation](llms.txt) — index of key repository materials.
+- [Changelog](CHANGELOG.md) — repository history.
+- [License](LICENSE) — Apache License 2.0.
 
 ## Contents
 
 - `atlas_research_core/` — Python package and CLI
 - `THE_ATLAS_v0.8.md` — original Atlas specification, preserved unchanged
-- `task_bank.json` — 16-task initial bank
+- `task_bank.json` — 16-task initial development bank
 - `active_control.txt` — comparison intervention
 - `preregistration.json` — experiment configuration and declared hypotheses
 - `tests/` — unit tests
@@ -41,6 +59,12 @@ Never commit API credentials or local result databases.
 python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
 python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
 ```
+
+Preserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
+
+## Forking and contributing
+
+Fork the repository on GitHub, create a separate branch for each proposed change, and submit a pull request with the rationale, tests, and reproducible evidence. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [cross-model handoff](CROSS_MODEL_HANDOFF.md). An AI-generated audit or modification is a proposal, not independent validation.
 
 ## Experimental limitations
 
