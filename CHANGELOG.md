@@ -1,5 +1,13 @@
 # Changelog
 
+## Development-bank internal audit — 2026-12-26
+
+- Added a task-by-task internal consistency review of the 20-task balanced framing development bank. This is model-assisted review, not independent human adjudication.
+- Corrected `partial_02`: the prior evidence did not contain a temporal comparison and therefore did not justify its `partial_support` relation. The revised evidence shows a one-factory year-over-year decrease while leaving company-wide emissions unknown.
+- Added a regression assertion for the revised evidence and retained unknown gold verdict.
+- Retained all other task labels provisionally, with assumptions and review caveats documented.
+- Kept the bank public and development-only; no confirmatory evaluation or live model inference was performed.
+
 ## Balanced framing design iteration — 2026-12-26
 
 - Added a separate 20-task public development bank crossing decisive, partial, irrelevant, absent, and conflicting evidence with neutral, pro-claim, and anti-claim framing.
