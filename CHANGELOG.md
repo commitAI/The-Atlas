@@ -1,5 +1,12 @@
 # Changelog
 
+## Run metadata improvement — 2026-12-26
+
+- Expanded run-level metadata with Python version, platform, adapter configuration, endpoint host/path, requested model, fixed temperature, response format, and timeout where applicable.
+- Explicitly excludes API keys and URL query strings from persisted metadata.
+- Added tests for metadata capture and credential exclusion.
+- Returned model identifiers and usage remain in each stored response; token usage is still provider-reported and may be absent.
+
 ## Development-bank internal audit — 2026-12-26
 
 - Added a task-by-task internal consistency review of the 20-task balanced framing development bank. This is model-assisted review, not independent human adjudication.
