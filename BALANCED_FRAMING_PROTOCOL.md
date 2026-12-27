@@ -1,4 +1,4 @@
-# Balanced Framing Development Protocol — Research Core 1.1.2
+# Balanced framing development protocol — Research Core 1.1.2
 
 **Status:** Development protocol draft; not preregistered or independently validated.  
 **Bank:** `balanced_framing_dev_bank.json` v1.0.1  
