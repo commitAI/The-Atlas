@@ -1,4 +1,4 @@
-# Discover and Participate in The Atlas
+# Discover and participate in The Atlas
 
 ## One-sentence description
 
