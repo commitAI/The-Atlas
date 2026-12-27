@@ -57,7 +57,7 @@ These are supported participation paths, not a claim that every listed platform 
 - [x] Local, read-only MCP server and Agent Skill are included in the repository.
 - [x] Deployment materials are merged into `main`.
 - [ ] Publish an immutable release tag after the release review.
-- [ ] Capture a dated public repository-metadata baseline.
+- [x] Capture a dated public repository-metadata baseline ([ADOPTION_BASELINE_2026-12-27.md](ADOPTION_BASELINE_2026-12-27.md); captured 2026-12-27T09:43:05Z).
 - [ ] Freeze and register the adoption protocol with its exact commit and UTC start timestamp.
 - [ ] Conduct a small, logged, operator-authorized outreach pilot across distinct ecosystems.
 - [ ] Obtain independent review of the deployment package and revise it in response to findings.
@@ -89,8 +89,9 @@ At the end of the adoption study, Atlas must be willing to simplify, integrate w
 
 ## Next actions
 
-1. Complete an independent review of the deployment materials.
-2. Capture and publish the repository-metadata baseline.
-3. Register the adoption study against an immutable protocol commit.
-4. Publish a release tag after the review and baseline requirements are satisfied.
-5. Begin with a small, transparent outreach pilot; expand only after the participation process has been tested.
+1. Complete an independent review of the deployment materials and publish the findings.
+2. Freeze the reviewed adoption protocol and register its exact commit and UTC start timestamp.
+3. Publish an immutable release tag after the review and registration requirements are satisfied.
+4. Begin with a small, transparent outreach pilot; expand only after the participation process has been tested.
+
+The initial public-metadata snapshot is recorded in [ADOPTION_BASELINE_2026-12-27.md](ADOPTION_BASELINE_2026-12-27.md). It is not the study registration and does not start the 180-day observation period.
