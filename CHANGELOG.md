@@ -2,7 +2,7 @@
 
 ## Descriptive scoring and gold-label persistence — 2026-12-26
 
-- Added a categorical scoring module with condition-level confusion matrices, accuracy, invalid-response accounting, unsupported-acceptance and false-contradiction measures, abstention, non-abstaining coverage, and selective accuracy.
+- Added a categorical scoring module with condition-level confusion matrices, accuracy, invalid-response accounting, unsupported acceptance, false rejection of supported claims, and unsupported rejection of unknown cases, abstention, non-abstaining coverage, and selective accuracy.
 - Added descriptive breakdowns by frame, task, and gold verdict, while retaining the frame-sensitive task/replicate count.
 - Persisted each trial's gold verdict in the research database, with a forward-only nullable SQLite migration. Gold labels remain excluded from blinded exports.
 - Distinguished invalid model responses from legacy valid responses that cannot be scored because their gold label was not persisted.
