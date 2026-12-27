@@ -124,12 +124,14 @@ class CoreTests(unittest.TestCase):
                 args=self._args(db,seed=991,replicates=1)
                 rid,_,_=execute(args,demo)
                 c=sqlite3.connect(db)
-                rows=c.execute("select blind_id,task_id,condition,frame_id,replicate,order_index from trials where run_id=? order by order_index",(rid,)).fetchall()
+                rows=c.execute("select task_id,condition,frame_id,replicate,order_index,blind_id from trials where run_id=? order by order_index",(rid,)).fetchall()
                 metadata=json.loads(c.execute("select metadata_json from runs where run_id=?",(rid,)).fetchone()[0])
                 c.close()
                 return rows,metadata["schedule_sha256"]
             first=run(Path(d)/"a.db"); second=run(Path(d)/"b.db")
-            self.assertEqual(first,second)
+            self.assertEqual([r[:5] for r in first[0]],[r[:5] for r in second[0]])
+            self.assertEqual(first[1],second[1])
+            self.assertTrue(set(r[5] for r in first[0]).isdisjoint(set(r[5] for r in second[0])))
 
     def test_balanced_framing_development_bank(self):
         bank=load_bank(BASE/"balanced_framing_dev_bank.json")
