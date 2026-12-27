@@ -1,5 +1,7 @@
-import unittest
+import unittest, sqlite3, tempfile
+from pathlib import Path
 from atlas_research_core.scoring import build_report
+from atlas_research_core.runner import init_db
 
 
 def row(condition, gold, verdict, valid=1, task="t1", frame="neutral"):
@@ -54,6 +56,23 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["unscorable_valid_responses"], 1)
         self.assertEqual(result["scorable"], 0)
         self.assertIsNone(result["accuracy_scorable"])
+
+
+    def test_legacy_database_migration_adds_gold_label_column(self):
+        with tempfile.TemporaryDirectory() as directory:
+            db = Path(directory) / "legacy.sqlite"
+            connection = sqlite3.connect(db)
+            connection.executescript("""
+                CREATE TABLE runs(run_id TEXT PRIMARY KEY);
+                CREATE TABLE trials(trial_id TEXT PRIMARY KEY, run_id TEXT);
+                INSERT INTO runs(run_id) VALUES ('legacy-run');
+            """)
+            init_db(connection)
+            columns = {item[1] for item in connection.execute("PRAGMA table_info(trials)")}
+            self.assertIn("gold_verdict", columns)
+            self.assertIn("input_tokens", columns)
+            self.assertEqual(connection.execute("SELECT run_id FROM runs").fetchone()[0], "legacy-run")
+            connection.close()
 
     def test_breakdowns_are_emitted(self):
         report = build_report([
