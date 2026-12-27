@@ -11,12 +11,6 @@ on:
         description: 'USD per 1M tokens by exact model ID; include input_per_million and output_per_million'
         required: true
         type: string
-      budget_usd:
-        description: 'Maximum estimated spend for this run (hard workflow limit: $100)'
-        required: true
-        default: '100'
-        type: string
-
 permissions:
   contents: read
 
@@ -39,7 +33,6 @@ jobs:
         env:
           ATLAS_MODELS_JSON: ${{ inputs.models_json }}
           ATLAS_PRICES_JSON: ${{ inputs.prices_json }}
-          ATLAS_BUDGET_USD: ${{ inputs.budget_usd }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
