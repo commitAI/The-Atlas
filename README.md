@@ -60,6 +60,10 @@ Two generations of work are present:
 
 The historical Atlas v0.8 intervention, task banks, pilot preregistration, scoring rules, and prior reports are retained as historical artifacts. They must not be reinterpreted as validation of the broader framework.
 
+## Deployment and independent participation
+
+The Atlas 2.0 deployment package is documented in [DEPLOYMENT_RELEASE_2.0.md](DEPLOYMENT_RELEASE_2.0.md). See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for provider-neutral participation paths and [MODEL_AGNOSTIC_PARTICIPATION.md](MODEL_AGNOSTIC_PARTICIPATION.md) for a copyable independent-review task. These are integration materials, not claims that native integrations or universal adoption already exist.
+
 ## Start here
 
 1. [INDEPENDENT_AGENT_ADOPTION_STUDY.md](INDEPENDENT_AGENT_ADOPTION_STUDY.md) — how Atlas will observe genuine independent discovery, use, critique, and replication.
