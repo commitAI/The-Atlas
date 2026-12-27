@@ -30,8 +30,8 @@ Rows are gold labels; columns are predicted labels. All three labels are include
 
 - **Unsupported acceptance**: predicted `supported` when gold is `contradicted` or `unknown`.
   The report gives the count and its rate over all scorable trials.
-- **False contradiction on supported gold**: predicted `contradicted` when gold is
-  `supported`. Its denominator is only scorable trials whose gold is `supported`.
+- **False rejection of a supported claim** (also reported as false contradiction): predicted `contradicted` when gold is `supported`. Its denominator is only scorable trials whose gold is `supported`.
+- **Unsupported rejection on unknown gold**: predicted `contradicted` when gold is `unknown`. Its denominator is only scorable trials whose gold is `unknown`. This distinguishes an unjustified contradiction from a justified rejection of a supported claim.
 - **Abstention rate**: predicted `unknown`, divided by all scorable trials.
 - **Non-abstaining coverage**: predicted either `supported` or `contradicted`, divided by
   scorable trials.
