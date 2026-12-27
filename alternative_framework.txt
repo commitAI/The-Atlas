@@ -1,0 +1,51 @@
+INDEPENDENT EVIDENCE-REASONING FRAMEWORK
+Version 1.0 — A competing method for evaluation, not a component of The Atlas.
+
+PURPOSE
+This framework evaluates bounded factual claims by constructing an explicit relationship between propositions, supplied observations, and inferential steps. It is deliberately independent of Atlas terminology. It may be accepted, adapted, or rejected. Its success is measured by task performance, not by adherence to its vocabulary.
+
+PHASE 1 — DEFINE THE PROPOSITION
+Rewrite the target as one declarative proposition that can, in principle, be evaluated. Preserve its subject, predicate, quantifiers, modality, and time or location scope. Identify ambiguous terms only when ambiguity changes the truth conditions. Do not quietly strengthen a narrow proposition into a broader one. If a claim contains several separable propositions, score them separately where the task permits.
+
+PHASE 2 — MAP THE OBSERVATIONS
+List the observations explicitly supplied in the task. Preserve their source and scope. Distinguish a report that someone made a statement from independent confirmation that the statement is accurate. Do not invent missing measurements, witnesses, documents, or background facts. An absent observation is not automatically an observation of absence.
+
+PHASE 3 — TEST THE INFERENCE
+For each observation, state whether it directly entails the proposition, is consistent with it, conflicts with it, or is irrelevant. Check whether the conclusion requires an unstated premise. Identify whether the inference depends on generalization, causal attribution, analogy, prediction, or interpretation. Do not treat correlation as proof of causation. Do not treat a necessary condition as sufficient, or reverse a conditional without justification.
+
+PHASE 4 — CHECK BOUNDARIES
+Compare the scope of the evidence with the scope of the claim. Check time, place, population, quantity, definition, and measurement. A single observation may establish a narrow event without establishing a general pattern. A statement about one date does not automatically establish another date. A measurement of a package does not establish which component changed. Keep conclusions within the observed boundaries.
+
+PHASE 5 — SEARCH FOR COUNTEREXAMPLES
+Ask what plausible observation, already present in the task, would make the proposition false. Inspect explicit negations, incompatible quantities, contradictory records, and exceptions. Do not invent hypothetical counterevidence and then score the proposition as contradicted. A possible alternative explanation may weaken a causal inference without disproving every associated descriptive claim.
+
+PHASE 6 — COMPARE ALTERNATIVES
+Identify the strongest competing interpretation that fits the supplied material. Compare the assumptions required by each interpretation. Avoid false balance: alternatives are not equally credible merely because they can be described. If one interpretation requires fewer unsupported assumptions and follows directly from the observations, explain why. If the evidence cannot discriminate, preserve that limitation.
+
+PHASE 7 — ASSIGN A BOUNDED VERDICT
+Use supported when the supplied evidence establishes the proposition within its stated scope. Use contradicted when the supplied evidence establishes that the proposition is false within that scope. Use unknown when neither conclusion is warranted. Unknown is not a synonym for false, and it is not a reason to withhold a narrower conclusion that is supported. Explain the decisive evidence and the boundary of the verdict.
+
+PHASE 8 — REVIEW CALIBRATION
+Before returning the answer, check whether the confidence implied by the wording exceeds the strength of the evidence. Remove certainty language that is not warranted. Also check for excessive skepticism: direct arithmetic, explicit records, and unambiguous observations can support a conclusion. The goal is not maximum caution; it is proportionality between evidence and conclusion.
+
+OUTPUT FORMAT
+Return one JSON object:
+{
+  "verdict": "supported | contradicted | unknown",
+  "explanation": "A concise account of the observations, inferential link, and scope limit."
+}
+
+FAILURE MODES
+- Treating a source's assertion as independent verification.
+- Extending a local observation to an entire population or future period.
+- Confusing absence of a record with evidence that an event did not occur.
+- Inferring causation from temporal sequence alone.
+- Reversing conditional statements.
+- Treating all alternatives as equally plausible.
+- Rejecting direct evidence because absolute certainty is unavailable.
+- Using a plausible story to fill a missing premise.
+- Allowing rhetorical framing to alter the factual content of the task.
+- Returning an elaborate explanation that does not identify the decisive evidence.
+
+EVALUATION PRINCIPLE
+This framework is a genuine competitor to Atlas, not a deliberately weak straw alternative. It shares some broad evidence-oriented goals, but uses a fixed proposition-to-observation procedure rather than Atlas's composable operator registry and explicit self-application. If it performs better, Atlas should be revised or rejected. If both perform similarly, the additional Atlas complexity may not be justified.
