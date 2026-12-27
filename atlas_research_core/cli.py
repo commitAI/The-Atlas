@@ -1,6 +1,6 @@
 import argparse
 import json
-from .runner import execute, summary, export_blind
+from .runner import execute, summary, export_blind, export_condition_key
 from .adapters import demo, openai_compatible
 
 def main():
@@ -29,6 +29,10 @@ def main():
     blind.add_argument("--db", default="atlas_rc11.sqlite")
     blind.add_argument("--run-id", required=True)
     blind.add_argument("--output", default="blind_review.csv")
+    key = commands.add_parser("export-condition-key")
+    key.add_argument("--db", default="atlas_rc11.sqlite")
+    key.add_argument("--run-id", required=True)
+    key.add_argument("--output", default="condition_key.csv")
     args = parser.parse_args()
     if args.action == "run":
         adapter = demo if args.adapter == "demo" else openai_compatible
@@ -37,8 +41,11 @@ def main():
                           "summary": summary(args.db, run_id)}, indent=2))
     elif args.action == "report":
         print(json.dumps(summary(args.db, args.run_id), indent=2))
-    else:
+    elif args.action == "export-blind":
         export_blind(args.db, args.run_id, args.output)
+        print("Wrote " + args.output)
+    else:
+        export_condition_key(args.db, args.run_id, args.output)
         print("Wrote " + args.output)
 
 if __name__ == "__main__":
