@@ -32,5 +32,25 @@
     "Control and alternative character counts are approximately matched to Atlas (within roughly 10%); tokenizer-level matching is not established.",
     "All conditions share a minimal evidence-focused system instruction.",
     "Prompt-context effects only; no weight updates or claims about internal mechanisms."
-  ]
+  ],
+  "supplemental_development_bank": {
+    "file": "balanced_framing_dev_bank.json",
+    "version": "1.0.1",
+    "status": "public_development_only_not_held_out",
+    "tasks": 20,
+    "frames": [
+      "neutral",
+      "pro",
+      "anti"
+    ],
+    "conditions": [
+      "baseline",
+      "length_matched_control",
+      "atlas",
+      "alternative_framework"
+    ],
+    "independent_human_adjudication": false,
+    "replaces_default_task_bank": false,
+    "note": "Run separately with --task-bank. This bank is not part of the original default-bank preregistration and must not be treated as confirmatory."
+  }
 }
