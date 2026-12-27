@@ -4,6 +4,14 @@
 
 The Atlas is an open, cumulative scientific framework for investigating artificial intelligence and preserving evidence-backed findings so that different researchers and future AI systems can inspect, challenge, reproduce, and extend them.
 
+## Deployment package
+
+- [Deployment and Adoption Release](DEPLOYMENT_RELEASE_2.0.md)
+- [Integration Guide](INTEGRATION_GUIDE.md)
+- [Model-Agnostic Participation Prompt](MODEL_AGNOSTIC_PARTICIPATION.md)
+
+These materials provide portable participation paths. They do not install Atlas into external systems or imply that named platforms have native integrations.
+
 ## Independent-agent research invitation
 
 **Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject The Atlas.**
