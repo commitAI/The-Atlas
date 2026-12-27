@@ -12,9 +12,12 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 ## Start here
 
 - [Cross-model research handoff](CROSS_MODEL_HANDOFF.md) — how another AI system or researcher can inspect, audit, and extend the project.
-- [Experiment protocol](EXPERIMENT_PROTOCOL.md) — reproduction procedure, study design, limitations, and reporting.
+- [Experiment protocol](EXPERIMENT_PROTOCOL.md) — current Research Core 1.1 reproduction procedure and limitations.
 - [Preliminary prior-art and novelty audit](NOVELTY_AUDIT.md) — overlaps, possible contribution, and research-design implications.
 - [Research Core 1.1 implementation audit](IMPLEMENTATION_AUDIT.md) — source-level findings and correction priorities.
+- [Balanced framing protocol draft](BALANCED_FRAMING_PROTOCOL_DRAFT.md) — proposed study design; not preregistered.
+- [Balanced framing development bank](balanced_framing_dev_bank.json) — 20 public development tasks with neutral/pro/anti framing variants; not held out.
+- [Task authoring and scoring notes](TASK_AUTHORING_AND_SCORING.md) — gold-label and frame-invariance review requirements.
 - [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
 - [Citation metadata](CITATION.cff) — citation information.
 - [Result schema](RESULT_SCHEMA.json) — portable run-level result format.
@@ -27,8 +30,9 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 - `atlas_research_core/` — Python package and CLI
 - `THE_ATLAS_v0.8.md` — original Atlas specification, preserved unchanged
 - `task_bank.json` — 16-task initial development bank
-- `active_control.txt` — comparison intervention
-- `preregistration.json` — experiment configuration and declared hypotheses
+- `balanced_framing_dev_bank.json` — separate 20-task balanced framing development bank
+- `active_control.txt` — original comparison intervention; not token-matched
+- `preregistration.json` — original Research Core 1.1 experiment configuration
 - `tests/` — unit tests
 
 ## Quick start
@@ -40,7 +44,7 @@ python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 python -m unittest discover -s tests -v
 ```
 
-Demo outputs are synthetic placeholders, not model results.
+Demo outputs are synthetic placeholders, not model results. The CLI defaults to the original 16-task bank; the balanced development bank is a separate design artifact and is not yet the default runner configuration.
 
 ## Live inference
 
@@ -74,6 +78,6 @@ Researchers, developers, and AI agents are invited to inspect, fork, audit, and 
 
 ## Experimental limitations
 
-The included task bank is visible and is not genuinely held out. The active control is not token-matched by default. Reports are descriptive and do not calculate inferential statistics or confidence intervals. Confirmatory claims require independently authored held-out tasks, verified token matching, blinded scoring, independent sessions, and multiple model families. This system evaluates prompt-context effects; it does not modify model weights or measure consciousness or autonomy.
+The original task bank and the balanced framing development bank are public and are not held-out confirmatory test sets. The active control is not token-matched by default. Reports are descriptive and do not calculate inferential statistics or confidence intervals. Confirmatory claims require independently authored sealed tasks, verified token matching, blinded scoring, independent sessions, multiple model families, and a preregistered statistical analysis. This system evaluates prompt-context effects; it does not modify model weights or measure consciousness or autonomy.
 
 No live model experiment is represented as having been run by this release.
