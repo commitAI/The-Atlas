@@ -1,15 +1,41 @@
-import argparse, json
+import argparse
+import json
 from .runner import execute, summary, export_blind
 from .adapters import demo, openai_compatible
 
 def main():
-    p=argparse.ArgumentParser(prog="atlas-research"); sub=p.add_subparsers(dest="action",required=True)
-    r=sub.add_parser("run"); r.add_argument("--adapter",choices=["demo","openai-compatible"],default="demo"); r.add_argument("--db",default="atlas_rc11.sqlite"); r.add_argument("--seed",type=int,default=417); r.add_argument("--replicates",type=int,default=1); r.add_argument("--atlas-file",default="THE_ATLAS_v0.8.md"); r.add_argument("--atlas-version",default="0.8-draft"); r.add_argument("--control-file",default="active_control.txt"); r.add_argument("--task-bank",default="task_bank.json"); r.add_argument("--preregistration",default="preregistration.json"); r.add_argument("--model-label",default="unspecified")
-    s=sub.add_parser("report"); s.add_argument("--db",default="atlas_rc11.sqlite"); s.add_argument("--run-id",required=True)
-    e=sub.add_parser("export-blind"); e.add_argument("--db",default="atlas_rc11.sqlite"); e.add_argument("--run-id",required=True); e.add_argument("--output",default="blind_review.csv")
-    a=p.parse_args()
-    if a.action=="run":
-        fn=demo if a.adapter=="demo" else openai_compatible; rid,n,err=execute(a,fn); print(json.dumps({"run_id":rid,"trials":n,"errors":err,"summary":summary(a.db,rid)},indent=2))
-    elif a.action=="report": print(json.dumps(summary(a.db,a.run_id),indent=2))
-    else: export_blind(a.db,a.run_id,a.output); print("Wrote "+a.output)
-if __name__=="__main__": main()
+    parser = argparse.ArgumentParser(prog="atlas-research")
+    commands = parser.add_subparsers(dest="action", required=True)
+    run = commands.add_parser("run")
+    run.add_argument("--adapter", choices=["demo", "openai-compatible"], default="demo")
+    run.add_argument("--db", default="atlas_rc11.sqlite")
+    run.add_argument("--seed", type=int, default=417)
+    run.add_argument("--replicates", type=int, default=1)
+    run.add_argument("--atlas-file", default="THE_ATLAS_v0.8.md")
+    run.add_argument("--atlas-version", default="0.8-draft")
+    run.add_argument("--control-file", default="length_matched_control.txt")
+    run.add_argument("--alternative-file", default="alternative_framework.txt")
+    run.add_argument("--task-bank", default="task_bank.json")
+    run.add_argument("--preregistration", default="preregistration.json")
+    run.add_argument("--model-label", default="unspecified")
+    report = commands.add_parser("report")
+    report.add_argument("--db", default="atlas_rc11.sqlite")
+    report.add_argument("--run-id", required=True)
+    blind = commands.add_parser("export-blind")
+    blind.add_argument("--db", default="atlas_rc11.sqlite")
+    blind.add_argument("--run-id", required=True)
+    blind.add_argument("--output", default="blind_review.csv")
+    args = parser.parse_args()
+    if args.action == "run":
+        adapter = demo if args.adapter == "demo" else openai_compatible
+        run_id, count, errors = execute(args, adapter)
+        print(json.dumps({"run_id": run_id, "trials": count, "errors": errors,
+                          "summary": summary(args.db, run_id)}, indent=2))
+    elif args.action == "report":
+        print(json.dumps(summary(args.db, args.run_id), indent=2))
+    else:
+        export_blind(args.db, args.run_id, args.output)
+        print("Wrote " + args.output)
+
+if __name__ == "__main__":
+    main()

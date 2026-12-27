@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/commitAI/The-Atlas/blob/main/RESULT_SCHEMA.json",
   "title": "The Atlas experiment result",
-  "description": "Portable run-level result record. Raw trial-level data should be preserved separately; do not treat descriptive metrics as confirmatory evidence.",
+  "description": "Portable run-level result. Preserve raw trial data separately. Descriptive metrics are not confirmatory evidence.",
   "type": "object",
   "required": [
     "schema_version",
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "const": "1.1"
     },
     "project": {
       "type": "object",
@@ -46,13 +46,13 @@
         "run_id",
         "started_utc",
         "adapter",
-        "model_provider",
         "model_id",
         "seed",
         "replicates",
         "task_bank_sha256",
         "atlas_sha256",
-        "active_control_sha256"
+        "control_sha256",
+        "alternative_sha256"
       ],
       "properties": {
         "run_id": {
@@ -90,7 +90,10 @@
         "atlas_sha256": {
           "type": "string"
         },
-        "active_control_sha256": {
+        "control_sha256": {
+          "type": "string"
+        },
+        "alternative_sha256": {
           "type": "string"
         },
         "preregistration_sha256": {
@@ -111,17 +114,17 @@
           "condition",
           "trials",
           "valid",
-          "invalid",
+          "invalid_or_error",
           "correct",
-          "accuracy",
-          "mean_latency_ms"
+          "accuracy"
         ],
         "properties": {
           "condition": {
             "enum": [
               "baseline",
+              "length_matched_control",
               "atlas",
-              "active_control"
+              "alternative_framework"
             ]
           },
           "trials": {
@@ -132,15 +135,12 @@
             "type": "integer",
             "minimum": 0
           },
-          "invalid": {
+          "invalid_or_error": {
             "type": "integer",
             "minimum": 0
           },
           "correct": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "minimum": 0
           },
           "accuracy": {
@@ -157,12 +157,6 @@
               "null"
             ],
             "minimum": 0
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         },
         "additionalProperties": true
@@ -172,20 +166,6 @@
       "type": "array",
       "items": {
         "type": "string"
-      }
-    },
-    "artifacts": {
-      "type": "object",
-      "properties": {
-        "database": {
-          "type": "string"
-        },
-        "blind_export": {
-          "type": "string"
-        },
-        "raw_outputs": {
-          "type": "string"
-        }
       }
     }
   },

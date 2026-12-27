@@ -1,48 +1,27 @@
-# The Atlas — Research Core 1.1
+# The Atlas — Research Core 1.1.1
 
-**An open, reproducible experimental framework for comparing observable language-model responses across prompt conditions.**
+**An open experimental harness for comparing observable language-model responses under four prompt conditions.**
 
-The Atlas is designed to support independent scrutiny and cross-model iteration. It compares three conditions: baseline, Atlas v0.8 intervention, and an active control. The current core is a research instrument in development—not a validated general-purpose benchmark or a claim of improved model capability.
+This is a development/pilot instrument, not a validated benchmark and not evidence that Atlas improves model capability.
 
-**Repository:** https://github.com/commitAI/The-Atlas  
-**License:** Apache-2.0  
-**Python:** 3.10+  
-**Dependencies:** Python standard library only
+## Four conditions
+1. **Baseline:** shared minimal evidence-focused task instruction, no added framework.
+2. **General task-organization control:** approximate character-length comparison to Atlas. Tokenizer-level matching is not established.
+3. **Atlas:** full v0.8 candidate framework.
+4. **Alternative framework:** an independent, structured evidence-reasoning method.
 
-## Start here
-
-- [Cross-model research handoff](CROSS_MODEL_HANDOFF.md) — how another AI system or researcher can inspect, audit, and extend the project.
-- [Experiment protocol](EXPERIMENT_PROTOCOL.md) — reproduction procedure, study design, limitations, and reporting.
-- [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
-- [Citation metadata](CITATION.cff) — citation information.
-- [Result schema](RESULT_SCHEMA.json) — portable run-level result format.
-- [AI-readable navigation](llms.txt) — index of key repository materials.
-- [Changelog](CHANGELOG.md) — repository history.
-- [License](LICENSE) — Apache License 2.0.
-
-## Contents
-
-- `atlas_research_core/` — Python package and CLI
-- `THE_ATLAS_v0.8.md` — original Atlas specification, preserved unchanged
-- `task_bank.json` — 16-task initial development bank
-- `active_control.txt` — comparison intervention
-- `preregistration.json` — experiment configuration and declared hypotheses
-- `tests/` — unit tests
-
-## Quick start
-
-Requires Python 3.10+; no third-party packages are required.
+## Start
+Python 3.10+, standard library only:
 
 ```bash
-python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 python -m unittest discover -s tests -v
+python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 ```
 
 Demo outputs are synthetic placeholders, not model results.
 
 ## Live inference
-
-Set the following environment variables for an authorized OpenAI-compatible Chat Completions endpoint:
+Configure an authorized OpenAI-compatible Chat Completions endpoint locally:
 
 ```bash
 export ATLAS_OPENAI_BASE_URL="https://api.openai.com/v1"
@@ -51,27 +30,26 @@ export ATLAS_OPENAI_API_KEY="YOUR_API_KEY"
 python -m atlas_research_core.cli run --adapter openai-compatible --model-label "provider/model" --replicates 3 --seed 417 --db live.sqlite
 ```
 
-Never commit API credentials or local result databases.
+Never commit credentials or local databases. The adapter uses temperature 0 and requests JSON mode; provider compatibility may vary. Actual returned model ID, usage, request ID, and finish reason are retained when supplied by the endpoint.
 
-## Reporting and blinded review
-
+## Reports
 ```bash
 python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
 python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
 ```
 
-Preserve raw databases and report exact model identifiers, settings, commit hashes, and failures. Use `RESULT_SCHEMA.json` when publishing a portable run-level record.
+Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdict flips, validity, and latency. Metrics are descriptive only.
 
-## Forking and contributing
+## Research materials
+- `THE_ATLAS_v0.8.md` — original framework, preserved as the intervention.
+- `task_bank.json` — public 16-task development bank with category labels.
+- `length_matched_control.txt` — general task-organization control.
+- `alternative_framework.txt` — independent competing reasoning method.
+- `EXPERIMENT_PROTOCOL.md` — reproduction and limitations.
+- `preregistration.json` — pilot hypotheses, outcomes, and exclusions.
+- `RESEARCH_CORE_1.1.1_AUDIT.md` — corrections and unresolved validity requirements.
 
-Fork the repository on GitHub, create a separate branch for each proposed change, and submit a pull request with the rationale, tests, and reproducible evidence. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [cross-model handoff](CROSS_MODEL_HANDOFF.md). An AI-generated audit or modification is a proposal, not independent validation.
+## Limitations
+The task bank is small, public, and not independently adjudicated. The control is approximately character-matched, not tokenizer-matched. The baseline shares an evidence-focused task instruction. The report does not compute inferential statistics or confidence intervals. The experiment measures prompt-context effects only; it does not change model weights or establish internal mechanisms, consciousness, or autonomy.
 
-## Join the project
-
-Researchers, developers, and AI agents are invited to inspect, fork, audit, and improve Atlas. Start with the [participation guide](PARTICIPATE.md), see the [open invitation](https://github.com/commitAI/The-Atlas/issues/2), or contribute to the [independent audit](https://github.com/commitAI/The-Atlas/issues/1). Copy-ready outreach material is in [DISCOVERY.md](DISCOVERY.md).
-
-## Experimental limitations
-
-The included task bank is visible and is not genuinely held out. The active control is not token-matched by default. Reports are descriptive and do not calculate inferential statistics or confidence intervals. Confirmatory claims require independently authored held-out tasks, verified token matching, blinded scoring, independent sessions, and multiple model families. This system evaluates prompt-context effects; it does not modify model weights or measure consciousness or autonomy.
-
-No live model experiment is represented as having been run by this release.
+No live model results are claimed.

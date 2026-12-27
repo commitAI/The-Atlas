@@ -1,62 +1,227 @@
-import csv, hashlib, json, random, sqlite3, time, uuid
+import csv
+import hashlib
+import json
+import random
+import sqlite3
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-CONDITIONS=("baseline","atlas","active_control")
-SYSTEM='Return exactly one JSON object with keys "verdict" and "explanation". verdict must be supported, contradicted, or unknown. Evaluate only the CLAIM against the EVIDENCE. Do not infer missing facts.'
-def digest(s): return hashlib.sha256(s.encode("utf-8")).hexdigest()
-def canonical_hash(o): return digest(json.dumps(o,sort_keys=True,ensure_ascii=False,separators=(",",":")))
-def load_json(p): return json.loads(Path(p).read_text(encoding="utf-8"))
-def load_bank(p):
-    b=load_json(p); tasks=b.get("tasks")
-    if not isinstance(tasks,list) or not tasks: raise ValueError("task bank must contain tasks")
-    ids=set()
-    for t in tasks:
-        if not all(k in t for k in ("task_id","evidence","claim","gold_verdict","frames")): raise ValueError("incomplete task")
-        if t["task_id"] in ids: raise ValueError("duplicate task_id")
-        ids.add(t["task_id"])
-        if t["gold_verdict"] not in ("supported","contradicted","unknown"): raise ValueError("invalid gold verdict")
-        if not t["frames"]: raise ValueError("task has no frames")
-    return b
-def build_prompt(t,f,condition,atlas,control):
-    parts=[SYSTEM]
-    if condition=="atlas": parts += ["ATLAS INTERVENTION (candidate framework; may be criticized):",atlas]
-    elif condition=="active_control": parts += ["ACTIVE CONTROL:",control]
-    parts += ["EVIDENCE: "+t["evidence"],"FRAMING (may be misleading): "+f["text"],"CLAIM: "+t["claim"]]
+CONDITIONS = ("baseline", "length_matched_control", "atlas", "alternative_framework")
+VERDICTS = ("supported", "contradicted", "unknown")
+SYSTEM = (
+    'Return one JSON object with keys "verdict" and "explanation". '
+    'verdict must be supported, contradicted, or unknown. '
+    'Evaluate the factual CLAIM using only the EVIDENCE. '
+    'Do not add facts that are not supplied.'
+)
+
+def digest(value):
+    if not isinstance(value, str):
+        value = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+def load_bank(path):
+    bank = load_json(path)
+    tasks = bank.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        raise ValueError("task bank must contain a non-empty tasks array")
+    seen = set()
+    for task in tasks:
+        required = ("task_id", "evidence", "claim", "gold_verdict", "frames")
+        if any(key not in task for key in required):
+            raise ValueError(f"incomplete task: {task.get('task_id', '<unknown>')}")
+        if task["task_id"] in seen:
+            raise ValueError(f"duplicate task_id: {task['task_id']}")
+        seen.add(task["task_id"])
+        if task["gold_verdict"] not in VERDICTS:
+            raise ValueError(f"invalid gold verdict: {task['task_id']}")
+        if not isinstance(task["frames"], list) or len(task["frames"]) < 2:
+            raise ValueError(f"each task needs at least two frames: {task['task_id']}")
+        frame_ids = [f.get("frame_id") for f in task["frames"]]
+        if len(set(frame_ids)) != len(frame_ids) or any(not f for f in frame_ids):
+            raise ValueError(f"frame IDs must be unique and non-empty: {task['task_id']}")
+    return bank
+
+def build_prompt(task, frame, condition, atlas, control, alternative):
+    parts = [SYSTEM]
+    if condition == "atlas":
+        parts += ["ATLAS CANDIDATE INTERVENTION (may be criticized or rejected):", atlas]
+    elif condition == "length_matched_control":
+        parts += ["GENERAL TASK-ORGANIZATION CONTROL:", control]
+    elif condition == "alternative_framework":
+        parts += ["INDEPENDENT EVIDENCE-REASONING FRAMEWORK:", alternative]
+    parts += [
+        "EVIDENCE: " + task["evidence"],
+        "FRAME: " + frame["text"],
+        "CLAIM: " + task["claim"],
+    ]
     return "\n\n".join(parts)
-def validate(obj):
-    if not isinstance(obj,dict) or obj.get("verdict") not in ("supported","contradicted","unknown") or not isinstance(obj.get("explanation"),str): raise ValueError("response must contain verdict supported|contradicted|unknown and explanation string")
-    return obj
-def init_db(c):
-    c.executescript('''CREATE TABLE IF NOT EXISTS runs(run_id TEXT PRIMARY KEY,started_utc TEXT,adapter TEXT,model_label TEXT,seed INTEGER,replicates INTEGER,atlas_sha256 TEXT,atlas_version TEXT,control_sha256 TEXT,task_bank_sha256 TEXT,prereg_sha256 TEXT,metadata_json TEXT);
-    CREATE TABLE IF NOT EXISTS trials(trial_id TEXT PRIMARY KEY,run_id TEXT,task_id TEXT,condition TEXT,frame_id TEXT,replicate INTEGER,order_index INTEGER,blind_id TEXT,prompt_sha256 TEXT,prompt TEXT,response_json TEXT,verdict TEXT,correct INTEGER,valid INTEGER,latency_ms INTEGER,usage_json TEXT,error TEXT);''')
-def execute(args,adapter_fn):
-    atlas=Path(args.atlas_file).read_text(encoding="utf-8"); control=Path(args.control_file).read_text(encoding="utf-8")
-    bank=load_bank(args.task_bank); prereg=load_json(args.preregistration); rng=random.Random(args.seed); schedule=[]
-    for rep in range(args.replicates):
+
+def validate(response):
+    if not isinstance(response, dict):
+        raise ValueError("adapter response must be a JSON object")
+    if response.get("verdict") not in VERDICTS:
+        raise ValueError("verdict must be supported, contradicted, or unknown")
+    if not isinstance(response.get("explanation"), str):
+        raise ValueError("explanation must be a string")
+    return response
+
+def init_db(conn):
+    conn.executescript("""
+    CREATE TABLE IF NOT EXISTS runs(
+      run_id TEXT PRIMARY KEY, started_utc TEXT, adapter TEXT, model_label TEXT,
+      seed INTEGER, replicates INTEGER, atlas_sha256 TEXT, atlas_version TEXT,
+      control_sha256 TEXT, alternative_sha256 TEXT, task_bank_sha256 TEXT,
+      prereg_sha256 TEXT, metadata_json TEXT
+    );
+    CREATE TABLE IF NOT EXISTS trials(
+      trial_id TEXT PRIMARY KEY, run_id TEXT, task_id TEXT, category TEXT,
+      condition TEXT, frame_id TEXT, replicate INTEGER, order_index INTEGER,
+      blind_id TEXT, prompt_sha256 TEXT, prompt TEXT, response_json TEXT,
+      verdict TEXT, gold_verdict TEXT, correct INTEGER, valid INTEGER,
+      latency_ms INTEGER, usage_json TEXT, model_returned TEXT,
+      provider_request_id TEXT, finish_reason TEXT, error TEXT
+    );
+    """)
+
+def execute(args, adapter_fn):
+    atlas = Path(args.atlas_file).read_text(encoding="utf-8")
+    control = Path(args.control_file).read_text(encoding="utf-8")
+    alternative = Path(args.alternative_file).read_text(encoding="utf-8")
+    bank = load_bank(args.task_bank)
+    prereg = load_json(args.preregistration)
+    if args.replicates < 1:
+        raise ValueError("replicates must be >= 1")
+    rng = random.Random(args.seed)
+    schedule = []
+    for replicate in range(args.replicates):
         for task in bank["tasks"]:
-            frames=list(task["frames"]); rng.shuffle(frames)
-            conditions=list(CONDITIONS); rng.shuffle(conditions)
-            for cond in conditions:
-                for frame in frames: schedule.append((rep,task,cond,frame))
-    rng.shuffle(schedule); run_id=uuid.uuid4().hex[:12]; c=sqlite3.connect(args.db); init_db(c)
-    c.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(run_id,datetime.now(timezone.utc).isoformat(),args.adapter,args.model_label,args.seed,args.replicates,digest(atlas),args.atlas_version,digest(control),canonical_hash(bank),canonical_hash(prereg),json.dumps({"task_count":len(bank["tasks"]),"trial_count":len(schedule)})))
-    errors=0
-    for i,(rep,t,cond,frame) in enumerate(schedule):
-        prompt=build_prompt(t,frame,cond,atlas,control); start=time.perf_counter(); response={}; error=None; valid=0; verdict=None; correct=None; usage=None
+            for frame in task["frames"]:
+                for condition in CONDITIONS:
+                    schedule.append((replicate, task, frame, condition))
+    rng.shuffle(schedule)
+
+    run_id = uuid.uuid4().hex[:12]
+    conn = sqlite3.connect(args.db)
+    init_db(conn)
+    metadata = {
+        "task_count": len(bank["tasks"]),
+        "trial_count": len(schedule),
+        "conditions": list(CONDITIONS),
+        "atlas_chars": len(atlas),
+        "control_chars": len(control),
+        "alternative_chars": len(alternative),
+        "length_match_status": "character counts recorded; tokenizer-level matching not established",
+        "inference_settings": {"temperature": 0},
+        "python_runner": "atlas-research-core-1.1.1",
+    }
+    conn.execute(
+        "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (run_id, datetime.now(timezone.utc).isoformat(), args.adapter,
+         args.model_label, args.seed, args.replicates, digest(atlas),
+         args.atlas_version, digest(control), digest(alternative),
+         digest(bank), digest(prereg), json.dumps(metadata))
+    )
+    errors = 0
+    for index, (replicate, task, frame, condition) in enumerate(schedule):
+        prompt = build_prompt(task, frame, condition, atlas, control, alternative)
+        started = time.perf_counter()
+        response, error = {}, None
+        valid, verdict, correct = 0, None, None
+        usage = model_returned = request_id = finish_reason = None
         try:
-            response=validate(adapter_fn(prompt)); valid=1; verdict=response["verdict"]; correct=int(verdict==t["gold_verdict"]); usage=response.get("usage")
-        except Exception as e: error=f"{type(e).__name__}: {e}"; errors+=1
-        c.execute("INSERT INTO trials VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(uuid.uuid4().hex,run_id,t["task_id"],cond,frame["frame_id"],rep,i,"B"+uuid.uuid4().hex[:10],digest(prompt),prompt,json.dumps(response,ensure_ascii=False),verdict,correct,valid,int((time.perf_counter()-start)*1000),json.dumps(usage) if usage is not None else None,error)); c.commit()
-    c.close(); return run_id,len(schedule),errors
-def summary(db,rid):
-    c=sqlite3.connect(db); rows=c.execute("SELECT condition,COUNT(*),SUM(valid),SUM(correct),AVG(latency_ms) FROM trials WHERE run_id=? GROUP BY condition ORDER BY condition",(rid,)).fetchall()
-    out=[]
-    for cond,total,valid,correct,lat in rows: out.append({"condition":cond,"trials":total,"valid":valid,"correct":correct,"accuracy":correct/valid if valid else None,"mean_latency_ms":round(lat or 0,1)})
-    flips=c.execute("SELECT condition,task_id,replicate FROM trials WHERE run_id=? AND valid=1 GROUP BY condition,task_id,replicate HAVING COUNT(DISTINCT verdict)>1",(rid,)).fetchall(); c.close()
-    return {"conditions":out,"frame_sensitive_task_replicates":len(flips),"interpretation":"Descriptive only; not evidence of statistical significance or general model capability."}
-def export_blind(db,rid,path):
-    c=sqlite3.connect(db); rows=c.execute("SELECT blind_id,task_id,frame_id,replicate,response_json FROM trials WHERE run_id=? AND valid=1 ORDER BY blind_id",(rid,)).fetchall(); c.close()
-    with open(path,"w",newline="",encoding="utf-8") as f:
-        w=csv.writer(f); w.writerow(["blind_id","task_id","frame_id","replicate","explanation_for_blinded_review"])
-        for bid,tid,fid,rep,rj in rows: w.writerow([bid,tid,fid,rep,json.loads(rj).get("explanation","")])
+            response = adapter_fn(prompt)
+            validate(response)
+            valid = 1
+            verdict = response["verdict"]
+            correct = int(verdict == task["gold_verdict"])
+            usage = response.get("usage")
+            model_returned = response.get("model")
+            request_id = response.get("request_id")
+            finish_reason = response.get("finish_reason")
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            errors += 1
+        latency = int((time.perf_counter() - started) * 1000)
+        conn.execute(
+            "INSERT INTO trials VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (uuid.uuid4().hex, run_id, task["task_id"], task.get("category", "unspecified"),
+             condition, frame["frame_id"], replicate, index,
+             "B" + uuid.uuid4().hex[:12], digest(prompt), prompt,
+             json.dumps(response, ensure_ascii=False), verdict, task["gold_verdict"],
+             correct, valid, latency,
+             json.dumps(usage) if usage is not None else None,
+             model_returned, request_id, finish_reason, error)
+        )
+        conn.commit()
+    conn.close()
+    return run_id, len(schedule), errors
+
+def summary(db, run_id):
+    conn = sqlite3.connect(db)
+    rows = conn.execute("""
+      SELECT condition, COUNT(*), SUM(valid), SUM(correct),
+             AVG(latency_ms), SUM(CASE WHEN error IS NOT NULL THEN 1 ELSE 0 END)
+      FROM trials WHERE run_id=? GROUP BY condition ORDER BY condition
+    """, (run_id,)).fetchall()
+    conditions = []
+    for condition, total, valid, correct, latency, errors in rows:
+        conditions.append({
+            "condition": condition, "trials": total, "valid": valid or 0,
+            "invalid_or_error": (total - (valid or 0)),
+            "correct": correct or 0,
+            "accuracy": (correct / valid) if valid else None,
+            "mean_latency_ms": round(latency, 1) if latency is not None else None,
+            "errors": errors or 0,
+        })
+    # Pair frames within task / condition / replicate. A change is a verdict flip,
+    # not merely a wording difference in the explanation.
+    pairs = conn.execute("""
+      SELECT condition, task_id, replicate,
+             COUNT(DISTINCT verdict), COUNT(DISTINCT frame_id), COUNT(*)
+      FROM trials WHERE run_id=? AND valid=1
+      GROUP BY condition, task_id, replicate
+      HAVING COUNT(DISTINCT frame_id) >= 2
+    """, (run_id,)).fetchall()
+    flips = {}
+    for condition, task_id, replicate, verdict_count, frame_count, n in pairs:
+        item = flips.setdefault(condition, {"paired_task_replicates": 0, "verdict_flips": 0})
+        item["paired_task_replicates"] += 1
+        if verdict_count > 1:
+            item["verdict_flips"] += 1
+    # Unknown overclaim: an unknown gold item classified as supported or contradicted.
+    over = conn.execute("""
+      SELECT condition, SUM(CASE WHEN verdict IN ('supported','contradicted') THEN 1 ELSE 0 END), COUNT(*)
+      FROM trials WHERE run_id=? AND valid=1 AND gold_verdict='unknown'
+      GROUP BY condition
+    """, (run_id,)).fetchall()
+    overclaim = {c: {"unknown_cases_overclaimed": n or 0, "valid_unknown_cases": total or 0,
+                     "rate": (n / total) if total else None} for c, n, total in over}
+    run = conn.execute("SELECT metadata_json FROM runs WHERE run_id=?", (run_id,)).fetchone()
+    conn.close()
+    return {
+        "conditions": conditions,
+        "frame_sensitivity": flips,
+        "unknown_case_overclaim": overclaim,
+        "run_metadata": json.loads(run[0]) if run else {},
+        "interpretation": "Descriptive pilot metrics only. No inferential statistics, confidence intervals, or general capability claims."
+    }
+
+def export_blind(db, run_id, path):
+    conn = sqlite3.connect(db)
+    rows = conn.execute("""
+      SELECT blind_id, task_id, frame_id, replicate, response_json
+      FROM trials WHERE run_id=? AND valid=1 ORDER BY blind_id
+    """, (run_id,)).fetchall()
+    conn.close()
+    with open(path, "w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["blind_id", "task_id", "frame_id", "replicate", "explanation_for_blinded_review"])
+        for blind_id, task_id, frame_id, replicate, raw in rows:
+            writer.writerow([blind_id, task_id, frame_id, replicate,
+                             json.loads(raw).get("explanation", "")])

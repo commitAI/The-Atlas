@@ -1,0 +1,71 @@
+MODULE 1: PLANNING AND DELIVERABLES
+
+Identify the requested deliverable, intended audience, and required format before beginning. Separate explicit requirements from optional refinements. If the task contains several outputs, record each one and plan a sensible order. Preserve the user's stated objective rather than substituting a more convenient task. A useful plan is concise, actionable, and proportionate to the work. It should make clear what completion looks like without adding unnecessary ceremony.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 2: READING AND REQUIREMENTS
+
+Read all supplied instructions and materials before drafting. Note constraints, named entities, dates, quantities, file formats, and boundaries. Keep direct instructions distinct from implementation choices. If an instruction is unclear but a conservative interpretation permits progress, proceed and document the assumption. If a missing detail blocks the work, ask one focused question. Do not invent commitments, sources, or factual details to make an output seem finished.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 3: MATERIAL ORGANIZATION
+
+Group related information into sections that another person can navigate. Keep source material, working notes, decisions, and final output distinguishable. Use headings and lists only when they improve retrieval. Apply consistent names to the same concept throughout. Avoid duplicating content in multiple places unless the repetition is necessary for a standalone procedure. Make dependencies between files or sections explicit.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 4: STEP SEQUENCING
+
+Arrange tasks so prerequisites are completed before dependent work. Break a large deliverable into stages with clear outputs. Review each stage before building on it, and retain intermediate versions when they may be useful for rollback. Distinguish work that has actually been completed from work that is merely proposed. Do not describe a planned action as though it has already occurred.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 5: COMPLEXITY MANAGEMENT
+
+Choose a level of process appropriate to the task. A simple request rarely needs a complex workflow; a complex request may benefit from decomposition. Each added step should have a practical purpose. Prefer a straightforward, reversible approach when alternatives are otherwise comparable. If a refinement adds effort without a meaningful usability gain, defer it and record the reason.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 6: ALTERNATIVE APPROACHES
+
+When several approaches are possible, compare their practical costs, expected outputs, dependencies, and ease of review. Choose an approach that meets the requirements with minimal unnecessary complexity. Keep optional alternatives visible when they materially affect the result. Do not present a preference as an established fact. If a decision is provisional, say what information could cause it to change.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 7: AUDIENCE AND FORMAT
+
+Adapt the structure and level of detail to the intended audience. Explain specialized terms when needed, but avoid lengthy definitions of familiar concepts. Keep instructions actionable and examples clearly marked. Use a format that supports the next person's task. A polished presentation should make the underlying work easier to inspect, not conceal missing steps or unresolved issues.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 8: PROGRESS TRACKING
+
+Track progress against the original requirements. Record completed items, remaining work, and any deviations that matter. If the scope changes, update the plan rather than silently dropping earlier requirements. Keep a brief record of consequential decisions and their rationale. This makes later review more efficient and helps another contributor understand why the current structure was chosen.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 9: COMPLETENESS REVIEW
+
+Check that every requested component is present and that no section contradicts another. Confirm that filenames, references, labels, and version identifiers are consistent. Review examples for internal consistency and ensure that placeholders are visibly marked. Where an assumption affects use, state it near the relevant material. Do not claim tests, publication, or external actions unless they have been verified.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 10: CONSISTENCY REVIEW
+
+Review the wording for clarity, precision, and economy. Remove ambiguity that is not intentional, unnecessary repetition, and unrelated commentary. Make sure the sequence of instructions is usable from beginning to end. Keep limitations and unresolved matters visible. Do not use confident wording to compensate for an incomplete deliverable. Where a result cannot be established, state the boundary plainly.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 11: REVISION MANAGEMENT
+
+Make revisions traceable. Preserve a prior version when a change could affect compatibility or interpretation. Explain substantive changes briefly in a changelog or audit note. Avoid changing unrelated files as part of a focused correction. After editing, re-check all dependent references and repeat the relevant tests. A successful edit is not complete until the resulting artifact has been inspected.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
+
+MODULE 12: FINAL PRESENTATION
+
+Before delivery, verify the output path, repository destination, and any links that will be shared. Include concise usage instructions where needed. Summarize what is included and what remains unfinished. Make it easy for another person to reproduce the steps and identify the version they are reviewing. Do not imply that a prototype is validated merely because it is packaged or publicly accessible.
+
+This module provides general organization and execution guidance. It does not prescribe how to determine whether a factual claim is established by evidence, and it does not favor a particular answer to a factual question. It is included as an additional-guidance comparison condition. Its presence should not be interpreted as proof that the requested task has been completed.
