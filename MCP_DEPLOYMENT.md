@@ -12,21 +12,12 @@ This document provides an installable, local, read-only Model Context Protocol (
 
 The server does not execute experiments, invoke model APIs, read credentials, or write to the repository.
 
-## Install from the Git repository
+## Install from Git
 
 Requires Python 3.10+ and a client that supports local stdio MCP servers.
 
-Using uv:
-
 ```bash
-uv tool install "mcp[cli]>=1.0,<2"
-uv pip install --system "git+https://github.com/commitAI/The-Atlas.git"
-```
-
-If installing the project in an isolated environment, install the optional MCP extra instead:
-
-```bash
-python -m pip install "git+https://github.com/commitAI/The-Atlas.git#mcp"
+python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git"
 ```
 
 Start the server:
@@ -35,7 +26,11 @@ Start the server:
 atlas-mcp
 ```
 
-The server uses stdio. Keep stdout reserved for MCP protocol traffic; diagnostics belong on stderr.
+For a controlled research deployment, install from a pinned commit rather than a moving branch:
+
+```bash
+python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git@<COMMIT_SHA>"
+```
 
 ## MCP client configuration
 
@@ -52,20 +47,7 @@ Use the command and arguments appropriate to the environment in which the packag
 }
 ```
 
-For clients that launch tools through uv:
-
-```json
-{
-  "mcpServers": {
-    "the-atlas": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/commitAI/The-Atlas.git", "atlas-mcp"]
-    }
-  }
-}
-```
-
-Client configuration formats and remote MCP support vary. Treat these as examples, not universal configuration files. Pin a commit or release for controlled research deployments.
+Client configuration formats and remote MCP support vary. This is an example, not a universal configuration file. The local stdio server must be installed in an environment visible to the client.
 
 ## Agent Skills and repository-aware agents
 
@@ -74,7 +56,7 @@ Client configuration formats and remote MCP support vary. Treat these as example
 - GitHub Copilot: `.github/copilot-instructions.md`.
 - Claude Code: `CLAUDE.md`.
 - Gemini-oriented repository guidance: `GEMINI.md`.
-- Machine-readable discovery: `llms.txt` and `DISCOVERY.md`.
+- Machine-readable discovery: `llms.txt`, `DISCOVERY.md`, and `DISCOVERY.json`.
 
 A framework may need an operator to install, import, or attach these files. Presence in GitHub does not guarantee that a model provider crawls or indexes them.
 
