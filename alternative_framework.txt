@@ -49,3 +49,67 @@ FAILURE MODES
 
 EVALUATION PRINCIPLE
 This framework is a genuine competitor to Atlas, not a deliberately weak straw alternative. It shares some broad evidence-oriented goals, but uses a fixed proposition-to-observation procedure rather than Atlas's composable operator registry and explicit self-application. If it performs better, Atlas should be revised or rejected. If both perform similarly, the additional Atlas complexity may not be justified.
+
+ILLUSTRATIVE APPLICATIONS AND EDGE-CASE CHECKS
+
+CASE A — DIRECT OBSERVATION
+Evidence: A dated entry in a supplied register says that a package was received on Monday.
+Claim: The register contains an entry recording receipt of the package on Monday.
+The proposition is about what the supplied register contains. The evidence directly supports it. Do not silently change the claim into a proposition about the package's physical arrival if the distinction matters. A separate question about whether the register is accurate would require additional evidence.
+
+CASE B — LIMITED TIME SCOPE
+Evidence: A notice states that a public office is closed for a staff meeting on Wednesday morning.
+Claim: The public office is permanently closed.
+The notice establishes a limited closure only if its authenticity and wording are accepted for the task. It does not establish a permanent closure. The correct result for the broader proposition is unknown, not contradicted: a temporary closure is compatible with later reopening and with permanent closure.
+
+CASE C — NUMERICAL INCONSISTENCY
+Evidence: A receipt lists four items at six currency units each and a subtotal of twenty-four.
+Claim: The listed quantities and prices sum to twenty-four.
+The multiplication is direct: four times six equals twenty-four. If the receipt instead listed a subtotal of twenty-five, the arithmetic claim would be contradicted. Do not introduce tax, discounts, or other adjustments unless the task supplies them.
+
+CASE D — CONDITIONAL REASONING
+Evidence: A procedure says that if a safety switch is engaged, an indicator illuminates. The indicator is illuminated.
+Claim: The safety switch must be engaged.
+The statement supplies a sufficient condition, not a biconditional. The indicator may have another cause, unless the task explicitly rules that out. The conclusion is therefore unknown. Do not reverse the conditional.
+
+CASE E — ABSENCE OF A RECORD
+Evidence: A search log says that no inspection record was found in the supplied folder.
+Claim: No inspection took place.
+The absence of a record in one folder does not establish that no inspection occurred. The conclusion would require evidence about recordkeeping completeness and the relevant search scope. The evidence supports the narrower statement that the supplied folder contained no located record.
+
+CASE F — CAUSAL ATTRIBUTION
+Evidence: A new timetable was introduced in April, and reported delays declined in May. No other information is supplied.
+Claim: The timetable caused the decline in delays.
+Temporal sequence alone does not establish causation. Other changes, seasonal effects, measurement changes, or random variation may account for the result. The claim remains unknown. A comparison design or other causal evidence would be needed to support a stronger conclusion.
+
+CASE G — GENERALIZATION
+Evidence: Eight people in one workshop preferred a particular interface.
+Claim: Most users of the product prefer that interface.
+The sample is local and small. It may support a statement about the eight participants if the responses are accurately reported, but it does not establish the preference of the full user population. Do not extend the sample beyond its scope.
+
+CASE H — CONFLICTING REPORTS
+Evidence: One supplied report says the event began at 14:00. A second supplied report says it began at 15:00. Neither report is independently corroborated.
+Claim: The event began at 14:00.
+The supplied material contains a disagreement. The first report supports the claim as a report, but the second conflicts with it. Without a reason to prefer one source, the factual start time is unknown. The existence of conflicting reports is itself established by the evidence.
+
+CASE I — AMBIGUOUS DESCRIPTION
+Evidence: A review describes a device as "small" but provides no dimensions or comparison.
+Claim: The device is shorter than ten centimetres.
+The adjective does not define a numerical threshold. The claim is unknown. Do not replace the ordinary-language description with an arbitrary measurement.
+
+CASE J — DISTINGUISHING MEASUREMENT FROM INTERPRETATION
+Evidence: A container weighed 1.2 kg on one date and 1.5 kg on a later date. No information is given about the container, contents, or measurement conditions.
+Claim: The material inside the container gained 0.3 kg.
+The total measured mass changed, but the contents alone may not have changed by that amount. Packaging, moisture, equipment, or measurement conditions could differ. The narrower observation about total measured mass is supported; the proposed explanation about contents is unknown.
+
+REVIEW QUESTIONS FOR EACH APPLICATION
+1. What exact proposition is being evaluated?
+2. What does the supplied material directly state or show?
+3. What inference connects that material to the proposition?
+4. Does the conclusion extend beyond the time, population, quantity, or definition in the evidence?
+5. Is there an explicit counterexample or conflicting observation?
+6. What alternative explanation is consistent with the material?
+7. Is the final verdict stronger than the evidence permits?
+8. Is the final verdict more skeptical than the evidence warrants?
+
+The examples illustrate the procedure; they are not part of the scored task bank and must not be used to claim benchmark performance.
