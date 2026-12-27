@@ -20,6 +20,8 @@ def _metrics(rows):
         confusion[g]["supported"] for g in ("contradicted", "unknown")
     )
     false_contradictions = confusion["supported"]["contradicted"]
+    unsupported_rejections = confusion["unknown"]["contradicted"]
+    unknown_gold = sum(confusion["unknown"].values())
     correct = sum(confusion[label][label] for label in LABELS)
     unknown_count = sum(confusion[g]["unknown"] for g in LABELS)
     return {
@@ -43,6 +45,14 @@ def _metrics(rows):
             unsupported_acceptances / n if n else None
         ),
         "false_contradictions_on_supported": false_contradictions,
+        "false_rejection_of_supported_claims": false_contradictions,
+        "false_rejection_rate_supported_gold": (
+            false_contradictions / supported_gold if supported_gold else None
+        ),
+        "unsupported_rejections_on_unknown_gold": unsupported_rejections,
+        "unsupported_rejection_rate_unknown_gold": (
+            unsupported_rejections / unknown_gold if unknown_gold else None
+        ),
         "false_contradiction_rate_supported_gold": (
             false_contradictions / supported_gold if supported_gold else None
         ),
