@@ -1,6 +1,6 @@
 [project]
 name = "atlas-research-core"
-version = "1.1.1"
+version = "1.1.2"
 description = "Reproducible evaluation harness for Atlas interventions"
 requires-python = ">=3.10"
 dependencies = []

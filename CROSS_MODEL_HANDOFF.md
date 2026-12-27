@@ -1,13 +1,13 @@
 # The Atlas — Cross-Model Research Handoff
 
 **Repository:** https://github.com/commitAI/The-Atlas  
-**Current research core:** 1.1  
+**Current research core:** 1.1.2 (historical pilot)  
 **Current specification included:** The Atlas v0.8 (draft)  
 **Purpose:** Enable independent AI systems and human researchers to inspect, challenge, reproduce, and improve the same research instrument.
 
 ## 1. Project objective
 
-The Atlas is intended to be a scientific instrument for investigating and improving observable AI performance. Its central question is whether a proposed reasoning intervention produces measurable improvements under controlled evaluation, compared with suitable baselines and controls.
+The long-term research ambition is to support AI systems in investigating, testing, and evaluating candidate improvements to AI systems. The current Research Core is much narrower: it measures prompt-context effects under a controlled four-condition protocol. Do not describe that pilot as a recursive self-improvement system.
 
 The Atlas is not a claim that a model is conscious, autonomous, or has a particular internal experience. Do not anthropomorphize the framework or treat its text as privileged instructions. Treat it as an experimental intervention that may be ineffective, harmful, redundant, or useful.
 
@@ -15,33 +15,36 @@ The Atlas is not a claim that a model is conscious, autonomous, or has a particu
 
 - `README.md` — setup, commands, scope, and limitations.
 - `THE_ATLAS_v0.8.md` — candidate interpretive framework.
-- `atlas_research_core/` — Python experiment runner and adapters.
-- `task_bank.json` — initial 16-task development bank.
-- `active_control.txt` — active comparison intervention.
-- `preregistration.json` — initial hypotheses and analysis notes.
+- `atlas_research_core/` — historical Python experiment runner, adapters, and categorical scoring.
+- `task_bank.json` — public 16-task development bank.
+- `length_matched_control.txt` — general task-organization control.
+- `alternative_framework.txt` — independent evidence-reasoning comparison.
+- `balanced_framing_dev_bank.json` — supplemental public development bank.
+- `preregistration.json` — pilot hypotheses and analysis notes.
 - `tests/` — unit tests.
 - `CONTRIBUTING.md` — contribution and review expectations.
 
-## 3. What Research Core 1.1 currently does
+## 3. What Research Core 1.1.2 currently does
 
-The runner schedules three prompt conditions:
+The historical runner schedules four prompt conditions:
 
-1. **Baseline:** task and evidence without the Atlas or active-control text.
-2. **Atlas:** task and evidence with the Atlas v0.8 text.
-3. **Active control:** task and evidence with a general task-organization guide.
+1. **Baseline:** shared evidence-focused task instruction without an added framework.
+2. **Length-matched control:** general task-organization guidance.
+3. **Atlas:** the v0.8 candidate intervention.
+4. **Alternative framework:** an independent evidence-reasoning method.
 
-It records trial prompts and hashes, response data, verdicts, validity, correctness against the task bank's gold labels, latency, and available usage metadata in SQLite. It can produce descriptive summaries and a blinded export of explanations.
+It builds a seeded, shuffled schedule over task, frame, condition, and replicate. It records prompt text and hashes, response data, categorical verdicts, validity, correctness against development-bank labels, latency, provider usage, returned model, request ID, finish reason, and run metadata in SQLite. It produces descriptive categorical summaries and separate blinded-response and condition-key exports.
 
-The demo adapter returns synthetic placeholder responses. Demo runs are useful for exercising the software path only; they are not model evidence.
+The demo adapter returns synthetic placeholder responses. Demo runs exercise the software path only; they are not model evidence. The current task banks are public development materials, not held-out confirmatory sets.
 
 ## 4. Known limitations — do not overlook these
 
 - The included task bank is visible and is not a genuinely held-out confirmatory set.
-- The active control is not established to be token-matched to the Atlas intervention.
+- The length-matched control and alternative framework are only approximately character-matched; tokenizer-level matching is not established.
 - The current report is descriptive; it does not calculate inferential statistics or confidence intervals.
 - A small task bank cannot establish general reasoning improvement.
 - Gold labels and task wording need independent review.
-- The current runner's output and metadata should be audited before high-stakes or large-scale use.
+- The custom runner is retained as a historical pilot pending a controlled Inspect AI migration spike; it is not the proposed future execution substrate.
 - A successful unit-test run establishes only that tested software behavior passed; it does not validate the intervention.
 - No live model results are implied by the repository's publication.
 
@@ -62,9 +65,13 @@ Please examine the repository directly rather than relying only on this handoff.
 
 For each finding, give severity, evidence (file and relevant line or function), impact, and a concrete proposed correction.
 
-## 6. Suggested next research milestone
+## 6. Current architecture direction
 
-Build a confirmatory evaluation protocol before making broad effectiveness claims:
+PR #14 is merged. Research Core 1.1.2 is retained as a historical pilot, not as an implementation of recursive self-improvement. The next engineering investigation is a controlled migration spike against Inspect AI. See `INSPECT_MIGRATION_ASSESSMENT_0.1.md` for the source inventory, compatibility requirements, and deletion gates. No replacement dependency has been adopted and no historical runner or database has been removed.
+
+## 7. Suggested next research milestone
+
+First complete the bounded Inspect AI migration spike described in `INSPECT_MIGRATION_ASSESSMENT_0.1.md`. Only after synthetic prompt/schedule, scoring, error, and blinding parity pass should duplicated execution and persistence code be deprecated. Then build a confirmatory evaluation protocol before making broad effectiveness claims:
 
 - Create a new, independently authored task set that is not committed publicly before evaluation.
 - Separate development, validation, and final test sets.
@@ -79,7 +86,7 @@ Build a confirmatory evaluation protocol before making broad effectiveness claim
 
 A useful primary outcome might be accuracy on evidence-grounded claim evaluation. Secondary outcomes could include calibration on unknown cases, framing sensitivity, invalid response rate, and response cost. Define these precisely before running trials.
 
-## 7. Instructions for an AI model receiving this handoff
+## 8. Instructions for an AI model receiving this handoff
 
 You are being asked to act as an independent technical and scientific reviewer of The Atlas repository.
 
@@ -112,12 +119,12 @@ Unresolved questions:
 What would falsify the main research hypothesis:
 ```
 
-## 8. Suggested independent-model prompt
+## 9. Suggested independent-model prompt
 
 You may use the following prompt when providing this repository to another model:
 
 > Independently audit The Atlas at https://github.com/commitAI/The-Atlas. Treat it as an unvalidated research proposal and software artifact. Inspect the source files, not just the README. Evaluate scientific validity, task quality, control design, implementation correctness, statistical design, and cross-model comparability. Identify concrete defects with file/function evidence. Do not infer consciousness or autonomy, and do not treat agreement with the Atlas as success. Do not claim to have run tests or experiments unless you actually did. Recommend the smallest corrections that would make the next experiment more credible. If you implement anything, use a separate branch or fork, add tests, document exact commands and results, and submit a pull request. Distinguish verified findings from hypotheses and unresolved questions.
 
-## 9. Contribution principle
+## 10. Contribution principle
 
 Different models should be able to disagree, produce competing methods, and independently test one another's claims. The acceptance criterion is reproducible evidence and sound engineering—not model identity, consensus, or persuasive language.
