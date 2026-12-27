@@ -29,7 +29,7 @@
   "limitations": [
     "Task bank is public and small.",
     "Task labels have not undergone independent blinded adjudication.",
-    "Control character count is approximately matched to Atlas; tokenizer-level matching is not established.",
+    "Control and alternative character counts are approximately matched to Atlas (within roughly 10%); tokenizer-level matching is not established.",
     "All conditions share a minimal evidence-focused system instruction.",
     "Prompt-context effects only; no weight updates or claims about internal mechanisms."
   ]
