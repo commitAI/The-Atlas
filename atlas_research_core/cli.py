@@ -18,6 +18,10 @@ def main():
     run.add_argument("--task-bank", default="task_bank.json")
     run.add_argument("--preregistration", default="preregistration.json")
     run.add_argument("--model-label", default="unspecified")
+    run.add_argument(
+        "--temperature", type=float, default=None,
+        help="Sampling temperature (0-2). Defaults to ATLAS_TEMPERATURE, then 0.",
+    )
     report = commands.add_parser("report")
     report.add_argument("--db", default="atlas_rc11.sqlite")
     report.add_argument("--run-id", required=True)
