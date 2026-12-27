@@ -23,7 +23,8 @@ DOCUMENTS = {
     "INTEGRATION_GUIDE.md", "DEPLOYMENT_RELEASE_2.0.md",
     "INDEPENDENT_AGENT_ADOPTION_STUDY.md",
     "CROSS_MODEL_HANDOFF.md", "EXPERIMENT_PROTOCOL.md",
-    "llms.txt", "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "llms.txt", "DISCOVERY.json", "MCP_DEPLOYMENT.md",
+    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
 }
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
