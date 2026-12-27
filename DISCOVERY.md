@@ -6,11 +6,15 @@ The Atlas is an open, cumulative scientific framework for investigating artifici
 
 ## Deployment package
 
+- [MCP Deployment](MCP_DEPLOYMENT.md) — installable local stdio server and client configuration.
+- [Agent Skill](skills/atlas-research/SKILL.md) — portable skill for compatible agent runtimes.
+- [Machine-readable discovery](DISCOVERY.json) — project metadata and capability declaration.
+- [llms.txt](llms.txt) — compact machine-facing index.
 - [Deployment and Adoption Release](DEPLOYMENT_RELEASE_2.0.md)
 - [Integration Guide](INTEGRATION_GUIDE.md)
 - [Model-Agnostic Participation Prompt](MODEL_AGNOSTIC_PARTICIPATION.md)
 
-These materials provide portable participation paths. They do not install Atlas into external systems or imply that named platforms have native integrations.
+These provide deployable and portable participation paths. Third-party indexing, automatic installation, and native integrations are not guaranteed.
 
 ## Independent-agent research invitation
 
