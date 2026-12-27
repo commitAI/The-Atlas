@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .adapters import resolve_inference_settings
+from .scoring import build_report
 
 CONDITIONS = ("baseline", "length_matched_control", "atlas", "alternative_framework")
 VERDICTS = ("supported", "contradicted", "unknown")
@@ -217,12 +218,22 @@ def summary(db, run_id):
     """, (run_id,)).fetchall()
     overclaim = {c: {"unknown_cases_overclaimed": n or 0, "valid_unknown_cases": total or 0,
                      "rate": (n / total) if total else None} for c, n, total in over}
+    scored_rows = conn.execute("""
+      SELECT condition, task_id, frame_id, verdict, valid, gold_verdict
+      FROM trials WHERE run_id=? ORDER BY order_index
+    """, (run_id,)).fetchall()
+    categorical_records = [
+        {"condition": condition, "task_id": task_id, "frame_id": frame_id,
+         "verdict": verdict, "valid": valid, "gold_verdict": gold_verdict}
+        for condition, task_id, frame_id, verdict, valid, gold_verdict in scored_rows
+    ]
     run = conn.execute("SELECT metadata_json FROM runs WHERE run_id=?", (run_id,)).fetchone()
     conn.close()
     return {
         "conditions": conditions,
         "frame_sensitivity": flips,
         "unknown_case_overclaim": overclaim,
+        "categorical_scoring": build_report(categorical_records),
         "run_metadata": json.loads(run[0]) if run else {},
         "interpretation": "Descriptive pilot metrics only. No inferential statistics, confidence intervals, or general capability claims."
     }
@@ -230,13 +241,26 @@ def summary(db, run_id):
 def export_blind(db, run_id, path):
     conn = sqlite3.connect(db)
     rows = conn.execute("""
-      SELECT blind_id, task_id, frame_id, replicate, response_json
+      SELECT blind_id, task_id, frame_id, replicate, verdict, response_json
       FROM trials WHERE run_id=? AND valid=1 ORDER BY blind_id
     """, (run_id,)).fetchall()
     conn.close()
     with open(path, "w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["blind_id", "task_id", "frame_id", "replicate", "explanation_for_blinded_review"])
-        for blind_id, task_id, frame_id, replicate, raw in rows:
-            writer.writerow([blind_id, task_id, frame_id, replicate,
+        writer.writerow(["blind_id", "task_id", "frame_id", "replicate",
+                         "model_verdict", "explanation_for_blinded_review"])
+        for blind_id, task_id, frame_id, replicate, verdict, raw in rows:
+            writer.writerow([blind_id, task_id, frame_id, replicate, verdict,
                              json.loads(raw).get("explanation", "")])
+
+def export_condition_key(db, run_id, path):
+    """Export the condition mapping separately; restrict access until scoring is locked."""
+    conn = sqlite3.connect(db)
+    rows = conn.execute("""
+      SELECT blind_id, condition FROM trials WHERE run_id=? ORDER BY order_index
+    """, (run_id,)).fetchall()
+    conn.close()
+    with open(path, "w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["blind_id", "condition"])
+        writer.writerows(rows)

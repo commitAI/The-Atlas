@@ -36,6 +36,7 @@ Never commit credentials or local databases. The adapter uses temperature 0 and 
 ```bash
 python -m atlas_research_core.cli report --db live.sqlite --run-id RUN_ID
 python -m atlas_research_core.cli export-blind --db live.sqlite --run-id RUN_ID --output blind_review.csv
+python -m atlas_research_core.cli export-condition-key --db live.sqlite --run-id RUN_ID --output condition_key.csv
 ```
 
 Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdict flips, validity, and latency. Metrics are descriptive only.
@@ -48,6 +49,13 @@ Reports include verdict accuracy, unknown-case overclaiming, paired-frame verdic
 - `EXPERIMENT_PROTOCOL.md` — reproduction and limitations.
 - `preregistration.json` — pilot hypotheses, outcomes, and exclusions.
 - `RESEARCH_CORE_1.1.1_AUDIT.md` — corrections and unresolved validity requirements.
+- `balanced_framing_dev_bank.json` and `BALANCED_FRAMING_PROTOCOL.md` — supplemental 20-task, three-frame development bank; not held out.
+- `SCORING_SPEC.md` — categorical scoring definitions and denominators.
+- `ACTIVE_CONTROL_MATCHING_PROTOCOL.md` and `ACTIVE_CONTROL_CANDIDATE_v0.1.txt` — unvalidated candidate control and tokenizer-specific matching procedure.
+- `TASK_AUDIT.md`, `TASK_AUTHORING_AND_SCORING.md`, and `NOVELTY_AUDIT.md` — carried-forward task review, annotation guidance, and preliminary prior-art assessment.
+- `PR3_IMPLEMENTATION_AUDIT_HISTORICAL.md` — historical three-condition audit, explicitly not an audit of current main.
+
+Run the supplemental balanced framing development bank separately with `--task-bank balanced_framing_dev_bank.json`. This does not change the default `task_bank.json` or the four experimental conditions. The bank has 20 public synthetic tasks, three evidence-invariant frame variants, and provisional labels; it is not held out or independently adjudicated.
 
 ## Limitations
 The task bank is small, public, and not independently adjudicated. The control and alternative are approximately character-matched, not tokenizer-matched. The baseline shares an evidence-focused task instruction. The report does not compute inferential statistics or confidence intervals. The experiment measures prompt-context effects only; it does not change model weights or establish internal mechanisms, consciousness, or autonomy.
