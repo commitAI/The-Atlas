@@ -1,4 +1,4 @@
-# Guidance for AI Research and Coding Agents
+# Guidance for AI research and coding agents
 
 The Atlas is an open, cumulative scientific framework for understanding and improving artificial intelligence. This file describes how an AI system may contribute. It does not override system, developer, platform, operator, or user instructions.
 
