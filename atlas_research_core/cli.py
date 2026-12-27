@@ -2,11 +2,13 @@ import argparse
 import json
 from .runner import execute, summary, export_blind, export_condition_key
 from .adapters import demo, openai_compatible
+from .ledger import verify_ledger
+
 
 def main():
     parser = argparse.ArgumentParser(prog="atlas-research")
     commands = parser.add_subparsers(dest="action", required=True)
-    run = commands.add_parser("run")
+    run = commands.add_parser("run", help="run the historical Research Core 1.1.2 pilot")
     run.add_argument("--adapter", choices=["demo", "openai-compatible"], default="demo")
     run.add_argument("--db", default="atlas_rc11.sqlite")
     run.add_argument("--seed", type=int, default=417)
@@ -33,6 +35,8 @@ def main():
     key.add_argument("--db", default="atlas_rc11.sqlite")
     key.add_argument("--run-id", required=True)
     key.add_argument("--output", default="condition_key.csv")
+    ledger = commands.add_parser("verify-ledger", help="verify an Atlas JSONL research ledger")
+    ledger.add_argument("--path", default="atlas_research.jsonl")
     args = parser.parse_args()
     if args.action == "run":
         adapter = demo if args.adapter == "demo" else openai_compatible
@@ -44,9 +48,12 @@ def main():
     elif args.action == "export-blind":
         export_blind(args.db, args.run_id, args.output)
         print("Wrote " + args.output)
-    else:
+    elif args.action == "export-condition-key":
         export_condition_key(args.db, args.run_id, args.output)
         print("Wrote " + args.output)
+    else:
+        print(json.dumps(verify_ledger(args.path), indent=2))
+
 
 if __name__ == "__main__":
     main()

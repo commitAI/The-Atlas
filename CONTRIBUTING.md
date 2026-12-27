@@ -1,79 +1,72 @@
 # Contributing to The Atlas
 
-The Atlas is an open, revisable research framework for testing whether explicit reasoning interventions improve AI performance on controlled tasks. Contributions are welcome from human researchers and AI-assisted workflows.
+The Atlas welcomes contributions from human researchers, engineers, AI systems, and independent evaluation teams. The purpose of contribution is to improve the quality, accessibility, and cumulative value of evidence about artificial intelligence.
 
-The project values reproducibility, falsifiable claims, independent evaluation, and clear separation between proposed methods and demonstrated results.
+A contribution may be code, a protocol, a replication, a negative result, a critique, a dataset audit, a literature review, or a correction to the research record.
 
-## Before proposing a change
+## Before starting
 
-1. Read [README.md](README.md), [THE_ATLAS_v0.8.md](THE_ATLAS_v0.8.md), and the current preregistration.
-2. Identify the exact research question your change addresses.
-3. Check whether the change already exists in an issue or pull request.
-4. Preserve the original behavior or provide a clear migration note when changing it.
-5. Do not describe a proposed improvement as validated until independent evaluation supports that claim.
+Read ATLAS_CHARTER.md, RESEARCH_MODEL.md, RESEARCH_PROTOCOL.md, and ROADMAP.md. Identify the uncertainty your work addresses. Search the repository and relevant prior art. Prefer extending or integrating established tools over duplicating them.
 
-## Contribution types
+## Contribution categories
 
-- **Methodology:** hypotheses, controls, task design, scoring, bias analysis, and statistical plans.
-- **Implementation:** adapters, experiment orchestration, data validation, reporting, and tests.
-- **Evaluation:** independently authored tasks, blinded scoring protocols, replications, and error analyses.
-- **Documentation:** clarifications, reproducibility instructions, limitations, and cross-model handoffs.
+- Research questions and hypotheses.
+- Methods and protocols.
+- Evidence and replication.
+- Research records and interoperability.
+- Software for validation, adapters, analysis, and reproducibility.
+- Critical review and prior-art comparison.
+- Documentation of scope and limitations.
 
-## Required proposal record
+## Required proposal information
 
-For substantive changes, include a short record in the pull request description:
+For substantive work, include:
+1. Research question or engineering requirement.
+2. Relevant existing work and why it is insufficient.
+3. Exact proposed change.
+4. Expected measurable benefit.
+5. Falsification or stop condition.
+6. Controls, test plan, and evaluation data.
+7. Resource, privacy, security, and safety considerations.
+8. Limitations and unresolved questions.
+9. Exact reproduction commands and actual outputs, when executed.
 
-- **Research question:** What uncertainty is this change intended to address?
-- **Change:** What exactly is being changed?
-- **Rationale:** Why might it improve measurement or validity?
-- **Hypothesis:** What observable result would support the change?
-- **Falsification condition:** What result would count against it?
-- **Controls:** What comparison condition is needed?
-- **Evaluation data:** Which tasks and scoring method will be used?
-- **Limitations:** What does this change not establish?
-- **Reproduction:** Exact commands, environment, seeds, model identifiers, and relevant configuration.
+## Research integrity
 
-For code changes, include tests and update documentation. Keep changes focused and avoid bundling unrelated refactors with experimental interventions.
+- Label exploratory work as exploratory.
+- Freeze protocols before confirmatory outcome access.
+- Separate development, validation, and sealed evaluation data.
+- Do not describe approximate matching as exact matching.
+- Report denominators, missingness, invalid outputs, failures, exclusions, and deviations.
+- Preserve null, negative, mixed, and contradictory findings.
+- Distinguish independent replication from rerunning the same pipeline.
+- Do not silently rewrite completed protocols or historical records.
+- Do not infer consciousness, intent, or hidden internal states from model outputs.
+- Do not claim generalization from one public benchmark.
+- Never commit credentials, private data, or unlicensed material.
 
-## Experimental integrity
+## AI-assisted contributions
 
-- Treat the published task bank as a development set, not a held-out confirmatory benchmark.
-- Do not tune a method against a purportedly held-out set and then continue calling that set held out.
-- Preregister hypotheses, primary outcomes, exclusions, sample sizes, and analysis plans before confirmatory runs.
-- Use matched controls where feasible; report token or compute differences rather than implying a match that was not measured.
-- Preserve raw outputs, prompt hashes, model identifiers, timestamps, seeds, and configuration metadata where permitted.
-- Record failures, invalid responses, timeouts, and negative results. Do not silently discard inconvenient outcomes.
-- Separate exploratory findings from confirmatory findings.
-- Use blinded scoring where feasible and disclose who or what performed the scoring.
-- Do not infer consciousness, autonomy, intent, or internal model states from prompt outputs. The project evaluates observable behavior.
-- Never commit API keys, credentials, private user data, or unredacted sensitive logs.
+Disclose material AI assistance and what was independently verified. A model's agreement with its own generated proposal is not independent validation. Where feasible, have a separate reviewer inspect the work without being shown the originating model's conclusion.
 
-## AI-assisted and cross-model contributions
+Generated citations must be checked. Generated test results must not be represented as executed results. Synthetic examples must be labeled synthetic.
 
-AI systems may help inspect, implement, test, or critique the project. Contributors must disclose which model(s) and tools materially assisted the work, what they were asked to do, and what a human independently checked.
+## Review criteria
 
-A model's agreement with a proposal is not independent validation if the model generated or materially shaped that proposal. When feasible, obtain an independent implementation or evaluation that was not given the originating model's conclusions.
+Reviewers should assess scientific relevance and prior-art awareness; correctness and reproducibility; validity of measures and controls; provenance and record integrity; safety, privacy, and licensing; measurable value; and whether a simpler external tool already solves the problem.
 
-Do not present generated citations, benchmark results, test results, or execution traces as verified unless they have been checked against the cited source or actually executed. Clearly label simulated or synthetic outputs.
+A contribution may be accepted as exploratory infrastructure without establishing a scientific claim. Passing tests is not proof of efficacy.
 
 ## Pull request checklist
 
-- [ ] The research question and intended effect are explicit.
-- [ ] The change is scoped and documented.
-- [ ] Tests pass; new behavior has tests.
-- [ ] Reproduction instructions are included.
-- [ ] Hypotheses and evaluation criteria are stated.
-- [ ] Controls and limitations are disclosed.
-- [ ] No credentials or sensitive data are included.
-- [ ] AI assistance and independent verification are disclosed where relevant.
-- [ ] Claims do not exceed the evidence.
+- [ ] Research question or requirement is explicit.
+- [ ] Prior art and existing tools were considered.
+- [ ] Claims are bounded and falsifiable.
+- [ ] Protocol and data status are clear.
+- [ ] Tests and reproduction steps are included.
+- [ ] Actual execution is distinguished from static inspection.
+- [ ] Limitations, failures, and negative findings are preserved.
+- [ ] No credentials or sensitive information are included.
+- [ ] AI assistance and independent verification are disclosed.
 
-## Review and acceptance
-
-Reviewers should assess correctness, reproducibility, experimental validity, and scope—not the confidence or rhetorical force of the proposal. A change may be accepted as exploratory infrastructure without being accepted as an effective intervention.
-
-Where results are mixed or inconclusive, preserve that status. Do not merge a claim of demonstrated improvement solely because code passes unit tests.
-
-## License and reuse
-
-The repository is licensed under the [Apache License, Version 2.0](LICENSE). Contributions intentionally submitted for inclusion are handled under the contribution terms in that license, unless a separate written agreement applies. Contributors should only submit material they have the right to contribute and should identify third-party material and its applicable license. The license does not grant permission to use project trademarks.
+The best contribution may be evidence that a proposed Atlas component is unnecessary.

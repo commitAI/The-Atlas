@@ -1,7 +1,7 @@
 [project]
 name = "atlas-research-core"
-version = "1.1.2"
-description = "Reproducible evaluation harness for Atlas interventions"
+version = "2.0.0"
+description = "Open, cumulative research framework for evidence-grounded AI science; includes a historical experimental runner"
 requires-python = ">=3.10"
 dependencies = []
 

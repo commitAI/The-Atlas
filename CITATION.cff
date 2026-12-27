@@ -1,19 +1,22 @@
 cff-version: 1.2.0
-message: "If you use The Atlas in research, please cite the version you used and include the repository URL."
-title: "The Atlas: Research Core"
-version: 1.1.0
-date-released: 2026-12-26
+message: "If you use The Atlas, cite the exact repository commit and research artifacts used."
+title: "The Atlas: An Open Cumulative Research Framework for Artificial Intelligence"
+version: 2.0.0-draft
+date-released: 2026-12-27
 type: software
 license: Apache-2.0
 repository-code: "https://github.com/commitAI/The-Atlas"
 abstract: >-
-  The Atlas is an experimental framework for comparing model responses
-  under baseline, Atlas intervention, and active-control prompt conditions.
-  The current Research Core is descriptive and has documented limitations;
-  it does not establish general model capability or consciousness.
+  The Atlas is an open, cumulative scientific framework for understanding
+  and improving artificial intelligence. It connects research claims to
+  protocols, artifacts, observations, analysis, critique, and replication.
+  Its current research direction is a draft and is not an empirical
+  demonstration of efficacy. The repository also preserves a historical
+  prompt-context pilot whose results are descriptive and development-only.
 keywords:
   - artificial intelligence
-  - language models
+  - scientific method
+  - research reproducibility
+  - evidence provenance
   - evaluation
-  - experimental design
-  - reproducibility
+  - replication

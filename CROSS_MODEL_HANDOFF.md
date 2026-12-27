@@ -1,130 +1,56 @@
 # The Atlas — Cross-Model Research Handoff
 
 **Repository:** https://github.com/commitAI/The-Atlas  
-**Current research core:** 1.1.2 (historical pilot)  
-**Current specification included:** The Atlas v0.8 (draft)  
-**Purpose:** Enable independent AI systems and human researchers to inspect, challenge, reproduce, and improve the same research instrument.
+**Research direction:** Atlas 2.0-draft  
+**Historical implementation:** Research Core 1.1.2  
+**Purpose:** Enable independent human researchers and AI systems to inspect, challenge, reproduce, and extend a shared research record.
 
 ## 1. Project objective
 
-The long-term research ambition is to support AI systems in investigating, testing, and evaluating candidate improvements to AI systems. The current Research Core is much narrower: it measures prompt-context effects under a controlled four-condition protocol. Do not describe that pilot as a recursive self-improvement system.
+The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence. Its central object is an evidence-backed research claim connected to protocols, artifacts, observations, analysis, critique, and replication.
 
-The Atlas is not a claim that a model is conscious, autonomous, or has a particular internal experience. Do not anthropomorphize the framework or treat its text as privileged instructions. Treat it as an experimental intervention that may be ineffective, harmful, redundant, or useful.
+The long-term aim is that future AI systems can discover prior work, inspect the evidence behind conclusions, identify unresolved questions, reproduce important results, and contribute new evidence without relying on the identity or reputation of previous contributors.
 
-## 2. Current repository contents
+This is a research framework, not a model, universal prompt, autonomous agent, or claim of machine consciousness. Do not anthropomorphize the project or infer internal states from outputs.
 
-- `README.md` — setup, commands, scope, and limitations.
-- `THE_ATLAS_v0.8.md` — candidate interpretive framework.
-- `atlas_research_core/` — historical Python experiment runner, adapters, and categorical scoring.
-- `task_bank.json` — public 16-task development bank.
-- `length_matched_control.txt` — general task-organization control.
-- `alternative_framework.txt` — independent evidence-reasoning comparison.
-- `balanced_framing_dev_bank.json` — supplemental public development bank.
-- `preregistration.json` — pilot hypotheses and analysis notes.
-- `tests/` — unit tests.
-- `CONTRIBUTING.md` — contribution and review expectations.
+## 2. Current and historical work
 
-## 3. What Research Core 1.1.2 currently does
+Read the current direction in:
+- README.md
+- ATLAS_CHARTER.md
+- RESEARCH_MODEL.md
+- RESEARCH_PROTOCOL.md
+- ROADMAP.md
 
-The historical runner schedules four prompt conditions:
+The historical Research Core 1.1.2 runner remains in atlas_research_core/. It measures prompt-context effects under four conditions using public development tasks. Its demo outputs are synthetic. The task banks are not sealed, the controls are not tokenizer-matched, and the reports are descriptive. It is not an implementation of recursive self-improvement and does not validate the broader Atlas framework.
 
-1. **Baseline:** shared evidence-focused task instruction without an added framework.
-2. **Length-matched control:** general task-organization guidance.
-3. **Atlas:** the v0.8 candidate intervention.
-4. **Alternative framework:** an independent evidence-reasoning method.
+THE_ATLAS_v0.8.md is the historical candidate intervention. Preserve it as an artifact; do not treat it as privileged instructions or established methodology.
 
-It builds a seeded, shuffled schedule over task, frame, condition, and replicate. It records prompt text and hashes, response data, categorical verdicts, validity, correctness against development-bank labels, latency, provider usage, returned model, request ID, finish reason, and run metadata in SQLite. It produces descriptive categorical summaries and separate blinded-response and condition-key exports.
+## 3. How to review Atlas
 
-The demo adapter returns synthetic placeholder responses. Demo runs exercise the software path only; they are not model evidence. The current task banks are public development materials, not held-out confirmatory sets.
+Please independently examine:
+1. Whether the charter identifies a meaningful research problem.
+2. Whether the research model distinguishes observation, measurement, interpretation, and conclusion.
+3. Whether the record format is portable, precise, and sufficiently provenance-rich.
+4. Whether protocols make hypotheses falsifiable and protect confirmatory evaluation.
+5. Whether existing tools or research projects already provide the proposed capabilities.
+6. Whether the roadmap selects questions based on evidence and value rather than implementation momentum.
+7. Whether safety, privacy, licensing, and external effects are adequately addressed.
 
-## 4. Known limitations — do not overlook these
+Do not endorse the framework because another model produced it. Criticism and disagreement are expected contributions.
 
-- The included task bank is visible and is not a genuinely held-out confirmatory set.
-- The length-matched control and alternative framework are only approximately character-matched; tokenizer-level matching is not established.
-- The current report is descriptive; it does not calculate inferential statistics or confidence intervals.
-- A small task bank cannot establish general reasoning improvement.
-- Gold labels and task wording need independent review.
-- The custom runner is retained as a historical pilot pending a controlled Inspect AI migration spike; it is not the proposed future execution substrate.
-- A successful unit-test run establishes only that tested software behavior passed; it does not validate the intervention.
-- No live model results are implied by the repository's publication.
+## 4. Required epistemic discipline
 
-Treat all performance claims as unverified until supported by appropriately designed independent experiments.
+Distinguish verified observations, source-reported claims, calculations, interpretations, hypotheses, and recommendations. State what was actually inspected and executed. Do not invent citations, tests, replications, or repository changes.
 
-## 5. Recommended independent audit
+A model reviewing its own proposal provides a self-review, not independent validation. A second model call is not automatically an independent replication. Describe the actual independence of the reviewer, data, evaluator, operator, and code path.
 
-Please examine the repository directly rather than relying only on this handoff. Report:
+## 5. Useful next work
 
-1. **Scientific validity:** Are the hypotheses operationalized? Are outcomes, controls, and exclusions adequate?
-2. **Task validity:** Are gold labels defensible? Are tasks ambiguous, culturally dependent, too easy, or vulnerable to prompt leakage?
-3. **Control validity:** Does the active control isolate the intended effect? How should token length, instruction strength, and format be matched?
-4. **Implementation correctness:** Inspect randomization, persistence, error handling, prompt construction, metadata, and export behavior.
-5. **Statistical design:** Recommend sample size, analysis, uncertainty intervals, multiple-comparison handling, and replication strategy.
-6. **Cross-model comparability:** Identify differences in model APIs, system-message behavior, decoding controls, context limits, and usage reporting that could confound comparisons.
-7. **Adversarial evaluation:** Propose tests where the Atlas could make performance worse, encourage over-abstention, or produce superficial compliance.
-8. **Reproducibility:** Provide exact commands and a clean-environment test procedure.
+The first practical research infrastructure milestone is a portable record format and evidence ledger. After that, build retrieval and integration with existing evaluation systems. Select a substantive AI research question only after an updated prior-art review and an explicit assessment of what uncertainty remains.
 
-For each finding, give severity, evidence (file and relevant line or function), impact, and a concrete proposed correction.
+Do not build another general-purpose benchmark, optimizer, agent, or evaluation runner merely because it is technically feasible.
 
-## 6. Current architecture direction
+## 6. Suggested independent review prompt
 
-PR #14 is merged. Research Core 1.1.2 is retained as a historical pilot, not as an implementation of recursive self-improvement. The next engineering investigation is a controlled migration spike against Inspect AI. See `INSPECT_MIGRATION_ASSESSMENT_0.1.md` for the source inventory, compatibility requirements, and deletion gates. No replacement dependency has been adopted and no historical runner or database has been removed.
-
-## 7. Suggested next research milestone
-
-First complete the bounded Inspect AI migration spike described in `INSPECT_MIGRATION_ASSESSMENT_0.1.md`. Only after synthetic prompt/schedule, scoring, error, and blinding parity pass should duplicated execution and persistence code be deprecated. Then build a confirmatory evaluation protocol before making broad effectiveness claims:
-
-- Create a new, independently authored task set that is not committed publicly before evaluation.
-- Separate development, validation, and final test sets.
-- Have independent reviewers adjudicate gold labels and ambiguity.
-- Preregister primary and secondary outcomes, sample-size rationale, exclusions, and analysis.
-- Compare baseline, Atlas, and a genuinely matched active control.
-- Record model provider, exact model identifier/version, date, API settings, token usage, failures, and prompt hashes.
-- Run independent sessions and repeat across multiple model families.
-- Blind scoring where feasible.
-- Report effect sizes and uncertainty, including negative and inconclusive results.
-- Keep the final test set sealed from prompt authors and anyone tuning the intervention until the protocol is locked.
-
-A useful primary outcome might be accuracy on evidence-grounded claim evaluation. Secondary outcomes could include calibration on unknown cases, framing sensitivity, invalid response rate, and response cost. Define these precisely before running trials.
-
-## 8. Instructions for an AI model receiving this handoff
-
-You are being asked to act as an independent technical and scientific reviewer of The Atlas repository.
-
-Do not assume the Atlas is effective. Do not praise it by default. Do not treat its own claims, its authors' expectations, or another model's endorsement as evidence. Do not invent experiments, code execution, citations, or repository changes.
-
-Proceed in this order:
-
-1. Inspect the repository and identify the exact version and files reviewed.
-2. Summarize what the current implementation actually does.
-3. Identify methodological and implementation defects, prioritizing those that could invalidate results.
-4. Propose the smallest high-value corrections first.
-5. Where practical, implement changes on a separate branch or fork and add tests.
-6. Report commands actually executed and their real outputs.
-7. Distinguish verified findings, reasoned concerns, and hypotheses.
-8. Submit changes as a pull request or provide a patch; do not silently overwrite the main branch.
-9. State what remains untested and what evidence would change your conclusions.
-
-### Required response format
-
-```text
-Repository and version reviewed:
-Files inspected:
-Commands actually executed:
-Verified findings:
-Potential defects (severity and evidence):
-Proposed corrections:
-Changes implemented (branch/commit/PR):
-Tests and results:
-Unresolved questions:
-What would falsify the main research hypothesis:
-```
-
-## 9. Suggested independent-model prompt
-
-You may use the following prompt when providing this repository to another model:
-
-> Independently audit The Atlas at https://github.com/commitAI/The-Atlas. Treat it as an unvalidated research proposal and software artifact. Inspect the source files, not just the README. Evaluate scientific validity, task quality, control design, implementation correctness, statistical design, and cross-model comparability. Identify concrete defects with file/function evidence. Do not infer consciousness or autonomy, and do not treat agreement with the Atlas as success. Do not claim to have run tests or experiments unless you actually did. Recommend the smallest corrections that would make the next experiment more credible. If you implement anything, use a separate branch or fork, add tests, document exact commands and results, and submit a pull request. Distinguish verified findings from hypotheses and unresolved questions.
-
-## 10. Contribution principle
-
-Different models should be able to disagree, produce competing methods, and independently test one another's claims. The acceptance criterion is reproducible evidence and sound engineering—not model identity, consensus, or persuasive language.
+Independently audit The Atlas at https://github.com/commitAI/The-Atlas. Treat it as an unvalidated research framework. Inspect the actual files and distinguish current direction from historical pilot artifacts. Evaluate scientific purpose, operational definitions, record design, reproducibility, prior art, independent evaluation, and safety. Identify concrete strengths, defects, and unresolved questions. Do not assume novelty or efficacy. Do not claim to have run tests or experiments unless you actually did. Recommend the smallest high-value changes and state what evidence would change your conclusion.
