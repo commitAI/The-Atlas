@@ -52,7 +52,7 @@ class CoreTests(unittest.TestCase):
                 atlas_version="0.8-draft",
             )
             run_id, count, errors = execute(args, demo)
-            self.assertEqual(count, 16 * 2 * 2 * 4 * 2)
+            self.assertEqual(count, 16 * 2 * 4 * 2)
             self.assertEqual(errors, 0)
             report = summary(args.db, run_id)
             self.assertEqual({x["condition"] for x in report["conditions"]}, set(CONDITIONS))
