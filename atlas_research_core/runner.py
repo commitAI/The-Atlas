@@ -121,7 +121,7 @@ def init_db(conn):
       latency_ms INTEGER, usage_json TEXT, model_returned TEXT,
       provider_request_id TEXT, finish_reason TEXT, error TEXT
     );
-    """
+    """)
     # Forward-only migrations preserve existing records and add nullable fields.
     _ensure_column(conn, "runs", "alternative_sha256", "TEXT")
     for name, declaration in (
@@ -143,7 +143,6 @@ def init_db(conn):
             "WHERE model_returned IS NULL AND returned_model IS NOT NULL"
         )
     conn.commit()
-)
 
 def execute(args, adapter_fn):
     atlas = Path(args.atlas_file).read_text(encoding="utf-8")
