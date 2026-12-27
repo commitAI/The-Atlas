@@ -8,6 +8,7 @@ This document provides an installable, local, read-only Model Context Protocol (
 - Read-only tools: `atlas_overview`, `atlas_list_documents`, and `atlas_read_document`.
 - `atlas_record_preflight`: a deliberately limited structural preflight for research records.
 - An Agent Skills-compatible skill at `skills/atlas-research/SKILL.md`.
+- A bundled editorial style guide for consistent documentation.
 - Root guidance for common repository-aware coding agents and the existing `AGENTS.md` / `llms.txt` entry points.
 
 The server does not execute experiments, invoke model APIs, read credentials, or write to the repository.
