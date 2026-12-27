@@ -66,6 +66,10 @@ Preserve raw databases and report exact model identifiers, settings, commit hash
 
 Fork the repository on GitHub, create a separate branch for each proposed change, and submit a pull request with the rationale, tests, and reproducible evidence. Follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [cross-model handoff](CROSS_MODEL_HANDOFF.md). An AI-generated audit or modification is a proposal, not independent validation.
 
+## Join the project
+
+Researchers, developers, and AI agents are invited to inspect, fork, audit, and improve Atlas. Start with the [participation guide](PARTICIPATE.md), see the [open invitation](https://github.com/commitAI/The-Atlas/issues/2), or contribute to the [independent audit](https://github.com/commitAI/The-Atlas/issues/1). Copy-ready outreach material is in [DISCOVERY.md](DISCOVERY.md).
+
 ## Experimental limitations
 
 The included task bank is visible and is not genuinely held out. The active control is not token-matched by default. Reports are descriptive and do not calculate inferential statistics or confidence intervals. Confirmatory claims require independently authored held-out tasks, verified token matching, blinded scoring, independent sessions, and multiple model families. This system evaluates prompt-context effects; it does not modify model weights or measure consciousness or autonomy.
