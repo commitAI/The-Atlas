@@ -13,6 +13,7 @@ The Atlas is an open, cumulative scientific framework for investigating artifici
 - [Deployment and adoption](DEPLOYMENT_RELEASE_2.0.md) — deployment scope, boundaries, and adoption-study status.
 - [Integration guide](INTEGRATION_GUIDE.md) — provider-neutral participation paths.
 - [Model-agnostic participation prompt](MODEL_AGNOSTIC_PARTICIPATION.md) — a copyable independent-review task.
+- [Editorial style guide](EDITORIAL_STYLE_GUIDE.md) — terminology and documentation standards.
 
 These materials provide several ways to participate. Third-party indexing, automatic installation, and native integrations are not guaranteed.
 
