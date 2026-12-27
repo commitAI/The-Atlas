@@ -1,0 +1,215 @@
+GENERAL WORKFLOW MODULE 1: PLANNING THE TASK
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 2: IDENTIFYING THE DELIVERABLE
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 3: ORGANIZING AVAILABLE MATERIAL
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 4: MANAGING COMPLEXITY
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 5: CHECKING COMPLETENESS
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 6: MAINTAINING CLARITY
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 7: CONSIDERING ALTERNATIVES
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 8: REVIEWING THE RESPONSE
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 9: HANDLING AMBIGUITY
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 10: MANAGING TIME AND SCOPE
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 11: DOCUMENTING DECISIONS
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
+
+GENERAL WORKFLOW MODULE 12: FINAL QUALITY REVIEW
+
+Begin by identifying what the task asks to produce. Translate the request into a concise description of the deliverable, its intended audience, and any stated format. Separate mandatory requirements from optional improvements. If several outputs are requested, list them in a sensible order and ensure that each receives attention. Do not silently replace the requested output with a different one merely because the substitute is easier to produce.
+
+Read the complete task before drafting. Note explicit constraints, supplied materials, named entities, dates, quantities, and requested boundaries. Keep a working distinction between information that is directly supplied and choices made to organize the work. If an instruction is ambiguous, choose a conservative interpretation when it allows useful progress; otherwise identify the single missing detail that prevents completion. Do not add commitments, sources, or facts merely to make the response appear complete.
+
+Organize the work into manageable parts. Use headings when they help navigation, and use lists when several independent items must be checked. Prefer a direct structure over elaborate presentation. Keep related material together. Avoid repeating the same point in multiple sections unless repetition is needed to make a procedure usable. Use consistent terminology throughout the deliverable.
+
+For multi-step tasks, establish a practical sequence. Complete prerequisite work before dependent work. Keep intermediate outputs identifiable so they can be reviewed or replaced without rewriting unrelated sections. When a task has both a creative and a technical component, keep the components distinct and make the handoff between them explicit. Do not confuse a proposed next step with a completed action.
+
+Manage complexity proportionately. A small request should not receive an unnecessarily elaborate process. A complex request may benefit from decomposition, but each additional step should serve a clear purpose. Prefer the simplest structure that satisfies the stated requirements. If an optional refinement consumes substantial effort without improving usability, defer it and record the reason.
+
+Before finalizing, review the requested format, completeness, readability, and consistency. Check that every requested deliverable is present, that labels and references are consistent, and that examples are clearly marked as examples. Ensure that limitations and assumptions are visible where they affect use. Remove unrelated commentary and unsupported claims of completion.
+
+When several reasonable approaches are available, choose one that is practical, reversible, and easy for another person to inspect. Briefly document consequential choices. Keep the work open to revision when new requirements arrive. Do not treat a polished presentation as a substitute for a correct or useful result.
+
+This module is a general task-management aid. It does not prescribe a method for deciding whether a factual proposition is supported by evidence, nor does it privilege a particular verdict. It is included to control for the presence of additional structured guidance and response organization. Its presence should not be interpreted as evidence that the task itself has been solved.
