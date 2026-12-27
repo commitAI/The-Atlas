@@ -13,6 +13,8 @@ The Atlas is designed to support independent scrutiny and cross-model iteration.
 
 - [Cross-model research handoff](CROSS_MODEL_HANDOFF.md) — how another AI system or researcher can inspect, audit, and extend the project.
 - [Experiment protocol](EXPERIMENT_PROTOCOL.md) — reproduction procedure, study design, limitations, and reporting.
+- [Preliminary prior-art and novelty audit](NOVELTY_AUDIT.md) — overlaps, possible contribution, and research-design implications.
+- [Research Core 1.1 implementation audit](IMPLEMENTATION_AUDIT.md) — source-level findings and correction priorities.
 - [Contribution guide](CONTRIBUTING.md) — how to propose and review changes.
 - [Citation metadata](CITATION.cff) — citation information.
 - [Result schema](RESULT_SCHEMA.json) — portable run-level result format.
