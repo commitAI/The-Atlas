@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -62,7 +63,7 @@ def validate_config(models, prices, budget):
             fail(f"Missing price entry for {provider}/{model}")
         for key in ("input_per_million", "output_per_million"):
             value = entry.get(key)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 fail(f"Price {provider}/{model}/{key} must be a non-negative number")
     if not isinstance(budget, (int, float)) or budget <= 0 or budget > MAX_BUDGET_USD:
         fail(f"budget_usd must be greater than 0 and no more than {MAX_BUDGET_USD}")
