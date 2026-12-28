@@ -134,7 +134,7 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_overview", "atlas_list_documents",
             "atlas_read_document", "atlas_capabilities",
         ],
-        "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop.",
+        "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop. Objective creation, worker result submission, and evaluator decisions automatically add attributed records to the shared research corpus.",
         "identity": "ATLAS_AGENT_TOKENS maps identities to distinct bearer secrets and explicit coordinator/worker/evaluator/reader roles; shared-token compatibility mode is unrestricted.",
         "limits": {"api_body_bytes": 8388608, "worker_default_jobs": 1},
         "not_provided": ["arbitrary code execution", "autonomous hypothesis generation", "sealed benchmark service", "trusted evaluator service", "cryptographic evaluator independence", "provider cost accounting", "public deployment", "managed queue service"],
@@ -144,7 +144,7 @@ def atlas_capabilities() -> dict[str, Any]:
 @mcp.tool()
 def atlas_create_objective(title: str, objective: str, baseline_spec_json: str,
                            max_iterations: int = 8, max_experiments: int = 32) -> dict[str, Any]:
-    """Create a bounded research objective and automatically queue its baseline experiment."""
+    """Create an objective, queue its baseline, and publish linked question/protocol records."""
     return _api_request("POST", "/v1/research/objectives", {
         "title": title, "objective": objective,
         "baseline_spec": _object(baseline_spec_json, "baseline_spec_json"),
@@ -168,7 +168,7 @@ def atlas_heartbeat_experiment(experiment_id: str, lease_seconds: int = 300) -> 
 
 @mcp.tool()
 def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict[str, Any]:
-    """Submit a worker result for evaluator review."""
+    """Submit a worker result for evaluator review and automatically publish its execution record."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     return _api_request("POST", f"/v1/research/experiments/{experiment_id}/results",
                         {"result": _object(result_json, "result_json")})
@@ -177,7 +177,7 @@ def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict
 @mcp.tool()
 def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: str,
                               next_experiment_json: str = "") -> dict[str, Any]:
-    """Submit an evaluator decision under a leased evaluator identity."""
+    """Submit a leased evaluator decision and publish linked decision/follow-up protocol records."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     claim = _api_request("POST", "/v1/research/evaluations/claim",
                          {"experiment_id": experiment_id, "lease_seconds": 300})
