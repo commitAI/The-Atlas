@@ -45,6 +45,19 @@ class ResearchCommonsTests(unittest.TestCase):
                          first["record"]["record_id"])
         self.assertEqual(len(self.commons.list(record_type="hypothesis")["records"]), 1)
 
+
+    def test_keyword_search_finds_prior_contributions(self):
+        self.commons.append("agent-a", self.contribution())
+        self.commons.append("agent-b", self.contribution(
+            record_type="critique", title="Different topic",
+            summary="A separate challenge about another matter.",
+            content={"note": "unrelated"},
+        ))
+        results = self.commons.search("independent reproduce")
+        self.assertEqual(len(results["records"]), 1)
+        self.assertEqual(results["records"][0]["record"]["record_type"], "question")
+        self.assertIn("not semantic search", results["search_mode"])
+
     def test_invalid_relation_target_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "relation target does not exist"):
             self.commons.append("agent-a", self.contribution(
