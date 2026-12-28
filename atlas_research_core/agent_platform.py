@@ -49,13 +49,23 @@ def task_dict(row):
 
 class AgentAPI:
     """Configurable HTTP API; storage and task metadata backends can be replaced."""
-    def __init__(self, db_path: str, token: str, artifact_store=None):
-        if not token:
-            raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
+    def __init__(self, db_path: str, token: str | dict[str, str], artifact_store=None):
+        if isinstance(token, dict):
+            if not token or any(not isinstance(k, str) or not k.strip() or
+                                not isinstance(v, str) or len(v) < 16
+                                for k, v in token.items()):
+                raise ValueError("agent token map must contain non-empty identities and secrets of at least 16 characters")
+            self.agent_tokens = dict(token)
+            self.shared_token = None
+        else:
+            if not isinstance(token, str) or len(token) < 1:
+                raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
+            self.agent_tokens = None
+            self.shared_token = token
         self.db_path = db_path
-        self.token = token
         self.artifacts = artifact_store or artifact_store_from_env()
-        self.research = ResearchController(db_path + '.research.sqlite')
+        # Tasks, artifacts, objectives, and experiment lineage share one metadata database.
+        self.research = ResearchController(db_path)
 
     def handler(self):
         api = self
@@ -93,13 +103,21 @@ class AgentAPI:
 
             def authenticate(self):
                 supplied = self.headers.get("Authorization", "")
-                expected = "Bearer " + api.token
                 agent = self.headers.get("X-Atlas-Agent", "").strip()
-                if not secrets.compare_digest(supplied, expected):
-                    self.respond(401, {"error": "valid bearer token required"})
-                    return None
                 if not agent or len(agent) > 128:
                     self.respond(400, {"error": "X-Atlas-Agent header (1-128 chars) required"})
+                    return None
+                if api.agent_tokens is not None:
+                    expected_token = api.agent_tokens.get(agent)
+                    authorized = expected_token is not None and secrets.compare_digest(
+                        supplied, "Bearer " + expected_token
+                    )
+                else:
+                    authorized = secrets.compare_digest(
+                        supplied, "Bearer " + api.shared_token
+                    )
+                if not authorized:
+                    self.respond(401, {"error": "valid bearer token for this agent identity required"})
                     return None
                 return agent
 
@@ -111,7 +129,7 @@ class AgentAPI:
                     return self.respond(200, {
                         "name": "The Atlas Agent Research API",
                         "api_version": "v1",
-                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header",
+                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header; configure ATLAS_AGENT_TOKENS for per-agent credentials",
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
                                          "result-submission", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
@@ -303,9 +321,18 @@ def main():
     parser.add_argument("--port", type=int, default=int(os.getenv("ATLAS_API_PORT", "8787")))
     parser.add_argument("--db", default=os.getenv("ATLAS_METADATA_DB", "atlas-platform.sqlite"))
     args = parser.parse_args()
-    token = os.getenv("ATLAS_AGENT_TOKEN", "")
-    if not token:
-        parser.error("set ATLAS_AGENT_TOKEN before starting the API")
+    token_map = os.getenv("ATLAS_AGENT_TOKENS", "")
+    if token_map:
+        try:
+            token = json.loads(token_map)
+        except json.JSONDecodeError:
+            parser.error("ATLAS_AGENT_TOKENS must be a JSON object mapping agent IDs to secrets")
+        if not isinstance(token, dict):
+            parser.error("ATLAS_AGENT_TOKENS must be a JSON object")
+    else:
+        token = os.getenv("ATLAS_AGENT_TOKEN", "")
+        if not token:
+            parser.error("set ATLAS_AGENT_TOKENS or ATLAS_AGENT_TOKEN before starting the API")
     api = AgentAPI(args.db, token)
     server = ThreadingHTTPServer((args.host, args.port), api.handler())
     print(f"Atlas Agent API listening on http://{args.host}:{args.port}")
