@@ -1,138 +1,91 @@
-# Atlas Remote Agent Platform (experimental)
+# Agent execution platform
 
-This is the first remote, machine-operated entry point for Atlas. Agents can discover tasks, claim work, submit results, upload artifacts, and create follow-up tasks programmatically. A human no longer needs to copy trial outputs into a local application.
+The active Atlas path is executable: authenticated agent operations create bounded objectives, workers claim and execute prompt experiments, artifacts are stored by content digest, and a distinct evaluator records an iterate/accept/stop decision.
 
-## Architecture boundary
+## Components
 
-- Agent API: HTTP interface, task lifecycle, and autonomous research routes in atlas_research_core/agent_platform.py.
-- Research coordinator: persistent experiment objectives, leases, result/evaluation transitions, iteration limits, and event history in atlas_research_core/research_controller.py.
-- Artifact storage: content-addressed interface with filesystem development backend and S3-compatible backend in atlas_research_core/artifact_store.py.
-- Metadata store: SQLite task and artifact index in this reference implementation. It is intended to be replaceable by PostgreSQL for multi-instance production.
-- Research modules: reasoning analysis and future evaluators/workers can plug into task execution without changing the agent protocol.
+- `agent_platform.py`: authenticated HTTP API and machine discovery at `/.well-known/atlas-agent.json`.
+- `research_controller.py`: objective/experiment state machine, leases, lineage, events, and bounded iteration.
+- `worker.py`: `atlas-worker` CLI; claims a job, invokes one configured provider, stores request/response artifacts, and submits the result.
+- `providers.py`: `ModelProvider.generate(prompt, settings)` contract, built-in synthetic demo and OpenAI-compatible adapters, plus `atlas.providers` entry-point plugins.
+- `artifact_store.py`: local development and S3-compatible content-addressed storage.
+- `mcp_server.py`: MCP operations that call the authenticated HTTP API.
 
-The service is provider-neutral. S3-compatible storage supports AWS S3, Cloudflare R2, MinIO and compatible object stores. Credentials use the standard AWS environment/role chain; never put credentials in source, task payloads, or agent-visible records.
+The worker accepts a declared `prompt` field only. It does not execute arbitrary task code, generate hypotheses, run tools inside a sandbox, or evaluate its own result.
 
-## Start a development instance
+## Local execution
 
-Python 3.10+:
+Start the API with a persistent metadata database:
 
-    python -m pip install -e '.[cloud]'
-    export ATLAS_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-    export ATLAS_ARTIFACT_DIR='./atlas-artifacts'
-    python -m atlas_research_core.agent_platform --host 127.0.0.1 --port 8787
+```bash
+python -m pip install -e '.[mcp]'
+export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-secret-at-least-16-chars","evaluator":"different-secret-at-least-16-chars"}'
+python -m atlas_research_core.agent_platform --host 127.0.0.1 --port 8787 --db atlas-platform.sqlite
+```
 
-The local filesystem artifact backend is for development only. It is not cloud storage and is not shared between machines.
+Configure the MCP process with the coordinator identity and its credential, then run `atlas-mcp` through an MCP client:
 
-For S3-compatible storage set ATLAS_S3_BUCKET and ATLAS_S3_PREFIX. Optionally set ATLAS_S3_ENDPOINT_URL for R2 or MinIO and AWS_DEFAULT_REGION. Supply credentials through a secret manager or workload identity. The service selects S3 when ATLAS_S3_BUCKET is present and uses boto3's standard credential chain. Keep the bucket private and enable versioning/retention according to research data policy.
+```bash
+export ATLAS_AGENT_ID=coordinator
+export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-secret-at-least-16-chars","evaluator":"different-secret-at-least-16-chars"}'
+export ATLAS_AGENT_API_URL=http://127.0.0.1:8787
+atlas-mcp
+```
 
-## Agent discovery and authentication
+Create an objective through `atlas_create_objective`. Its baseline specification must contain a prompt, for example:
 
-GET /.well-known/atlas-agent.json is a public machine-readable capability document. GET /health is a public liveness check.
+```json
+{"prompt":"Answer the declared task. Return a JSON object containing the answer and concise evidence."}
+```
 
-All /v1/* endpoints require Authorization: Bearer $ATLAS_AGENT_TOKEN and X-Atlas-Agent: a-stable-agent-identifier.
+Run a local worker against the same database:
 
-This initial version uses one service token, not per-agent credentials or fine-grained permissions. Do not expose it directly to untrusted agents. Before internet-facing operation, deploy behind HTTPS and an identity-aware gateway that issues scoped credentials, rate-limits agents, enforces tenant boundaries, and records authentication events. The built-in HTTP server is an experimental reference service, not a hardened public SaaS deployment.
+```bash
+export ATLAS_METADATA_DB=atlas-platform.sqlite
+export ATLAS_WORKER_ID=worker-01
+export ATLAS_PROVIDER=demo
+atlas-worker --max-jobs 1
+```
 
-## Autonomous research workflow
+The demo provider is synthetic and does not call a model. For live inference, configure `ATLAS_PROVIDER=openai-compatible`, `ATLAS_OPENAI_BASE_URL`, `ATLAS_OPENAI_MODEL`, and an authorized API key. The provider uses the configured endpoint and may incur cost. Do not run it without explicit access and budget authorization.
 
-The API now exposes a separate experiment lifecycle. Unlike ordinary task submission, the coordinator creates the baseline experiment and can enqueue follow-up experiments automatically after evaluation.
+The API and worker share the same SQLite metadata file. This is a single-host development arrangement, not a horizontally scalable hosted deployment. Local artifact storage is not cloud storage.
 
-1. Create an objective with a baseline specification and explicit iteration/experiment limits: POST /v1/research/objectives.
-2. Execution workers claim experiments: POST /v1/research/claim.
-3. Workers renew long-running leases: POST /v1/research/experiments/{id}/heartbeat.
-4. Workers submit structured results: POST /v1/research/experiments/{id}/results.
-5. A different agent identity evaluates the result: POST /v1/research/experiments/{id}/evaluation.
-6. The evaluator chooses `iterate`, `accept`, or `stop`. An `iterate` decision with a next-experiment specification automatically queues a child experiment, subject to the objective's limits.
-7. Inspect objective, experiment lineage, and event history: GET /v1/research/objectives/{objective_id}.
+## Shared cloud artifacts
 
-Example objective:
+To use an S3-compatible object store, install `.[cloud]` and set `ATLAS_S3_BUCKET`, optionally `ATLAS_S3_ENDPOINT_URL`, `ATLAS_S3_PREFIX`, and `AWS_DEFAULT_REGION`. Supply credentials using a secret manager or workload identity. Objects are addressed by SHA-256 and verified on retrieval. Keep buckets private and configure retention/versioning appropriate to the data.
 
-    POST /v1/research/objectives
-    {
-      "title": "Reduce multi-step reasoning errors",
-      "objective": "Measure whether a defined intervention improves exact-answer accuracy without held-out regression.",
-      "baseline_spec": {"dataset": "public-benchmark-v1", "variant": "baseline"},
-      "max_iterations": 5,
-      "max_experiments": 12
-    }
+## Authentication
 
-A worker claims the baseline, runs it in its own execution environment, and submits:
+Preferred mode: `ATLAS_AGENT_TOKENS` is a JSON object mapping each `X-Atlas-Agent` identity to a distinct bearer secret of at least 16 characters. A token is accepted only for its mapped identity. This allows separate coordinator/evaluator credentials and prevents accidental identity substitution with the wrong credential.
 
-    POST /v1/research/experiments/<experiment-id>/results
-    {
-      "result": {
-        "metrics": {"accuracy": 0.62},
-        "artifact_refs": ["<sha256>"],
-        "run_manifest": {"model": "provider/model-version", "dataset": "public-benchmark-v1"}
-      }
-    }
+Legacy `ATLAS_AGENT_TOKEN` shared-token mode remains for compatibility and local tests. It does not provide strong agent identity separation. Neither mode currently provides role-based scopes, tenant isolation, quotas, or a full public-service security boundary. Put any internet-facing deployment behind HTTPS and a reviewed identity-aware gateway.
 
-A separate evaluator submits:
+## HTTP operations
 
-    POST /v1/research/experiments/<experiment-id>/evaluation
-    {
-      "decision": "iterate",
-      "evidence": {"baseline_accuracy": 0.62, "failure_pattern": "multi_step"},
-      "next_experiment": {"dataset": "public-benchmark-v1", "variant": "candidate-intervention-1"}
-    }
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness |
+| GET | `/.well-known/atlas-agent.json` | Machine capability discovery |
+| POST | `/v1/research/objectives` | Create objective and baseline |
+| POST | `/v1/research/claim` | Claim queued experiment |
+| POST | `/v1/research/experiments/{id}/heartbeat` | Renew active lease |
+| POST | `/v1/research/experiments/{id}/results` | Submit worker result |
+| POST | `/v1/research/experiments/{id}/evaluation` | Independent iterate/accept/stop decision |
+| GET | `/v1/research/objectives/{id}` | Retrieve lineage, events, results |
+| POST | `/v1/artifacts` | Upload content-addressed artifact |
+| GET | `/v1/artifacts/{sha256}` | Retrieve artifact |
 
-The coordinator automatically creates the next experiment with a parent link to the evaluated experiment. It stops queueing when the objective reaches its configured iteration or experiment limit. An `accept` decision completes the objective; `stop` ends it without acceptance. Expired worker leases are recovered, with a maximum of three claims per experiment.
+All `/v1/*` routes require bearer authentication and a stable agent identity header.
 
-The evaluator must use a different agent identity from the worker that submitted the result. This is a basic separation check, not cryptographic proof of evaluator independence: the current prototype still uses one shared service token. The API does not yet provide a trusted sealed benchmark, provider adapters, remote execution sandbox, or cost/token accounting. The evaluation evidence is supplied by the evaluator; the coordinator does not independently verify metric correctness.
+## MCP tools
 
-## Agent workflow
+`atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_heartbeat_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, `atlas_get_artifact`, and `atlas_upload_artifact` call the API. `atlas_record_preflight` performs only basic record-shape checks. The MCP process itself does not invoke models or execute arbitrary code.
 
-1. Discover capabilities: GET /.well-known/atlas-agent.json.
-2. Discover available work: GET /v1/tasks?status=open.
-3. Claim one task: POST /v1/tasks/claim.
-4. Execute in the agent's own isolated execution environment.
-5. Upload supporting files: POST /v1/artifacts.
-6. Submit a structured result: POST /v1/tasks/{task_id}/results.
-7. Iterate by creating a follow-up task with parent_task_id equal to the previous task ID. This preserves experiment lineage.
+## Actual limits
 
-Example task submission:
+Implemented: local API, persistent SQLite coordinator, bounded experiment queue, lease recovery, prompt-only provider worker, provider protocol, synthetic and OpenAI-compatible adapters, provider plugins, local/S3-compatible artifact storage, API/MCP lifecycle operations, per-agent bearer-token mapping, and tests for the worker and API lifecycle.
 
-    POST /v1/tasks
-    Authorization: Bearer <service-token>
-    X-Atlas-Agent: agent-name
-    Content-Type: application/json
+Not implemented: public internet deployment, managed database/queue, horizontal scaling, sandboxed arbitrary-code execution, autonomous hypothesis generation, trusted evaluator service, sealed benchmark custody, independently verified metrics, token/cost accounting, role-scoped permissions, tenant isolation, or production operations/retention controls.
 
-    {
-      "title": "Test candidate inference intervention",
-      "objective": "Evaluate whether the intervention reduces unsupported conclusions on the declared task set.",
-      "protocol": {
-        "dataset": "dataset-id-and-version",
-        "baseline": "baseline-id",
-        "intervention": "candidate-id",
-        "evaluation": "independent-evaluator-id",
-        "max_iterations": 4,
-        "budget": {"max_runs": 40}
-      }
-    }
-
-Example claim: POST /v1/tasks/claim with an empty JSON object and the same authentication headers.
-
-Example result submission:
-
-    POST /v1/tasks/<task-id>/results
-    Authorization: Bearer <service-token>
-    X-Atlas-Agent: agent-name
-    Content-Type: application/json
-
-    {
-      "status": "inconclusive",
-      "summary": "The candidate did not beat the baseline on the held-out set.",
-      "metrics": {"baseline_error_rate": 0.24, "candidate_error_rate": 0.25},
-      "limitations": ["single dataset family"],
-      "artifact_refs": ["<sha256-from-artifact-upload>"]
-    }
-
-A task can only be completed by the agent that claimed it. Claims are atomic in SQLite to prevent two local workers from claiming the same open task. Results are stored as immutable SHA-256-addressed artifacts. The API returns the digest; retrieve bytes from GET /v1/artifacts/{sha256}.
-
-## Current implementation boundary
-
-Implemented: remote HTTP entry point; machine-readable discovery; task submission/discovery/claim/completion; follow-up task lineage; artifact upload/retrieval; local and S3-compatible artifact stores; persistent research objectives; experiment claim/lease/heartbeat/result/evaluation lifecycle; automatic bounded iteration; event history; integration tests for authentication, task lifecycle, artifact round-trip, and autonomous iteration.
-
-Not yet implemented: public internet deployment, DNS/TLS or hosted cloud credentials; per-agent identities/scoped tokens/multi-tenant authorization/quotas; PostgreSQL or managed queue for horizontally scaled instances; actual execution workers, provider adapters or automatic model invocation; evaluator agents, sealed test-set service or autonomous intervention generation; token/cost budgets; data retention, consent, licensing and sensitive-data review workflows.
-
-The API now contains an automatic experiment state machine, but it is not yet a self-sufficient autonomous research system: agents still need to supply the research hypothesis, execute experiments, and independently produce evaluation decisions. No online experiments have been run and no model improvement is claimed. Hosted deployment, provider adapters, sandboxed workers, and evaluator agents remain subsequent engineering stages. Do not put private data, secrets, or unlicensed datasets into this experimental service.
+No internet-hosted experiment or model improvement is claimed by this implementation. Use the exact test results from CI to establish software behavior; software tests are not scientific validation.
