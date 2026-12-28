@@ -29,7 +29,7 @@ class PostgresConnection:
                 "PostgreSQL support requires the optional 'postgres' dependency: "
                 "pip install '.[postgres]'"
             ) from exc
-        self._connection = psycopg.connect(dsn, row_factory=dict_row)
+        self._connection = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
 
     @staticmethod
     def _sql(statement: str) -> str:
