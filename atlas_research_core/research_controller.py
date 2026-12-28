@@ -113,9 +113,20 @@ class ResearchController:
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            # Expired jobs are recoverable. A worker must heartbeat before lease expiry.
-            db.execute("""UPDATE experiments SET status='queued',worker_id=NULL,lease_until=NULL,updated_at=?
-                WHERE status='running' AND lease_until < ?""", (now, now))
+            # Recover abandoned work, but cap retries so broken jobs cannot loop forever.
+            expired = db.execute("""SELECT id,objective_id,attempts FROM experiments
+                WHERE status='running' AND lease_until < ?""", (now,)).fetchall()
+            for item in expired:
+                if item["attempts"] >= 3:
+                    db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
+                        lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
+                    event_type = "lease_expired_failed"
+                else:
+                    db.execute("""UPDATE experiments SET status='queued',worker_id=NULL,
+                        lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
+                    event_type = "lease_expired_requeued"
+                self._event(db, item["objective_id"], item["id"], event_type,
+                            {"attempts": item["attempts"], "retry_limit": 3})
             row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='queued' AND o.status='active'
                 ORDER BY e.created_at,e.iteration LIMIT 1""").fetchone()
@@ -185,6 +196,8 @@ class ResearchController:
                 raise KeyError("experiment not found")
             if row["status"] != "awaiting_evaluation":
                 raise ValueError("experiment must be awaiting_evaluation")
+            if evaluator_id == row["worker_id"]:
+                raise PermissionError("evaluation must be performed by an agent other than the executing worker")
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (row["objective_id"],)).fetchone()
             evaluation = {"decision": decision, "evaluator_id": evaluator_id, "evidence": evidence}
             db.execute("UPDATE experiments SET status=?,evaluation_json=?,updated_at=? WHERE id=?",
