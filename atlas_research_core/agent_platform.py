@@ -14,6 +14,7 @@ import secrets
 import sqlite3
 import time
 import uuid
+from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -49,7 +50,7 @@ def task_dict(row):
 
 class AgentAPI:
     """Configurable HTTP API; storage and task metadata backends can be replaced."""
-    def __init__(self, db_path: str, token: str | dict[str, str], artifact_store=None):
+    def __init__(self, db_path: str, token: str | dict[str, Any], artifact_store=None):
         if isinstance(token, dict):
             if not token:
                 raise ValueError("agent credential map must not be empty")
