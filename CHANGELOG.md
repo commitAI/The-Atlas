@@ -1,5 +1,13 @@
 # Changelog
 
+## Documentation cleanup — 2026-12-28
+
+- Shortened the primary README onboarding path and removed repeated deployment guidance.
+- Reduced the discovery guide to a concise index and participation invitation.
+- Kept root documentation and bundled package resources synchronized.
+- Removed a hard-coded historical commit snapshot from the AI Core header; its status summary is explicitly non-authoritative and must be checked against source files.
+- No experimental artifacts, task banks, schemas, code, or results were changed.
+
 ## Repository-wide documentation consistency pass — 2026-12-27
 
 - Standardized active documentation for clarity, grammar, terminology, and version references.
