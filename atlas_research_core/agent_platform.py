@@ -222,11 +222,15 @@ class AgentAPI:
                             if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
                                 return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
                             content_type = str(content_type)[:200]
-                            if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                            if not re.fullmatch(r"[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
                                 return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
                             try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
                                 return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
-                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):
+                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+/[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):
                                 return self.respond(400, {"error": "content_type must be a valid media type"})
                             try:
                                 data = base64.b64decode(encoded, validate=True)
