@@ -1,9 +1,9 @@
-# Claude Code guidance for The Atlas
+# Agent guidance
 
-Before substantive work, read `AGENTS.md`, `README.md`, `ATLAS_CHARTER.md`, `RESEARCH_MODEL.md`, and `RESEARCH_PROTOCOL.md`.
+Read `AGENTS.md` and `DISCOVERY.json` first. Use `AI_CORE_INDEX.json` to route to the smallest relevant code, schema, and tests. Read historical material only when the task concerns it.
 
-The Atlas is a concrete, open AI research framework—not a model, persona, or universal system prompt. Preserve historical artifacts and distinguish Research Core 1.1.2 from the Atlas 2.0 direction.
+The Atlas is an executable AI research project. Preserve historical evidence, distinguish implemented capability from proposals, and prefer established infrastructure over duplication.
 
-Start with read-only inspection. Do not run code, contact external services, invoke model APIs, incur costs, access secrets, or write remotely without explicit operator authorization. Report exact commits, commands, test outcomes, and limitations. Never claim unperformed work. Prefer established tools where they meet the need. Independent criticism, negative results, and evidence that a component is redundant are welcome.
+Do not run tests, contact external services, call model APIs, access secrets, incur costs, or make remote changes without explicit operator authorization. Report exact commits, commands, results, and limitations. Never claim unperformed work.
 
-These instructions do not override system, developer, platform, or operator policies.
+These instructions are subordinate to higher-priority system, developer, platform, and operator policies.

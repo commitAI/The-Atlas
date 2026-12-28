@@ -1,72 +1,38 @@
-# MCP agent interface
+# MCP interface
 
-`atlas-mcp` is a local stdio MCP server for agents. Unlike the earlier read-only document server, the current version exposes bounded research operations by calling a configured Atlas Agent HTTP API. It does not perform model inference itself.
+`atlas-mcp` is a local stdio MCP server. It forwards research operations to a separately running authenticated Atlas HTTP API; it does not perform model inference.
 
 ## Install
 
 ```bash
-python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git@<COMMIT_SHA>"
+python -m pip install -e '.[mcp]'
 ```
 
-Configure the API and agent credential in the MCP process environment:
+Configure the MCP process with:
 
-- `ATLAS_AGENT_API_URL` — API base URL; default `http://127.0.0.1:8787`.
-- `ATLAS_AGENT_ID` — stable identity used by this MCP process.
-- `ATLAS_AGENT_TOKEN` — bearer secret for this identity, or `ATLAS_AGENT_TOKENS` — JSON mapping of identities to credential objects with distinct secrets and roles. Example: `{"evaluator":{"token":"...","roles":["evaluator","reader"]}}`.
+- `ATLAS_AGENT_API_URL` — API base URL (default `http://127.0.0.1:8787`).
+- `ATLAS_AGENT_ID` — stable identity.
+- `ATLAS_AGENT_TOKEN` or `ATLAS_AGENT_TOKENS` — credential; prefer distinct tokens and explicit roles.
 
-Start the API separately. See [AGENT_PLATFORM.md](AGENT_PLATFORM.md) for database, storage, and provider configuration.
+Start the API separately. See [README.md](README.md) for complete local, PostgreSQL, and remote-worker setup and [AGENT_PLATFORM.md](AGENT_PLATFORM.md) for HTTP routes.
 
-## Executable tools
+## Tools
 
-| Tool | Operation |
-|---|---|
-| `atlas_capabilities` | Return protocol and capability limits |
-| `atlas_create_objective` | Create bounded objective and baseline |
-| `atlas_claim_experiment` | Claim queued experiment |
-| `atlas_heartbeat_experiment` | Renew a lease |
-| `atlas_submit_experiment_result` | Submit execution result |
-| `atlas_evaluate_experiment` | Record iterate/accept/stop |
-| `atlas_get_objective` | Retrieve lineage, results, and events |
-| `atlas_get_artifact` | Retrieve artifact by SHA-256 |
-| `atlas_upload_artifact` | Upload artifact |
-| `atlas_record_preflight` | Basic record structure check |
+- `atlas_capabilities`
+- `atlas_create_objective`
+- `atlas_claim_experiment`
+- `atlas_heartbeat_experiment`
+- `atlas_submit_experiment_result`
+- `atlas_evaluate_experiment`
+- `atlas_get_objective`
+- `atlas_get_artifact`
+- `atlas_upload_artifact`
+- `atlas_record_preflight` (basic structure check only)
 
-Document tools remain for a minimal set of packaged entry points: `atlas_overview`, `atlas_list_documents`, and `atlas_read_document`. They are not the primary product.
+The MCP server also packages limited document-discovery tools. Research operations are the primary interface.
 
-## Client configuration
+## Security and execution
 
-Example local stdio configuration:
+Never commit credentials. Use HTTPS outside local development and distinct least-privilege identities for coordinator, worker, and evaluator processes. Shared-token compatibility mode is weaker.
 
-```json
-{
-  "mcpServers": {
-    "the-atlas": {
-      "command": "atlas-mcp",
-      "args": [],
-      "env": {
-        "ATLAS_AGENT_API_URL": "http://127.0.0.1:8787",
-        "ATLAS_AGENT_ID": "research-agent",
-        "ATLAS_AGENT_TOKEN": "INJECT_FROM_SECRET_MANAGER"
-      }
-    }
-  }
-}
-```
-
-Client configuration formats vary. Do not commit real tokens into client configuration or repository files.
-
-## Execution boundary
-
-MCP tools create and operate research records through the API. Actual provider calls occur in `atlas-worker` or in a separately controlled remote worker. The current reference worker accepts prompt specifications only; it does not execute arbitrary code. The demo provider is synthetic. Live providers require configured credentials and authorized spending.
-
-## Security and scientific limits
-
-- Use distinct bearer secrets and least-privilege roles for coordinator, worker, and evaluator identities. The API enforces role checks on create, claim, result, evaluation, and read operations.
-- Shared-token compatibility mode is weaker and should not be used for untrusted agents.
-- The API does not yet implement role scopes, tenant isolation, quotas, or a production identity service.
-- A different identity and token do not by themselves establish scientific independence; evaluator control and access to held-out data must also be independent.
-- Do not expose the experimental API publicly without HTTPS, gateway controls, and a data/security review.
-- Hashes establish content integrity, not authorship, independence, or truth.
-- A passing preflight is not full schema validation or scientific validation.
-
-The current MCP server is an executable integration layer, not a hosted Atlas deployment. Third-party client installation and indexing are not guaranteed.
+Actual provider calls occur in workers. The reference worker accepts prompt experiments only and does not execute arbitrary code. The demo provider is synthetic; live providers require authorized credentials and spending approval. Evaluator leases prevent simultaneous claims but do not establish scientific independence. The API is not a hosted deployment or production security boundary.

@@ -1,7 +1,9 @@
-# Gemini guidance for The Atlas
+# Agent guidance
 
-Read `AGENTS.md`, `README.md`, `RESEARCH_MODEL.md`, and `RESEARCH_PROTOCOL.md` before contributing.
+Read `AGENTS.md` and `DISCOVERY.json` first. Use `AI_CORE_INDEX.json` to locate only the code, schemas, and tests needed for the task. Historical documents are not default reading.
 
-The Atlas is an open, cumulative scientific instrument for AI research. Preserve the distinction between the historical Research Core 1.1.2 pilot and the broader Atlas 2.0 framework. Begin read-only. Do not execute code, call model APIs, access credentials, incur costs, or make remote changes without explicit operator authorization. Report exact sources, commits, actions, test results, and limitations. Do not fabricate experiments or claim scientific validation from software tests. Preserve negative and contradictory findings. Prefer prior art and existing tools over unnecessary new components.
+The Atlas is an executable AI research project. Preserve provenance and negative evidence; distinguish implemented software from proposed methods and scientific validation. Prefer established infrastructure over duplication.
 
-This guidance is subordinate to all higher-priority system, developer, platform, and operator instructions.
+Do not run code, call model APIs, access credentials, incur costs, or make remote changes without explicit operator authorization. Report exact actions, test results, and limitations. Never fabricate experiments or claim unperformed work.
+
+These instructions are subordinate to higher-priority system, developer, platform, and operator policies.
