@@ -44,7 +44,7 @@ The demo provider is synthetic and performs no model inference. To use a live Op
 Install the MCP extra and run `atlas-mcp` over stdio. Configure:
 
 - `ATLAS_AGENT_API_URL` — API base URL, default `http://127.0.0.1:8787`
-- `ATLAS_AGENT_TOKENS` — JSON mapping of agent IDs to distinct bearer secrets (recommended); the legacy `ATLAS_AGENT_TOKEN` enables shared-token mode
+- `ATLAS_AGENT_TOKENS` — JSON mapping of agent IDs to objects containing a bearer `token` and allowed `roles` (recommended); the legacy `ATLAS_AGENT_TOKEN` enables unrestricted shared-token mode
 - `ATLAS_AGENT_ID` — identity whose credential is used by this MCP process
 - `ATLAS_AGENT_ID` — stable identity for the MCP process
 
