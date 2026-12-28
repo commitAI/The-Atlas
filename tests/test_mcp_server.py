@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 
 try:
     from atlas_research_core import mcp_server
@@ -45,9 +46,51 @@ class MCPServerTests(unittest.TestCase):
         self.assertIn("atlas_create_objective", capabilities["operations"])
         self.assertIn("atlas_evaluate_experiment", capabilities["operations"])
         self.assertIn("atlas_get_artifact", capabilities["operations"])
-        self.assertIn("atlas_record_preflight", capabilities["operations"])
+        self.assertIn("atlas_record_preflight", capabilities["operations"])\n        self.assertIn("atlas_propose_hypothesis", capabilities["operations"])\n        self.assertIn("atlas_challenge_hypothesis", capabilities["operations"])\n        self.assertIn("atlas_record_replication", capabilities["operations"])
         self.assertIn("atlas_read_document", capabilities["discovery_tools"])
         self.assertIn("arbitrary code execution", capabilities["not_provided"])
+
+    @patch.object(mcp_server, "_api_request")
+    @patch.object(mcp_server, "_existing_record")
+    def test_challenge_tool_checks_hypothesis_and_posts_linked_critique(self, existing, request):
+        existing.return_value = {"record_type": "hypothesis"}
+        request.return_value = {"sequence": 2}
+        result = mcp_server.atlas_challenge_hypothesis(
+            "hypothesis-1", "Prompt length is a confound.",
+            '["Longer prompt","Different format"]',
+            "Use a length-matched control.", '["No data collected."]',
+        )
+        self.assertEqual(result, {"sequence": 2})
+        existing.assert_called_once_with("hypothesis-1", "hypothesis")
+        payload = request.call_args.args[2]
+        self.assertEqual(payload["record_type"], "critique")
+        self.assertEqual(payload["relations"][0], {
+            "relation": "contradicts", "target_record_id": "hypothesis-1"
+        })
+
+    @patch.object(mcp_server, "_api_request")
+    @patch.object(mcp_server, "_existing_record")
+    def test_replication_tool_preserves_failed_outcome(self, existing, request):
+        existing.return_value = {"record_type": "hypothesis"}
+        request.return_value = {"sequence": 3}
+        mcp_server.atlas_record_replication(
+            "hypothesis-1", "failed_to_replicate", '{"sample": 24}',
+            '{"effect": 0}', '["One task was excluded."]',
+            '["Single replication."]',
+        )
+        payload = request.call_args.args[2]
+        self.assertEqual(payload["record_type"], "replication")
+        self.assertEqual(payload["content"]["outcome"], "failed_to_replicate")
+        self.assertEqual(payload["relations"][0]["relation"], "fails_to_replicate")
+
+    @patch.object(mcp_server, "_existing_record")
+    def test_challenge_tool_rejects_non_hypothesis_target(self, existing):
+        existing.return_value = {"record_type": "question"}
+        with self.assertRaisesRegex(ValueError, "existing hypothesis"):
+            mcp_server.atlas_challenge_hypothesis(
+                "question-1", "Challenge", '["Alternative"]',
+                "A discriminating test", '["Not tested"]',
+            )
 
     def test_overview_does_not_claim_scientific_independence(self):
         overview = mcp_server.atlas_overview()
