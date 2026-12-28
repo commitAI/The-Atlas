@@ -18,6 +18,16 @@ POSTGRES_URL = os.getenv("ATLAS_TEST_POSTGRES_URL")
 class PostgreSQLCoordinatorTests(unittest.TestCase):
     def setUp(self):
         self.controller = ResearchController(POSTGRES_URL)
+        # The CI database is disposable and shared by this test class. Clear prior
+        # test state so global FIFO claims cannot pick up a leftover queued job.
+        db = connect(POSTGRES_URL)
+        try:
+            db.execute("DELETE FROM events")
+            db.execute("DELETE FROM experiments")
+            db.execute("DELETE FROM objectives")
+            db.commit()
+        finally:
+            db.close()
         created = self.controller.create_objective(
             "PostgreSQL integration " + uuid.uuid4().hex[:8],
             "Verify shared transactional coordinator behavior.",
