@@ -22,4 +22,4 @@ atlas-worker = "atlas_research_core.worker:main"
 include = ["atlas_research_core*"]
 
 [tool.setuptools.package-data]
-"atlas_research_core.resources" = ["*.md", "*.json", "*.txt"]
+"atlas_research_core.resources" = ["README.md", "DISCOVERY.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json"]
