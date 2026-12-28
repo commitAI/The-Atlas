@@ -43,6 +43,6 @@
   ],
   "worker_command": "atlas-worker",
   "provider_contract": "atlas_research_core.providers.ModelProvider",
-  "authentication": "ATLAS_AGENT_TOKENS maps agent identities to separate bearer secrets; legacy ATLAS_AGENT_TOKEN shared mode is development compatibility only.",
+  "authentication": "Preferred: ATLAS_AGENT_TOKENS maps identities to {token, roles} objects; roles are coordinator, worker, evaluator, reader. String token maps and ATLAS_AGENT_TOKEN shared mode are compatibility modes without role restriction.",
   "metadata_database": "One SQLite database is shared by API task/artifact metadata and the research coordinator. SQLite is a single-host prototype, not a horizontally scalable cloud database."
 }
