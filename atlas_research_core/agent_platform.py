@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
+from .research_commons import ResearchCommons
 
 MAX_BODY = 8 * 1024 * 1024
 TASK_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -82,6 +83,7 @@ class AgentAPI:
         self.artifacts = artifact_store or artifact_store_from_env()
         # Tasks, artifacts, objectives, and experiment lineage share one metadata database.
         self.research = ResearchController(db_path)
+        self.commons = ResearchCommons(db_path)
 
     def handler(self):
         api = self
@@ -166,7 +168,7 @@ class AgentAPI:
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing"],
+                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
@@ -181,11 +183,38 @@ class AgentAPI:
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
                                               "pending_evaluations": "/v1/research/evaluations/pending",
                                               "claim_evaluation": "/v1/research/evaluations/claim",
-                                              "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat"}
+                                              "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat",
+                                              "records": "/v1/research/records",
+                                              "record": "/v1/research/records/{record_id}",
+                                              "record_chain": "/v1/research/records/verify"}
                     })
                 agent = self.authenticate()
                 if agent is None:
                     return
+                if path.path == "/v1/research/records":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    query = parse_qs(path.query)
+                    try:
+                        records = api.commons.list(
+                            limit=int(query.get("limit", ["50"])[0]),
+                            after_sequence=int(query.get("after_sequence", ["0"])[0]),
+                            record_type=query.get("record_type", [None])[0])
+                    except ValueError as exc:
+                        return self.respond(400, {"error": str(exc)})
+                    return self.respond(200, records)
+                if path.path == "/v1/research/records/verify":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    return self.respond(200, api.commons.verify_chain())
+                record_match = re.fullmatch(r"/v1/research/records/([A-Za-z0-9_-]{1,128})", path.path)
+                if record_match:
+                    if not self.authorize(agent, "reader"):
+                        return
+                    try:
+                        return self.respond(200, api.commons.get(record_match.group(1)))
+                    except KeyError:
+                        return self.respond(404, {"error": "research record not found"})
                 objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
                 if objective_match:
                     if not self.authorize(agent, "reader"):
@@ -247,6 +276,11 @@ class AgentAPI:
                 try:
                     payload = self.body()
                     path = urlparse(self.path).path
+                    if path == "/v1/research/records":
+                        if not self.authorize_any(agent, {"coordinator", "worker", "evaluator"}):
+                            return
+                        created = api.commons.append(agent, payload)
+                        return self.respond(201, created)
                     if path == "/v1/research/objectives":
                         if not self.authorize(agent, "coordinator"):
                             return
