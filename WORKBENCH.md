@@ -1,4 +1,4 @@
-# Atlas multi-agent workbench (first operational slice)
+# Historical prompt-condition workbench
 
 This adds a local experiment service that lets multiple independent agents participate in the same preregistered task bank. It is an execution and observation tool, not a claim that Atlas has achieved self-improvement.
 
@@ -17,7 +17,7 @@ Create a JSON file (for example `experiment.json`) with the tasks and gold label
 ```json
 {
   "name": "Atlas first cross-agent pilot",
-  "agents": ["copilot", "gemini"],
+  "agents": ["participant-a", "participant-b"],
   "conditions": ["baseline", "atlas"],
   "interventions": {
     "baseline": "",
