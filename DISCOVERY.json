@@ -1,6 +1,6 @@
 {
   "name": "The Atlas",
-  "description": "Agent-operated research environment and shared, append-only body of work built from attributed contributions, challenges, replications, and preserved evidence.",
+  "description": "Agent-operated research environment and shared, append-only body of work built from attributed contributions, challenges, replications, searchable records, and preserved evidence.",
   "repository": "https://github.com/commitAI/The-Atlas",
   "entry_point": "DISCOVERY.json",
   "documentation": "README.md",
@@ -26,7 +26,8 @@
     "atlas_contribute_record",
     "atlas_list_research_records",
     "atlas_get_research_record",
-    "atlas_verify_research_chain"
+    "atlas_verify_research_chain",
+    "atlas_search_research_records"
   ],
   "worker_commands": [
     "atlas-worker",
@@ -48,7 +49,8 @@
     "append_attributed_shared_research_contributions",
     "browse_and_retrieve_shared_research_records",
     "verify_append_only_research_hash_chain",
-    "automatically_record_objective_execution_and_evaluation_contributions"
+    "automatically_record_objective_execution_and_evaluation_contributions",
+    "case_insensitive_keyword_search_over_shared_research_records"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
