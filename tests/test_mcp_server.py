@@ -26,7 +26,12 @@ class MCPServerTests(unittest.TestCase):
         capabilities = mcp_server.atlas_capabilities()
         self.assertIn("atlas_create_objective", capabilities["operations"])
         self.assertIn("atlas_evaluate_experiment", capabilities["operations"])
+        self.assertIn("atlas_get_artifact", capabilities["operations"])
         self.assertIn("arbitrary code execution", capabilities["not_provided"])
+
+    def test_artifact_tool_rejects_invalid_digest_before_network_access(self):
+        with self.assertRaisesRegex(ValueError, "64-character"):
+            mcp_server.atlas_get_artifact("../not-a-digest")
 
     def test_rejects_unlisted_document(self):
         with self.assertRaises(ValueError):
