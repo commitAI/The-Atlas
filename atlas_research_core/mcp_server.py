@@ -87,7 +87,7 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "An open, cumulative scientific instrument for understanding and improving artificial intelligence.",
+        "purpose": "Agent-operated research infrastructure for executing bounded AI experiments, preserving evidence, and iterating under independent evaluation.",
         "repository": "https://github.com/commitAI/The-Atlas",
         "start_here": ["DISCOVERY.json", "README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
         "historical_status": "Research Core 1.1.2 is a historical pilot, not a validated general AI improvement method.",
@@ -126,10 +126,10 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
         ],
-        "execution": "Experiments are invoked by atlas-worker using an explicitly configured provider.",
+        "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop.",
         "identity": "ATLAS_AGENT_TOKENS maps identities to distinct bearer secrets and explicit coordinator/worker/evaluator/reader roles; shared-token compatibility mode is unrestricted.",
         "limits": {"api_body_bytes": 8388608, "worker_default_jobs": 1},
-        "not_provided": ["arbitrary code execution", "sealed benchmark service", "cryptographic evaluator independence"],
+        "not_provided": ["arbitrary code execution", "autonomous hypothesis generation", "sealed benchmark service", "trusted evaluator service", "cryptographic evaluator independence", "provider cost accounting", "public deployment", "multi-host database or queue"],
     }
 
 
