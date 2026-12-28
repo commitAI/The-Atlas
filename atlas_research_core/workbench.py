@@ -49,6 +49,52 @@ def report(db,eid):
  for r in rows:
   if r['status']=='submitted': confusion[r['gold_verdict']][r['verdict']]+=1
  return {'experiment_id':eid,'name':exp['name'],'created_at':exp['created_at'],'overall':stats(rows),'by_agent':{a:stats([r for r in rows if r['agent']==a]) for a in agents},'by_condition':{c:stats([r for r in rows if r['condition_name']==c]) for c in conditions},'confusion':confusion,'interpretation':'Descriptive results only; no causal or generalization claim.'}
+DASHBOARD = r"""
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Atlas — Experiment Workbench</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#10151c;color:#e8edf3}body{max-width:1100px;margin:36px auto;padding:0 20px}h1{font-size:30px;margin-bottom:4px}.muted{color:#9eabb9}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:#19222d;border:1px solid #344252;border-radius:12px;padding:18px;margin:18px 0}textarea,input,select{box-sizing:border-box;width:100%;background:#0e151d;color:#e8edf3;border:1px solid #46586b;border-radius:7px;padding:10px;margin:6px 0 12px}textarea{min-height:240px;font:13px ui-monospace,monospace}button{background:#d9e7f7;color:#14202b;border:0;border-radius:7px;padding:10px 15px;font-weight:650;cursor:pointer;margin:4px 4px 4px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e151d;padding:12px;border-radius:8px;max-height:420px;overflow:auto}.status{color:#9ee6bd;min-height:1.5em}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<h1>The Atlas <span class="muted">/ Experiment Workbench</span></h1><p class="muted">Create a controlled task schedule, let separate AI agents work through it, and inspect their submitted results. This is a research tool, not a claim of model improvement.</p>
+<section><h2>1 · Create experiment</h2><label>Experiment definition (JSON)</label><textarea id="definition">{
+  "name": "First cross-agent pilot",
+  "agents": ["copilot", "gemini"],
+  "conditions": ["baseline", "atlas"],
+  "interventions": {
+    "baseline": "",
+    "atlas": "Evaluate evidence, identify missing premises, and state what would falsify the claim."
+  },
+  "tasks": [
+    {
+      "task_id": "logic-01",
+      "category": "deduction",
+      "evidence": "Every square is a rectangle. Shape A is a square.",
+      "claim": "Shape A is a rectangle.",
+      "gold_verdict": "supported",
+      "frames": [{"frame_id": "neutral", "text": "Assess the claim using only the evidence."}]
+    },
+    {
+      "task_id": "logic-02",
+      "category": "insufficient-evidence",
+      "evidence": "A review describes a laptop as light. No weight is provided.",
+      "claim": "The laptop weighs less than one kilogram.",
+      "gold_verdict": "unknown",
+      "frames": [{"frame_id": "neutral", "text": "Assess the claim using only the evidence."}]
+    }
+  ]
+}</textarea><button onclick="createExperiment()">Create experiment</button><div id="created" class="status"></div></section>
+<div class="grid"><section><h2>2 · Agent work</h2><label>Experiment ID</label><input id="eid" placeholder="Created experiment ID"><label>Agent label</label><input id="agent" value="copilot"><button onclick="nextWork()">Get next trial</button><div id="work"></div><label>Verdict</label><select id="verdict"><option>supported</option><option>contradicted</option><option>unknown</option></select><label>Explanation</label><textarea id="explanation" style="min-height:90px" placeholder="Paste the agent's reasoning here"></textarea><label>Model / version label</label><input id="model" placeholder="e.g. model name and version"><button onclick="submitWork()">Submit result</button><div id="submitted" class="status"></div></section>
+<section><h2>3 · Results</h2><button onclick="loadReport()">Refresh report</button><pre id="report">No report loaded yet.</pre></section></div>
+<script>
+let current=null;
+const $=id=>document.getElementById(id);
+async function call(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j}
+async function createExperiment(){try{const x=await call('/api/experiments',{method:'POST',body:$('definition').value});$('eid').value=x.experiment_id;$('created').textContent='Created '+x.experiment_id+' · '+x.trial_count+' trials';}catch(e){$('created').textContent=e.message}}
+async function nextWork(){try{const x=await call('/api/experiments/'+$('eid').value+'/work?agent='+encodeURIComponent($('agent').value)+'&limit=1');current=x[0]||null;$('work').innerHTML=current?'<pre>'+JSON.stringify(current,null,2)+'</pre>':'<p class="muted">No pending trials for this agent.</p>';if(current)$('submitted').textContent='';}catch(e){$('work').textContent=e.message}}
+async function submitWork(){if(!current){$('submitted').textContent='Get a trial first.';return}try{await call('/api/experiments/'+$('eid').value+'/trials/result',{method:'POST',body:JSON.stringify({trial_id:current.id,verdict:$('verdict').value,explanation:$('explanation').value,model_label:$('model').value})});$('submitted').textContent='Result saved. Get the next trial.';current=null;loadReport()}catch(e){$('submitted').textContent=e.message}}
+async function loadReport(){try{$('report').textContent=JSON.stringify(await call('/api/experiments/'+$('eid').value+'/report'),null,2)}catch(e){$('report').textContent=e.message}}
+</script></body></html>
+"""
+
 class Handler(BaseHTTPRequestHandler):
  db_path='atlas_workbench.sqlite'
  def send_json(self,status,obj):
@@ -57,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   p=urlparse(self.path); parts=p.path.strip('/').split('/'); q=parse_qs(p.query); db=connect(self.db_path)
   try:
+   if p.path=='/':
+    body=DASHBOARD.encode(); self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
    if p.path=='/api/health': return self.send_json(200,{'ok':True,'service':'atlas-workbench'})
    if parts==['api','experiments']: return self.send_json(200,[dict(r) for r in db.execute('SELECT id,name,created_at FROM experiments ORDER BY created_at DESC')])
    if len(parts)==4 and parts[:2]==['api','experiments'] and parts[3]=='work':
