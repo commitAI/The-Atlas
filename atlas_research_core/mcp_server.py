@@ -1,12 +1,16 @@
-"""Read-only MCP interface for The Atlas research framework.
+"""Agent-native MCP interface for The Atlas.
 
-Run with: atlas-mcp. Uses bundled documentation so installed wheels work
-without a source checkout. No network, inference, credential access, or writes.
+Read bundled schemas locally and invoke scoped research operations through the
+configured Atlas Agent API. Model inference runs in workers, not this MCP server.
 """
 from __future__ import annotations
 
+import base64
 import json
+import os
 import re
+import urllib.error
+import urllib.request
 from importlib.resources import files
 from typing import Any
 
@@ -30,6 +34,38 @@ REQUIRED = {
     "relations", "previous_record_hash", "record_hash",
 }
 mcp = FastMCP("The Atlas Research Core")
+
+
+def _api_request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    base = os.getenv("ATLAS_AGENT_API_URL", "http://127.0.0.1:8787").rstrip("/")
+    token = os.getenv("ATLAS_AGENT_TOKEN", "")
+    agent = os.getenv("ATLAS_AGENT_ID", "atlas-mcp-agent")
+    if not token:
+        raise RuntimeError("ATLAS_AGENT_TOKEN is required for research operations")
+    body = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        base + path, data=body, method=method,
+        headers={"Authorization": "Bearer " + token, "X-Atlas-Agent": agent,
+                 "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            raw = response.read()
+            content_type = response.headers.get("Content-Type", "")
+            return raw.decode("utf-8") if "application/json" not in content_type else json.loads(raw)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:2000]
+        raise RuntimeError(f"Atlas API returned HTTP {exc.code}: {detail}") from exc
+
+
+def _object(raw: str, field: str) -> dict[str, Any]:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{field} must be valid JSON") from exc
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} must encode a JSON object")
+    return value
 
 
 @mcp.tool()
@@ -61,6 +97,71 @@ def atlas_read_document(name: str) -> str:
     if not resource.is_file():
         raise ValueError(f"Document {name!r} is not bundled in this installation.")
     return resource.read_text(encoding="utf-8")
+
+
+@mcp.tool()
+def atlas_capabilities() -> dict[str, Any]:
+    """Return executable capability names, API requirements, and current limits."""
+    return {
+        "protocol": "atlas.agent.v1",
+        "operations": [
+            "atlas_create_objective", "atlas_claim_experiment",
+            "atlas_submit_experiment_result", "atlas_evaluate_experiment",
+            "atlas_get_objective", "atlas_upload_artifact",
+        ],
+        "execution": "Experiments are invoked by atlas-worker using an explicitly configured provider.",
+        "identity": "ATLAS_AGENT_TOKEN and ATLAS_AGENT_ID are required; configure separate credentials for workers and evaluators.",
+        "limits": {"api_body_bytes": 8388608, "worker_default_jobs": 1},
+        "not_provided": ["arbitrary code execution", "sealed benchmark service", "cryptographic evaluator independence"],
+    }
+
+
+@mcp.tool()
+def atlas_create_objective(title: str, objective: str, baseline_spec_json: str,
+                           max_iterations: int = 8, max_experiments: int = 32) -> dict[str, Any]:
+    """Create a bounded research objective and automatically queue its baseline experiment."""
+    return _api_request("POST", "/v1/research/objectives", {
+        "title": title, "objective": objective,
+        "baseline_spec": _object(baseline_spec_json, "baseline_spec_json"),
+        "max_iterations": max_iterations, "max_experiments": max_experiments,
+    })
+
+
+@mcp.tool()
+def atlas_claim_experiment(lease_seconds: int = 300) -> dict[str, Any]:
+    """Claim one queued experiment for the configured Atlas agent identity."""
+    return _api_request("POST", "/v1/research/claim", {"lease_seconds": lease_seconds})
+
+
+@mcp.tool()
+def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict[str, Any]:
+    """Submit a worker result for independent evaluation."""
+    return _api_request("POST", f"/v1/research/experiments/{experiment_id}/results",
+                        {"result": _object(result_json, "result_json")})
+
+
+@mcp.tool()
+def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: str,
+                              next_experiment_json: str = "") -> dict[str, Any]:
+    """Independently evaluate an experiment: iterate, accept, or stop."""
+    payload = {"decision": decision, "evidence": _object(evidence_json, "evidence_json")}
+    if next_experiment_json.strip():
+        payload["next_experiment"] = _object(next_experiment_json, "next_experiment_json")
+    return _api_request("POST", f"/v1/research/experiments/{experiment_id}/evaluation", payload)
+
+
+@mcp.tool()
+def atlas_get_objective(objective_id: str) -> dict[str, Any]:
+    """Retrieve experiment lineage, results, evaluations, and lifecycle events."""
+    return _api_request("GET", f"/v1/research/objectives/{objective_id}")
+
+
+@mcp.tool()
+def atlas_upload_artifact(data_base64: str, content_type: str = "application/octet-stream") -> dict[str, Any]:
+    """Store an artifact as an immutable content-addressed object and return its SHA-256 reference."""
+    return _api_request("POST", "/v1/artifacts", {
+        "data_base64": data_base64, "content_type": content_type,
+    })
 
 
 @mcp.tool()
