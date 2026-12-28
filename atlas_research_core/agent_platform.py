@@ -221,6 +221,13 @@ class AgentAPI:
                             content_type = payload.get("content_type", "application/octet-stream")
                             if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
                                 return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            content_type = str(content_type)[:200]
+                            if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):
+                                return self.respond(400, {"error": "content_type must be a valid media type"})
                             try:
                                 data = base64.b64decode(encoded, validate=True)
                             except ValueError:
@@ -236,7 +243,7 @@ class AgentAPI:
                 except ValueError as exc:
                     return self.respond(400, {"error": str(exc)})
                 except Exception as exc:
-                    return self.respond(500, {"error": "internal server error", "detail": str(exc)})
+                    return self.respond(500, {"error": "internal server error"})
 
             def log_message(self, *_args):
                 pass
