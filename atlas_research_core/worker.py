@@ -31,6 +31,9 @@ def _index_artifact(controller: ResearchController, metadata: dict[str, str], wo
             (metadata["sha256"], metadata["uri"], metadata["content_type"],
              int(metadata["size"]), worker_id, time.time()),
         )
+        db.commit()
+    finally:
+        db.close()
 
 
 def run_once(controller: ResearchController, provider: ModelProvider,
