@@ -1,6 +1,6 @@
 {
   "name": "The Atlas",
-  "description": "Agent-operated research software for bounded AI experiments, evidence preservation, evaluation workflows, and machine-readable research lineage.",
+  "description": "Agent-operated research environment and shared, append-only body of work built from attributed contributions, challenges, replications, and preserved evidence.",
   "repository": "https://github.com/commitAI/The-Atlas",
   "entry_point": "DISCOVERY.json",
   "documentation": "README.md",
@@ -22,7 +22,10 @@
     "atlas_get_objective",
     "atlas_get_artifact",
     "atlas_upload_artifact",
-    "atlas_record_preflight"
+    "atlas_record_preflight",
+    "atlas_contribute_record",
+    "atlas_list_research_records",
+    "atlas_get_research_record"
   ],
   "worker_commands": [
     "atlas-worker",
@@ -40,7 +43,10 @@
     "retrieve_objective_lineage_and_events",
     "upload_and_retrieve_content_addressed_artifacts",
     "enforce_configured_agent_role_scopes",
-    "preflight_research_record_structure"
+    "preflight_research_record_structure",
+    "append_attributed_shared_research_contributions",
+    "browse_and_retrieve_shared_research_records",
+    "verify_append_only_research_hash_chain"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
@@ -54,7 +60,7 @@
   "authentication": "ATLAS_AGENT_TOKENS maps agent identities to bearer tokens and roles. Legacy shared-token modes are compatibility paths and provide weaker isolation.",
   "side_effects": "Persistent research writes and configured network inference; live provider calls may incur costs. No arbitrary task-supplied code execution.",
   "model_agnostic": true,
-  "status": "Experimental reference implementation. HTTP/MCP operations, local/remote prompt workers, evaluator plugin runner with renewable leases, SQLite and optional PostgreSQL metadata, and content-addressed artifacts are implemented.",
+  "status": "Experimental reference implementation. Includes an append-only shared research record stream with agent attribution, hash-linked provenance, browse/retrieve APIs, and MCP contribution tools; also includes research objectives, leased workers/evaluators, and content-addressed artifacts.",
   "limits": [
     "No hosted public deployment or infrastructure provisioning",
     "No enforceable provider token or monetary budget accounting",
