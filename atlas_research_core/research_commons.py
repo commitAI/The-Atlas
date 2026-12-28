@@ -221,6 +221,21 @@ class ResearchCommons:
         finally:
             db.close()
 
+
+    def list_for_objective(self, objective_id):
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            rows = db.execute("""SELECT DISTINCT r.sequence,r.record_json
+                FROM research_records r
+                LEFT JOIN research_objective_links o ON o.record_id=r.record_id
+                LEFT JOIN research_experiment_links e ON e.record_id=r.record_id
+                WHERE o.objective_id=? OR e.objective_id=?
+                ORDER BY r.sequence""", (objective_id, objective_id)).fetchall()
+            return [{"sequence": row["sequence"], "record": json.loads(row["record_json"])}
+                    for row in rows]
+        finally:
+            db.close()
+
     def verify_chain(self):
         db = connect_database(self.db_path, timeout=30)
         try:
