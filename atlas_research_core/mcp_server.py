@@ -247,7 +247,6 @@ def atlas_propose_hypothesis(title: str, claim: str, prediction: str,
                              falsification_criteria: str, protocol_json: str,
                              limitations_json: str, question_record_id: str = "") -> dict[str, Any]:
     """Publish a falsifiable hypothesis with an explicit prediction, refutation criterion, and protocol."""
-    relations = {}
     if question_record_id.strip():
         _existing_record(question_record_id, "question")
     record = build_hypothesis(
