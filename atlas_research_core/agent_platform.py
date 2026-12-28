@@ -113,12 +113,20 @@ class AgentAPI:
                         "api_version": "v1",
                         "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header",
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
-                                         "result-submission", "artifact-upload", "artifact-retrieval"],
+                                         "result-submission", "artifact-upload", "artifact-retrieval",
+                                         "research-objectives", "experiment-leasing",
+                                         "independent-evaluation", "automatic-iteration"],
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
                                       "artifacts": "/v1/artifacts",
                                       "artifact_by_sha256": "/v1/artifacts/{sha256}"},
-                        "task_iteration": "Submit a new task with parent_task_id set to the prior task_id."
+                        "research_iteration": "Create an objective, let workers claim baseline/intervention experiments, submit results, then have a distinct evaluator choose iterate, accept, or stop. Iterate automatically queues the next experiment within objective limits.",
+                        "research_endpoints": {"objectives": "/v1/research/objectives",
+                                              "claim": "/v1/research/claim",
+                                              "experiment": "/v1/research/experiments/{id}",
+                                              "heartbeat": "/v1/research/experiments/{id}/heartbeat",
+                                              "results": "/v1/research/experiments/{id}/results",
+                                              "evaluation": "/v1/research/experiments/{id}/evaluation"}
                     })
                 agent = self.authenticate()
                 if agent is None:
