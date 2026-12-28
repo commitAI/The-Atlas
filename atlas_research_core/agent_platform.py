@@ -1,0 +1,316 @@
+"""Remote, agent-operated research task API for The Atlas.
+
+This is a small reference service, not a claim of production-grade multi-tenant
+security. Put it behind HTTPS and an identity-aware gateway before public use.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+from .artifact_store import artifact_store_from_env
+from .research_controller import ResearchController
+
+MAX_BODY = 8 * 1024 * 1024
+TASK_ID = re.compile(r"^[0-9a-f]{32}$")
+
+
+def connect(path: str):
+    db = sqlite3.connect(path, timeout=30)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("""CREATE TABLE IF NOT EXISTS tasks(
+        id TEXT PRIMARY KEY, parent_task_id TEXT, title TEXT NOT NULL,
+        objective TEXT NOT NULL, protocol_json TEXT NOT NULL,
+        status TEXT NOT NULL, created_by TEXT NOT NULL,
+        claimed_by TEXT, created_at REAL NOT NULL, claimed_at REAL,
+        completed_at REAL, result_artifact TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS artifacts(
+        sha256 TEXT PRIMARY KEY, uri TEXT NOT NULL, content_type TEXT NOT NULL,
+        size INTEGER NOT NULL, created_by TEXT NOT NULL, created_at REAL NOT NULL)""")
+    db.commit()
+    return db
+
+
+def task_dict(row):
+    value = dict(row)
+    value["protocol"] = json.loads(value.pop("protocol_json"))
+    return value
+
+
+class AgentAPI:
+    """Configurable HTTP API; storage and task metadata backends can be replaced."""
+    def __init__(self, db_path: str, token: str, artifact_store=None):
+        if not token:
+            raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
+        self.db_path = db_path
+        self.token = token
+        self.artifacts = artifact_store or artifact_store_from_env()
+        self.research = ResearchController(db_path + '.research.sqlite')
+
+    def handler(self):
+        api = self
+
+        class Handler(BaseHTTPRequestHandler):
+            server_version = "AtlasAgentAPI/0.1"
+
+            def respond(self, status, value, content_type="application/json"):
+                if isinstance(value, (dict, list)):
+                    body = json.dumps(value, sort_keys=True).encode()
+                else:
+                    body = value
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def body(self):
+                try:
+                    size = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    raise ValueError("invalid Content-Length")
+                if size < 0 or size > MAX_BODY:
+                    raise ValueError(f"request body exceeds {MAX_BODY} bytes")
+                raw = self.rfile.read(size)
+                try:
+                    value = json.loads(raw or b"{}")
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    raise ValueError("request body must be valid JSON") from exc
+                if not isinstance(value, dict):
+                    raise ValueError("request body must be a JSON object")
+                return value
+
+            def authenticate(self):
+                supplied = self.headers.get("Authorization", "")
+                expected = "Bearer " + api.token
+                agent = self.headers.get("X-Atlas-Agent", "").strip()
+                if not secrets.compare_digest(supplied, expected):
+                    self.respond(401, {"error": "valid bearer token required"})
+                    return None
+                if not agent or len(agent) > 128:
+                    self.respond(400, {"error": "X-Atlas-Agent header (1-128 chars) required"})
+                    return None
+                return agent
+
+            def do_GET(self):
+                path = urlparse(self.path)
+                if path.path == "/health":
+                    return self.respond(200, {"ok": True, "service": "atlas-agent-api"})
+                if path.path == "/.well-known/atlas-agent.json":
+                    return self.respond(200, {
+                        "name": "The Atlas Agent Research API",
+                        "api_version": "v1",
+                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header",
+                        "capabilities": ["task-discovery", "task-submission", "task-claiming",
+                                         "result-submission", "artifact-upload", "artifact-retrieval",
+                                         "research-objectives", "experiment-leasing",
+                                         "independent-evaluation", "automatic-iteration"],
+                        "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
+                                      "results": "/v1/tasks/{task_id}/results",
+                                      "artifacts": "/v1/artifacts",
+                                      "artifact_by_sha256": "/v1/artifacts/{sha256}"},
+                        "research_iteration": "Create an objective, let workers claim baseline/intervention experiments, submit results, then have a distinct evaluator choose iterate, accept, or stop. Iterate automatically queues the next experiment within objective limits.",
+                        "research_endpoints": {"objectives": "/v1/research/objectives",
+                                              "claim": "/v1/research/claim",
+                                              "heartbeat": "/v1/research/experiments/{id}/heartbeat",
+                                              "results": "/v1/research/experiments/{id}/results",
+                                              "evaluation": "/v1/research/experiments/{id}/evaluation"}
+                    })
+                agent = self.authenticate()
+                if agent is None:
+                    return
+                objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
+                if objective_match:
+                    try:
+                        return self.respond(200, api.research.get_objective(objective_match.group(1)))
+                    except KeyError:
+                        return self.respond(404, {"error": "objective not found"})
+                db = connect(api.db_path)
+                try:
+                    if path.path == "/v1/tasks":
+                        query = parse_qs(path.query)
+                        status = query.get("status", ["open"])[0]
+                        if status not in ("open", "claimed", "completed", "all"):
+                            return self.respond(400, {"error": "invalid status filter"})
+                        if status == "all":
+                            rows = db.execute("SELECT * FROM tasks ORDER BY created_at DESC LIMIT 200").fetchall()
+                        else:
+                            rows = db.execute("SELECT * FROM tasks WHERE status=? ORDER BY created_at LIMIT 200", (status,)).fetchall()
+                        return self.respond(200, {"tasks": [task_dict(r) for r in rows]})
+                    match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})", path.path)
+                    if match:
+                        row = db.execute("SELECT * FROM tasks WHERE id=?", (match.group(1),)).fetchone()
+                        if row is None:
+                            return self.respond(404, {"error": "task not found"})
+                        return self.respond(200, {"task": task_dict(row)})
+                    match = re.fullmatch(r"/v1/artifacts/([0-9a-f]{64})", path.path)
+                    if match:
+                        digest = match.group(1)
+                        row = db.execute("SELECT * FROM artifacts WHERE sha256=?", (digest,)).fetchone()
+                        if row is None:
+                            return self.respond(404, {"error": "artifact not found"})
+                        data = api.artifacts.get(digest)
+                        return self.respond(200, data, row["content_type"])
+                    return self.respond(404, {"error": "route not found"})
+                finally:
+                    db.close()
+
+            def do_POST(self):
+                agent = self.authenticate()
+                if agent is None:
+                    return
+                try:
+                    payload = self.body()
+                    path = urlparse(self.path).path
+                    if path == "/v1/research/objectives":
+                        created = api.research.create_objective(
+                            payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
+                            max_iterations=payload.get("max_iterations", 8),
+                            max_experiments=payload.get("max_experiments", 32))
+                        return self.respond(201, created)
+                    if path == "/v1/research/claim":
+                        return self.respond(200, {"experiment": api.research.claim(agent)})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
+                    if match:
+                        expiry = api.research.heartbeat(match.group(1), agent,
+                            lease_seconds=payload.get("lease_seconds", 300))
+                        return self.respond(200, {"lease_until": expiry})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/results", path)
+                    if match:
+                        api.research.submit_result(match.group(1), agent, payload.get("result", {}))
+                        return self.respond(202, {"status": "awaiting_evaluation"})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
+                    if match:
+                        result = api.research.evaluate(
+                            match.group(1), agent, payload.get("decision"),
+                            payload.get("evidence", {}), payload.get("next_experiment"))
+                        return self.respond(200, result)
+                    db = connect(api.db_path)
+                    try:
+                        if path == "/v1/tasks":
+                            title = payload.get("title")
+                            objective = payload.get("objective")
+                            protocol = payload.get("protocol", {})
+                            parent = payload.get("parent_task_id")
+                            if not isinstance(title, str) or not title.strip() or len(title) > 240:
+                                return self.respond(400, {"error": "title must be 1-240 characters"})
+                            if not isinstance(objective, str) or not objective.strip() or len(objective) > 12000:
+                                return self.respond(400, {"error": "objective must be 1-12000 characters"})
+                            if not isinstance(protocol, dict):
+                                return self.respond(400, {"error": "protocol must be a JSON object"})
+                            if parent is not None:
+                                if not isinstance(parent, str) or not TASK_ID.fullmatch(parent):
+                                    return self.respond(400, {"error": "invalid parent_task_id"})
+                                if db.execute("SELECT 1 FROM tasks WHERE id=?", (parent,)).fetchone() is None:
+                                    return self.respond(404, {"error": "parent task not found"})
+                            task_id = uuid.uuid4().hex
+                            db.execute("""INSERT INTO tasks
+                                (id,parent_task_id,title,objective,protocol_json,status,created_by,created_at)
+                                VALUES(?,?,?,?,?,'open',?,?)""",
+                                (task_id, parent, title.strip(), objective.strip(),
+                                 json.dumps(protocol, sort_keys=True), agent, time.time()))
+                            db.commit()
+                            return self.respond(201, {"task_id": task_id, "status": "open"})
+                        if path == "/v1/tasks/claim":
+                            db.execute("BEGIN IMMEDIATE")
+                            row = db.execute("SELECT id FROM tasks WHERE status='open' ORDER BY created_at LIMIT 1").fetchone()
+                            if row is None:
+                                db.commit()
+                                return self.respond(200, {"task": None})
+                            now = time.time()
+                            changed = db.execute("""UPDATE tasks SET status='claimed',claimed_by=?,claimed_at=?
+                                WHERE id=? AND status='open'""", (agent, now, row["id"])).rowcount
+                            db.commit()
+                            if not changed:
+                                return self.respond(409, {"error": "task claim raced; retry"})
+                            claimed = db.execute("SELECT * FROM tasks WHERE id=?", (row["id"],)).fetchone()
+                            return self.respond(200, {"task": task_dict(claimed)})
+                        match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})/results", path)
+                        if match:
+                            task_id = match.group(1)
+                            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+                            if row is None:
+                                return self.respond(404, {"error": "task not found"})
+                            if row["status"] != "claimed" or row["claimed_by"] != agent:
+                                return self.respond(409, {"error": "task must be claimed by this agent before completion"})
+                            encoded = json.dumps(payload, sort_keys=True).encode()
+                            meta = api.artifacts.put(encoded, content_type="application/json")
+                            now = time.time()
+                            db.execute("INSERT OR IGNORE INTO artifacts VALUES(?,?,?,?,?,?)",
+                                (meta["sha256"], meta["uri"], meta["content_type"], len(encoded), agent, now))
+                            db.execute("UPDATE tasks SET status='completed',completed_at=?,result_artifact=? WHERE id=?",
+                                (now, meta["sha256"], task_id))
+                            db.commit()
+                            return self.respond(201, {"task_id": task_id, "status": "completed",
+                                                      "result_artifact": meta["sha256"]})
+                        if path == "/v1/artifacts":
+                            encoded = payload.get("data_base64")
+                            content_type = payload.get("content_type", "application/octet-stream")
+                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            content_type = str(content_type)[:200]
+                            if not re.fullmatch(r"[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+/[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
+                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
+                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):
+                                return self.respond(400, {"error": "content_type must be a valid media type"})
+                            try:
+                                data = base64.b64decode(encoded, validate=True)
+                            except ValueError:
+                                return self.respond(400, {"error": "data_base64 is invalid"})
+                            meta = api.artifacts.put(data, content_type=str(content_type)[:200])
+                            db.execute("INSERT OR IGNORE INTO artifacts VALUES(?,?,?,?,?,?)",
+                                (meta["sha256"], meta["uri"], meta["content_type"], len(data), agent, time.time()))
+                            db.commit()
+                            return self.respond(201, meta)
+                        return self.respond(404, {"error": "route not found"})
+                    finally:
+                        db.close()
+                except PermissionError as exc:
+                    return self.respond(403, {"error": str(exc)})
+                except KeyError as exc:
+                    return self.respond(404, {"error": str(exc).strip("'")})
+                except ValueError as exc:
+                    return self.respond(400, {"error": str(exc)})
+                except Exception:
+                    return self.respond(500, {"error": "internal server error"})
+
+            def log_message(self, *_args):
+                pass
+
+        return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description="The Atlas remote agent research API")
+    parser.add_argument("--host", default=os.getenv("ATLAS_API_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.getenv("ATLAS_API_PORT", "8787")))
+    parser.add_argument("--db", default=os.getenv("ATLAS_METADATA_DB", "atlas-platform.sqlite"))
+    args = parser.parse_args()
+    token = os.getenv("ATLAS_AGENT_TOKEN", "")
+    if not token:
+        parser.error("set ATLAS_AGENT_TOKEN before starting the API")
+    api = AgentAPI(args.db, token)
+    server = ThreadingHTTPServer((args.host, args.port), api.handler())
+    print(f"Atlas Agent API listening on http://{args.host}:{args.port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

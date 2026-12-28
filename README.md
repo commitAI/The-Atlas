@@ -85,15 +85,23 @@ New readers should follow this short path:
 For implementation details, use the specific source documentation linked from these entry points. Historical pilot instructions are in [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md).
 
 
-## Run the multi-agent workbench (operational prototype)
+## Remote agent research API (experimental)
 
-The local workbench provides an HTTP experiment service for running the same task/condition schedule across independently labeled agents such as Copilot and Gemini. It stores trials in SQLite, withholds gold verdicts from agent work requests, accepts structured submissions, and reports results by agent and condition. It uses only the Python standard library.
+The repository includes a modular remote agent control plane and an initial persistent experiment coordinator. Agents can create research objectives, claim baseline/intervention experiments, renew leases, submit results, and have a distinct evaluator trigger automatic follow-up experiments within configured iteration and experiment limits. Experiment lineage and lifecycle events are persisted. The artifact backend supports local development storage and S3-compatible cloud object storage (AWS S3, Cloudflare R2, MinIO). The first metadata backend is SQLite; this is not yet suitable for horizontally scaled public deployment.
+
+Start with [AGENT_PLATFORM.md](AGENT_PLATFORM.md). Install the optional cloud dependency with `python -m pip install -e ".[cloud]"`, set `ATLAS_AGENT_TOKEN`, configure `ATLAS_S3_BUCKET` and provider credentials, then run `python -m atlas_research_core.agent_platform`. The local filesystem backend is for development only. The service is not deployed publicly by this repository change, and must be placed behind HTTPS and an identity-aware gateway before internet-facing use. It provides an automatic bounded experiment lifecycle, but not yet autonomous hypothesis generation, provider invocation, sandboxed execution workers, evaluator agents, or a public deployment.
+
+## Run the Reasoning Lab application
+
+The Reasoning Lab is the first browser-based application in the repository for inspecting explicit reasoning artifacts. It accepts a structured trace containing sources, premises, inference steps, dependencies, and a conclusion; stores it in SQLite; reports structural defects and evidence traceability; and compares two traces addressing the same task.
 
 ```bash
-python -m atlas_research_core.workbench --host 127.0.0.1 --port 8765
+python -m atlas_research_core.reasoning_app --host 127.0.0.1 --port 8766
 ```
 
-See [WORKBENCH.md](WORKBENCH.md) for the create → agent work → submit → report workflow. This is an initial operational slice, not an autonomous self-improvement system or evidence of general AI improvement. Keep the server on localhost unless protected by an authenticated reverse proxy.
+Open http://127.0.0.1:8766. The application is model- and provider-neutral. Model identity is optional metadata, never an evaluation category. See [REASONING_LAB.md](REASONING_LAB.md) for the artifact format, API, and interpretation limits.
+
+The older prompt-condition workbench remains available as a historical experiment runner. It is not the core reasoning-analysis application and its results must not be confused with reasoning-quality analysis.
 
 ## Run the software tests
 
