@@ -129,7 +129,8 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
-            "atlas_record_preflight", "atlas_contribute_record",\n            "atlas_propose_hypothesis", "atlas_challenge_hypothesis", "atlas_record_replication",
+            "atlas_record_preflight", "atlas_contribute_record",
+            "atlas_propose_hypothesis", "atlas_challenge_hypothesis", "atlas_record_replication",
             "atlas_list_research_records", "atlas_search_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
         ],
         "discovery_tools": [
