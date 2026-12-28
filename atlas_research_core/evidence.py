@@ -33,7 +33,7 @@ def validate_assessment(assessment: dict[str, Any]) -> list[str]:
     if not isinstance(assessment, dict):
         return ["assessment must be a JSON object"]
 
-    for field in ("claim_id", "claim", "scope", "assessed_by", "repository_commit"):
+    for field in ("claim_id", "claim", "scope", "claim_originator", "assessed_by", "repository_commit"):
         if not _is_text(assessment.get(field)):
             errors.append(f"{field} must be a non-empty string")
 
@@ -88,8 +88,8 @@ def validate_assessment(assessment: dict[str, Any]) -> list[str]:
     for item in by_type["execution"]:
         if not _is_text(item.get("command")) or not _is_text(item.get("environment")):
             errors.append("execution evidence requires command and environment")
-        if item.get("exit_code") != 0:
-            errors.append("execution evidence must record exit_code 0 for a successful execution")
+        if not isinstance(item.get("exit_code"), int) or isinstance(item.get("exit_code"), bool) or item.get("exit_code") != 0:
+            errors.append("execution evidence must record integer exit_code 0 for a successful execution")
         if not _parse_timestamp(item.get("executed_at")):
             errors.append("execution evidence requires offset-aware executed_at")
 
@@ -107,8 +107,8 @@ def validate_assessment(assessment: dict[str, Any]) -> list[str]:
             errors.append("replication evidence must explicitly set independent=true")
         if not _is_text(item.get("replicator")) or not _is_text(item.get("environment")):
             errors.append("replication evidence requires replicator and independent environment")
-        if item.get("replicator") == assessment.get("assessed_by"):
-            errors.append("replicator must differ from the assessor for independent reproduction")
+        if item.get("replicator") == assessment.get("claim_originator"):
+            errors.append("replicator must differ from the claim originator for independent reproduction")
 
     for item in by_type["validation"]:
         if item.get("independent_evaluator") is not True:
@@ -116,8 +116,8 @@ def validate_assessment(assessment: dict[str, Any]) -> list[str]:
         for field in ("evaluator", "criteria", "validated_scope", "result"):
             if not _is_text(item.get(field)):
                 errors.append(f"validation evidence requires {field}")
-        if item.get("evaluator") == assessment.get("assessed_by"):
-            errors.append("validation evaluator must differ from the assessor")
+        if item.get("evaluator") == assessment.get("claim_originator"):
+            errors.append("validation evaluator must differ from the claim originator")
 
     return errors
 
