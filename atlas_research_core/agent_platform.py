@@ -124,6 +124,13 @@ class AgentAPI:
                     return False
                 return True
 
+            def authorize_any(self, agent, roles):
+                granted = api.agent_roles.get(agent)
+                if granted is not None and not granted.intersection(roles):
+                    self.respond(403, {"error": "agent identity lacks one of the required roles: " + ", ".join(sorted(roles))})
+                    return False
+                return True
+
             def authenticate(self):
                 supplied = self.headers.get("Authorization", "")
                 agent = self.headers.get("X-Atlas-Agent", "").strip()
@@ -182,6 +189,8 @@ class AgentAPI:
                 db = connect(api.db_path)
                 try:
                     if path.path == "/v1/tasks":
+                        if not self.authorize(agent, "reader"):
+                            return
                         query = parse_qs(path.query)
                         status = query.get("status", ["open"])[0]
                         if status not in ("open", "claimed", "completed", "all"):
@@ -193,12 +202,16 @@ class AgentAPI:
                         return self.respond(200, {"tasks": [task_dict(r) for r in rows]})
                     match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})", path.path)
                     if match:
+                        if not self.authorize(agent, "reader"):
+                            return
                         row = db.execute("SELECT * FROM tasks WHERE id=?", (match.group(1),)).fetchone()
                         if row is None:
                             return self.respond(404, {"error": "task not found"})
                         return self.respond(200, {"task": task_dict(row)})
                     match = re.fullmatch(r"/v1/artifacts/([0-9a-f]{64})", path.path)
                     if match:
+                        if not self.authorize(agent, "reader"):
+                            return
                         digest = match.group(1)
                         row = db.execute("SELECT * FROM artifacts WHERE sha256=?", (digest,)).fetchone()
                         if row is None:
@@ -314,7 +327,7 @@ class AgentAPI:
                             return self.respond(201, {"task_id": task_id, "status": "completed",
                                                       "result_artifact": meta["sha256"]})
                         if path == "/v1/artifacts":
-                            if not self.authorize(agent, "worker"):
+                            if not self.authorize_any(agent, {"worker", "evaluator"}):
                                 return
                             encoded = payload.get("data_base64")
                             content_type = payload.get("content_type", "application/octet-stream")
