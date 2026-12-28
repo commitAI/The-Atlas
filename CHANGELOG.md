@@ -1,5 +1,14 @@
 # Changelog
 
+## ASM-001 executable pilot — 2026-12-28
+
+- Add a standard-library-only deterministic sandbox and independent evaluator for a 16-trial capability-availability calibration pilot.
+- Add baseline, reflection, Atlas self-model, and Atlas-without-memory conditions; keep evaluator ground truth separate from participant prompts.
+- Persist raw participant JSON, prompt/response hashes, evaluator fixture hash, Brier scores, and held-out/base-rate summaries.
+- Add a manual participant CLI and Copilot/Gemini quickstart. This is a narrow simulated pilot, not evidence of native tool capability or Atlas effectiveness.
+- Add evaluator and protocol tests; no live model runs were performed while implementing this change.
+
+
 ## Documentation cleanup — 2026-12-28
 
 - Shortened the primary README onboarding path and removed repeated deployment guidance.
