@@ -167,7 +167,7 @@ class AgentAPI:
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
                                          "result-submission", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "independent-evaluation", "automatic-iteration"],
+                                         "independent-evaluation", "automatic-iteration", "remote-evaluator-queue"],
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
                                       "artifacts": "/v1/artifacts",
@@ -177,7 +177,8 @@ class AgentAPI:
                                               "claim": "/v1/research/claim",
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
                                               "results": "/v1/research/experiments/{id}/results",
-                                              "evaluation": "/v1/research/experiments/{id}/evaluation"}
+                                              "evaluation": "/v1/research/experiments/{id}/evaluation",
+                                              "pending_evaluations": "/v1/research/evaluations/pending"}
                     })
                 agent = self.authenticate()
                 if agent is None:
