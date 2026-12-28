@@ -1,4 +1,4 @@
-""""Conservative evidence-status assessment for Atlas research claims.
+"""Conservative evidence-status assessment for Atlas research claims.
 
 The validator checks whether a claim's declared evidence metadata is sufficient
 for its requested status. It cannot authenticate people, inspect remote
