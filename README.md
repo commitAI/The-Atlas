@@ -54,6 +54,20 @@ atlas-remote-worker --max-jobs 1
 
 For continuous polling, use `--max-jobs 0`. The API credential must belong to an identity with the `worker` role. Use HTTPS outside local development. Remote artifact uploads are currently limited to 5 MiB per artifact.
 
+### Run a separate evaluator process
+
+Evaluators are installed plugins registered in the `atlas.evaluators` entry-point group. A plugin implements `evaluate(experiment, objective)` and returns a JSON-compatible object containing `decision` (`iterate`, `accept`, or `stop`), `evidence`, and `next_experiment` when iterating.
+
+```bash
+export ATLAS_API_URL="https://your-atlas-api.example"
+export ATLAS_AGENT_ID="evaluator"
+export ATLAS_AGENT_TOKEN="the-evaluator-role-token"
+export ATLAS_EVALUATOR="your-installed-evaluator-plugin"
+atlas-remote-evaluator --max-jobs 1
+```
+
+The evaluator credential must have the `evaluator` role and must be distinct from the worker credential. The pending-evaluation endpoint is evaluator-only. The runner is a plugin host, not a built-in scientific judge: the evaluator implementation determines the quality and independence of its assessment. Multiple evaluator processes may see the same pending item; the coordinator accepts only the first valid decision, so use one evaluator process per queue until evaluator leases are implemented.
+
 ## Agent operations
 
 Install the MCP extra and run `atlas-mcp` over stdio. Configure:

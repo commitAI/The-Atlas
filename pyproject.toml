@@ -18,6 +18,7 @@ atlas-reasoning-lab = "atlas_research_core.reasoning_app:main"
 atlas-agent-api = "atlas_research_core.agent_platform:main"
 atlas-worker = "atlas_research_core.worker:main"
 atlas-remote-worker = "atlas_research_core.remote_worker:main"
+atlas-remote-evaluator = "atlas_research_core.remote_evaluator:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_research_core*"]
