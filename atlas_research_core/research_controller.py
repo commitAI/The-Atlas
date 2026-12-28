@@ -199,8 +199,9 @@ class ResearchController:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='awaiting_evaluation' AND o.status='active'
+                AND e.worker_id != ?
                 AND (e.evaluation_lease_until IS NULL OR e.evaluation_lease_until < ?)
-                ORDER BY e.created_at LIMIT 1""", (now,)).fetchone()
+                ORDER BY e.created_at LIMIT 1""", (evaluator_id, now)).fetchone()
             if row is None:
                 db.commit()
                 return None
