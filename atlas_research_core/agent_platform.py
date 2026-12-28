@@ -190,6 +190,16 @@ class AgentAPI:
                         return self.respond(200, api.research.get_objective(objective_match.group(1)))
                     except KeyError:
                         return self.respond(404, {"error": "objective not found"})
+                if path.path == "/v1/research/evaluations/pending":
+                    if not self.authorize(agent, "evaluator"):
+                        return
+                    query = parse_qs(path.query)
+                    try:
+                        limit = int(query.get("limit", ["25"])[0])
+                        pending = api.research.pending_evaluations(limit=limit)
+                    except ValueError as exc:
+                        return self.respond(400, {"error": str(exc)})
+                    return self.respond(200, {"experiments": pending})
                 db = connect(api.db_path)
                 try:
                     if path.path == "/v1/tasks":
