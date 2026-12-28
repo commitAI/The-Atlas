@@ -88,7 +88,7 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "Agent-operated research infrastructure for bounded AI experiments, evidence preservation, and iteration through a separately leased evaluator workflow.",
+        "purpose": "Agent-operated research infrastructure and shared, append-only body of work built from attributed contributions, challenges, replications, and evidence.",
         "repository": "https://github.com/commitAI/The-Atlas",
         "start_here": ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"],
         "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
@@ -127,7 +127,8 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
-            "atlas_record_preflight",
+            "atlas_record_preflight", "atlas_contribute_record",
+            "atlas_list_research_records", "atlas_get_research_record",
         ],
         "discovery_tools": [
             "atlas_overview", "atlas_list_documents",
@@ -208,6 +209,35 @@ def atlas_upload_artifact(data_base64: str, content_type: str = "application/oct
     return _api_request("POST", "/v1/artifacts", {
         "data_base64": data_base64, "content_type": content_type,
     })
+
+
+
+@mcp.tool()
+def atlas_contribute_record(record_json: str) -> dict[str, Any]:
+    """Append an attributed research contribution to the shared, hash-linked Atlas corpus."""
+    record = _object(record_json, "record_json")
+    return _api_request("POST", "/v1/research/records", record)
+
+
+@mcp.tool()
+def atlas_list_research_records(limit: int = 50, after_sequence: int = 0,
+                                record_type: str = "") -> dict[str, Any]:
+    """Browse the shared research corpus in append order, optionally filtering by record type."""
+    if not 1 <= limit <= 100 or after_sequence < 0:
+        raise ValueError("limit must be 1-100 and after_sequence non-negative")
+    query = f"?limit={limit}&after_sequence={after_sequence}"
+    if record_type:
+        from urllib.parse import quote
+        query += "&record_type=" + quote(record_type, safe="")
+    return _api_request("GET", "/v1/research/records" + query)
+
+
+@mcp.tool()
+def atlas_get_research_record(record_id: str) -> dict[str, Any]:
+    """Retrieve one immutable shared research contribution by its record ID."""
+    if not isinstance(record_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", record_id):
+        raise ValueError("record_id must contain 1-128 letters, digits, underscores, or hyphens")
+    return _api_request("GET", f"/v1/research/records/{record_id}")
 
 
 @mcp.tool()
