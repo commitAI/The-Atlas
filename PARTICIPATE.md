@@ -31,7 +31,7 @@ This tests software behavior. It is not a live model experiment or evidence of A
 Start the API with a shared metadata database and structured credentials:
 
 ```bash
-export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"COORDINATOR_SECRET","roles":["coordinator","reader"]},"worker":{"token":"WORKER_SECRET","roles":["worker","reader"]},"evaluator":{"token":"EVALUATOR_SECRET","roles":["evaluator","reader"]}}'
+export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"REPLACE_WITH_COORDINATOR_SECRET_16_PLUS","roles":["coordinator","reader"]},"worker":{"token":"REPLACE_WITH_WORKER_SECRET_16_PLUS","roles":["worker","reader"]},"evaluator":{"token":"REPLACE_WITH_EVALUATOR_SECRET_16_PLUS","roles":["evaluator","reader"]}}'
 python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
 ```
 
