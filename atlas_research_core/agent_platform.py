@@ -220,7 +220,10 @@ class AgentAPI:
                     if not self.authorize(agent, "reader"):
                         return
                     try:
-                        return self.respond(200, api.research.get_objective(objective_match.group(1)))
+                        objective_id = objective_match.group(1)
+                        state = api.research.get_objective(objective_id)
+                        state["research_records"] = api.commons.list_for_objective(objective_id)
+                        return self.respond(200, state)
                     except KeyError:
                         return self.respond(404, {"error": "objective not found"})
                 if path.path == "/v1/research/evaluations/pending":
