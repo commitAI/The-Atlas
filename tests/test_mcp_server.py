@@ -46,7 +46,10 @@ class MCPServerTests(unittest.TestCase):
         self.assertIn("atlas_create_objective", capabilities["operations"])
         self.assertIn("atlas_evaluate_experiment", capabilities["operations"])
         self.assertIn("atlas_get_artifact", capabilities["operations"])
-        self.assertIn("atlas_record_preflight", capabilities["operations"])\n        self.assertIn("atlas_propose_hypothesis", capabilities["operations"])\n        self.assertIn("atlas_challenge_hypothesis", capabilities["operations"])\n        self.assertIn("atlas_record_replication", capabilities["operations"])
+        self.assertIn("atlas_record_preflight", capabilities["operations"])
+        self.assertIn("atlas_propose_hypothesis", capabilities["operations"])
+        self.assertIn("atlas_challenge_hypothesis", capabilities["operations"])
+        self.assertIn("atlas_record_replication", capabilities["operations"])
         self.assertIn("atlas_read_document", capabilities["discovery_tools"])
         self.assertIn("arbitrary code execution", capabilities["not_provided"])
 
