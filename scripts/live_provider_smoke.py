@@ -122,7 +122,7 @@ def call_model(provider, model):
         )
         usage = (data or {}).get("usage")
         blocks = (data or {}).get("content") or []
-        text = "\\n".join(x.get("text", "") for x in blocks if isinstance(x, dict))
+        text = "\n".join(x.get("text", "") for x in blocks if isinstance(x, dict))
         returned = (data or {}).get("model")
     else:
         key = os.environ.get("GOOGLE_API_KEY", "")
@@ -136,7 +136,7 @@ def call_model(provider, model):
         usage = (data or {}).get("usageMetadata")
         candidates = (data or {}).get("candidates") or []
         parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-        text = "\\n".join(x.get("text", "") for x in parts if isinstance(x, dict))
+        text = "\n".join(x.get("text", "") for x in parts if isinstance(x, dict))
         returned = model
     if raw is None:
         return {"error": error, "latency_ms": latency}
@@ -201,7 +201,7 @@ def main():
         "interpretation": "Connectivity and provider metadata only. This does not measure model capability or intervention effects.",
     }
     out = Path("atlas-live-smoke-results.json")
-    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({"models_called": len(results), "estimated_cost_usd": actual_total,
                       "preflight_upper_bound_usd": worst_case,
                       "result_file": str(out)}, indent=2))
