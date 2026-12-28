@@ -188,20 +188,23 @@ class ResearchController:
             self._event(db, row["objective_id"], experiment_id, "result_submitted", {})
             db.commit()
 
-    def claim_pending_evaluation(self, evaluator_id: str, *, lease_seconds: int = 300) -> dict | None:
+    def claim_pending_evaluation(self, evaluator_id: str, *, lease_seconds: int = 300, experiment_id: str | None = None) -> dict | None:
         """Atomically lease one pending evaluation to a single evaluator identity."""
         if not isinstance(evaluator_id, str) or not evaluator_id.strip() or len(evaluator_id) > 128:
             raise ValueError("evaluator_id must be 1-128 characters")
         if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
             raise ValueError("lease_seconds must be 10-86400")
+        if experiment_id is not None and (not isinstance(experiment_id, str) or len(experiment_id) != 32):
+            raise ValueError("experiment_id must be a 32-character identifier")
         now = time.time()
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='awaiting_evaluation' AND o.status='active'
+                AND (? IS NULL OR e.id=?)
                 AND e.worker_id != ?
                 AND (e.evaluation_lease_until IS NULL OR e.evaluation_lease_until < ?)
-                ORDER BY e.created_at LIMIT 1""", (evaluator_id, now)).fetchone()
+                ORDER BY e.created_at LIMIT 1""", (experiment_id, experiment_id, evaluator_id, now)).fetchone()
             if row is None:
                 db.commit()
                 return None
