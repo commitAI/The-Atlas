@@ -19,6 +19,12 @@ See [README.md](README.md) for runnable local, PostgreSQL, and remote-process ex
 
 Use `ATLAS_AGENT_TOKENS` with distinct identities, secrets, and least-privilege roles. Legacy shared-token modes are unrestricted compatibility paths. The current API is experimental and does not provide tenant isolation, quotas, or a production identity boundary.
 
+## Legacy generic task queue
+
+The older `/v1/tasks` queue remains for compatibility. Its claims have no renewable lease, heartbeat, or expiry/recovery. Do not use it for unattended distributed research. Use research objectives and the leased experiment/evaluator lifecycle above.
+
+The local `atlas-workbench` and `atlas-reasoning-lab` commands are separate prototypes, not the shared control plane. They bind to localhost by default and are not authenticated network services; do not expose them to an untrusted network.
+
 ## HTTP operations
 
 | Method | Path | Purpose |

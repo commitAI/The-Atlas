@@ -25,4 +25,4 @@ atlas-remote-evaluator = "atlas_research_core.remote_evaluator:main"
 include = ["atlas_research_core*"]
 
 [tool.setuptools.package-data]
-"atlas_research_core.resources" = ["README.md", "DISCOVERY.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json"]
+"atlas_research_core.resources" = ["README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json"]

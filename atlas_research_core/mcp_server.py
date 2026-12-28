@@ -18,7 +18,8 @@ from mcp.server.fastmcp import FastMCP
 
 RESOURCE_PACKAGE = "atlas_research_core.resources"
 DOCUMENTS = {
-    "README.md", "DISCOVERY.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json",
+    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
 }
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
@@ -87,9 +88,10 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "Agent-operated research infrastructure for executing bounded AI experiments, preserving evidence, and iterating under independent evaluation.",
+        "purpose": "Agent-operated research infrastructure for bounded AI experiments, evidence preservation, and iteration through a separately leased evaluator workflow.",
         "repository": "https://github.com/commitAI/The-Atlas",
-        "start_here": ["DISCOVERY.json", "README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
+        "start_here": ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"],
+        "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
         "historical_status": "Research Core 1.1.2 is a historical pilot, not a validated general AI improvement method.",
         "interface": "MCP tools expose bounded research lifecycle operations through the configured Atlas Agent API.",
         "execution": "atlas-worker invokes configured model providers; MCP does not run model inference.",
@@ -125,6 +127,11 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
+            "atlas_record_preflight",
+        ],
+        "discovery_tools": [
+            "atlas_overview", "atlas_list_documents",
+            "atlas_read_document", "atlas_capabilities",
         ],
         "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop.",
         "identity": "ATLAS_AGENT_TOKENS maps identities to distinct bearer secrets and explicit coordinator/worker/evaluator/reader roles; shared-token compatibility mode is unrestricted.",
@@ -160,7 +167,7 @@ def atlas_heartbeat_experiment(experiment_id: str, lease_seconds: int = 300) -> 
 
 @mcp.tool()
 def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict[str, Any]:
-    """Submit a worker result for independent evaluation."""
+    """Submit a worker result for evaluator review."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     return _api_request("POST", f"/v1/research/experiments/{experiment_id}/results",
                         {"result": _object(result_json, "result_json")})
@@ -169,7 +176,7 @@ def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict
 @mcp.tool()
 def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: str,
                               next_experiment_json: str = "") -> dict[str, Any]:
-    """Independently evaluate an experiment: iterate, accept, or stop."""
+    """Submit an evaluator decision under a leased evaluator identity."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     claim = _api_request("POST", "/v1/research/evaluations/claim",
                          {"experiment_id": experiment_id, "lease_seconds": 300})
@@ -225,10 +232,15 @@ def atlas_record_preflight(record_json: str) -> dict[str, Any]:
         errors.append("limitations must be a non-empty array.")
     if not isinstance(record.get("relations"), list):
         errors.append("relations must be an array.")
-    for key in ("record_hash", "previous_record_hash"):
-        value = record.get(key)
-        if value is not None and value != "" and not re.fullmatch(r"[0-9a-f]{64}", str(value)):
-            errors.append(f"{key} must be an empty value or a 64-character lowercase SHA-256 hex digest.")
+    record_hash = record.get("record_hash")
+    if not isinstance(record_hash, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", record_hash):
+        errors.append("record_hash must be a 64-character SHA-256 hex digest.")
+    previous_hash = record.get("previous_record_hash")
+    if previous_hash not in (None, "") and (
+        not isinstance(previous_hash, str)
+        or not re.fullmatch(r"[0-9a-fA-F]{64}", previous_hash)
+    ):
+        errors.append("previous_record_hash must be null, empty, or a 64-character SHA-256 hex digest.")
     return {
         "valid": not errors,
         "checks": ["json_parse", "required_fields", "record_type", "basic_container_types", "hash_format"],
