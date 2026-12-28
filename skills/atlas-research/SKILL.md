@@ -11,7 +11,7 @@ description: Discover and operate The Atlas agent-native system for bounded AI e
 3. Use `AI_CORE_INDEX.json` to load only task-relevant code and tests.
 
 ## Interfaces
-- MCP: `atlas-mcp` over stdio. Tools: `atlas_overview`, `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_heartbeat_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, `atlas_get_artifact`, `atlas_upload_artifact`, and `atlas_record_preflight`. `atlas_list_documents` and `atlas_read_document` expose three bundled orientation/schema files.
+- MCP: `atlas-mcp` over stdio. Tools: `atlas_overview`, `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_heartbeat_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, `atlas_get_artifact`, `atlas_upload_artifact`, and `atlas_record_preflight`. `atlas_list_documents` and `atlas_read_document` expose the resources listed in `DISCOVERY.json`.
 - HTTP: authenticated API; discover routes at `/.well-known/atlas-agent.json`.
 - Workers: `atlas-worker` (local) and `atlas-remote-worker` (HTTP-connected).
 - Evaluator: `atlas-remote-evaluator`, loading an installed `atlas.evaluators` entry point.
