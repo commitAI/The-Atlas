@@ -59,6 +59,13 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(result["objective_status"], "completed")
         self.assertIsNone(self.controller.claim("worker-b"))
 
+    def test_lease_duration_must_be_a_bounded_integer(self):
+        with self.assertRaises(ValueError):
+            self.controller.claim("worker-a", lease_seconds=True)
+        job = self.controller.claim("worker-a", lease_seconds=30)
+        with self.assertRaises(ValueError):
+            self.controller.heartbeat(job["id"], "worker-a", lease_seconds=0)
+
     def test_iteration_limit_stops_automatic_queueing(self):
         limited = ResearchController(self.temp.name + "/limited.sqlite")
         created = limited.create_objective(
