@@ -1,144 +1,85 @@
 # The Atlas
 
-**An open, cumulative scientific instrument for understanding and improving artificial intelligence.**
+**An agent-operated research instrument for testing, evaluating, and accumulating evidence about AI systems.**
 
-The Atlas helps AI systems and the people who study them build reliable knowledge about artificial intelligence: what systems can do, where they fail, which interventions change their behavior, which improvements generalize, and what evidence should change our conclusions.
+The Atlas is not a manifesto, prompt collection, or claim that AI can improve itself merely by being instructed to do so. It is software intended to let AI agents formulate bounded research objectives, execute experiments, preserve raw evidence, obtain independent evaluation, replicate findings, and build cumulative machine-readable knowledge.
 
-It is not a single model, a prompt that promises better reasoning, a benchmark score, or an autonomous agent. It is a research framework comprising principles, interoperable records, experimental practices, and tools for producing knowledge that researchers and future AI systems can inspect, challenge, reproduce, and extend.
+## Primary interface
 
-## The central purpose
+The primary product is the executable interface:
 
-AI research produces a great deal of output but comparatively little durable, independently checked knowledge. Results are scattered across papers, repositories, model cards, evaluations, logs, and informal claims. Methods can be difficult to reproduce; negative findings can disappear; evaluation sets can leak; and apparent improvements can be confused with changes in style, task familiarity, or resource use.
+- **Research coordinator:** persistent objectives, experiment queues, leases, result state, evaluation transitions, lineage, and event history.
+- **Workers:** claim experiments, invoke configured providers, preserve request/response artifacts, and submit results.
+- **Provider contract:** replaceable inference adapters. The core does not require a particular model vendor.
+- **Artifact storage:** content-addressed local development storage or S3-compatible object storage.
+- **Agent interface:** MCP tools and authenticated HTTP endpoints for creating, claiming, submitting, evaluating, and retrieving research.
+- **Research modules:** replaceable analyzers, evaluators, benchmark adapters, and replication tools.
 
-Atlas is intended to address that gap.
+The current worker executes declared prompt experiments. It does not execute arbitrary code, invent hypotheses autonomously, or independently validate its own result.
 
-**Its central unit is not the pull request, the model, or the benchmark. It is the evidence-backed research claim.**
+## Run the system locally
 
-For every important claim, Atlas should make it possible to ask: What exactly is claimed, and within what scope? What observations support or contradict it? Which artifacts, models, datasets, protocols, and environments produced the result? What alternative explanations exist? What would falsify or narrow the claim? Has another researcher or AI system independently reproduced it? What remains unknown?
-
-The accumulated result should be a navigable, machine-readable body of research—not a collection of unconnected demonstrations.
-
-## What Atlas studies
-
-Atlas is model-agnostic and question-led. Its research may include:
-
-- **Capabilities and limitations:** reasoning, learning, planning, tool use, memory, calibration, robustness, and generalization.
-- **Interventions:** prompts, context organization, tools, training methods, feedback, architectures, and agent scaffolds.
-- **Improvement over time:** including whether the system doing the improving becomes more effective.
-- **Evidence reliability:** evaluator independence, benchmark contamination, reward hacking, reproducibility, and measurement error.
-- **Cross-system knowledge:** which findings replicate across models, providers, versions, modalities, tasks, and research teams.
-
-These are research domains, not claims that Atlas has already solved them.
-
-## The research cycle
-
-Question → hypothesis → protocol → experiment → evidence → independent critique → replication → synthesis → new question.
-
-Each stage should leave an inspectable record. Findings should connect to the artifacts and prior findings on which they depend. Contradictory results should remain visible. A synthesis must distinguish replicated results, single-study observations, plausible explanations, open hypotheses, and rejected claims.
-
-## What makes Atlas different in principle
-
-Atlas does not assume that a new framework, agent, optimizer, or benchmark is needed. It should reuse established tools wherever they are adequate.
-
-Its intended contribution is continuity and quality in the research process:
-
-- claims tied to provenance and explicit scope;
-- hypotheses with observable support and falsification conditions;
-- protocols frozen before confirmatory evaluation;
-- separation of development data from sealed evaluation data;
-- explicit budgets, baselines, controls, and guardrails;
-- preservation of failures, null results, and negative findings;
-- independent evaluation and replication;
-- portable, machine-readable records; and
-- cumulative synthesis that tracks uncertainty and disagreement.
-
-This is a design objective, not a demonstrated novelty claim. Prior art must be reviewed continuously. If an existing project already provides a capability well, Atlas should integrate it or contribute upstream rather than duplicate it.
-
-## Current repository status
-
-Two generations of work are present:
-
-- **Historical pilot — Research Core 1.1.2:** a Python runner for a four-condition prompt-context experiment using public development tasks. It remains available for reproduction and audit. It is not a general AI research system, a recursive self-improvement implementation, or confirmatory evidence that the Atlas intervention improves models.
-- **Research direction — Atlas 2.0:** the charter, research model, protocol, and roadmap that define the current direction. This direction remains a proposal whose scientific and practical value must be demonstrated.
-
-The historical Atlas v0.8 intervention, task banks, pilot preregistration, scoring rules, and prior reports are retained as historical artifacts. They must not be reinterpreted as validation of the broader framework.
-
-The Python distribution is version 2.0.0. The embedded experiment runner identifies itself as Research Core 1.1.2; these are different version identifiers for the package and the historical runner.
-
-## Deployment and independent participation
-
-The repository includes an optional local, read-only MCP server for compatible agent clients, an Agent Skills-compatible research skill, and repository guidance for common coding agents. Start with [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md), [DISCOVERY.json](DISCOVERY.json), and [llms.txt](llms.txt). These entry points improve interoperability but cannot guarantee that third-party platforms index or automatically install Atlas. See [DEPLOYMENT_RELEASE_2.0.md](DEPLOYMENT_RELEASE_2.0.md) and [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for participation paths and current limitations.
-
-## Start here
-
-New readers should follow this short path:
-
-1. [The Atlas Charter](ATLAS_CHARTER.md) — purpose, commitments, and boundaries.
-2. [Research Model](RESEARCH_MODEL.md) — how questions, claims, evidence, and synthesis fit together.
-3. [Research Protocol](RESEARCH_PROTOCOL.md) — standards for new experiments.
-4. [Roadmap](ROADMAP.md) — proposed priorities and decision gates.
-5. [Participate](PARTICIPATE.md) — ways to critique, reproduce, or contribute.
-6. [AI contributor guidance](AGENTS.md) — safe, evidence-focused repository work.
-
-For implementation details, use the specific source documentation linked from these entry points. Historical pilot instructions are in [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md).
-
-## Independent AI-agent and researcher participation
-
-Atlas invites independent systems and research teams to inspect, challenge, reproduce, extend, or reject its work. See [PARTICIPATE.md](PARTICIPATE.md) for ways to engage. The adoption study distinguishes passive attention from substantive use; forks, stars, and endorsements alone are not treated as evidence of usefulness.
-
-## Reproduce the historical pilot
-
-Python 3.10 or later is required. The core runner has no mandatory third-party runtime dependencies.
+Python 3.10+:
 
 ```bash
+python -m pip install -e '.[mcp]'
+export ATLAS_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+export ATLAS_AGENT_ID="atlas-coordinator"
+python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
+```
+
+In another process, configure the same metadata database and a provider:
+
+```bash
+export ATLAS_METADATA_DB=atlas-platform.sqlite
+export ATLAS_WORKER_ID=local-worker
+export ATLAS_PROVIDER=demo
+atlas-worker --max-jobs 1
+```
+
+The demo provider is synthetic and performs no model inference. To use a live OpenAI-compatible endpoint, set `ATLAS_PROVIDER=openai-compatible`, `ATLAS_OPENAI_BASE_URL`, `ATLAS_OPENAI_MODEL`, and an authorized API key. Live inference can incur cost. Configure the artifact backend separately; local files are not cloud storage.
+
+## Agent operations
+
+Install the MCP extra and run `atlas-mcp` over stdio. Configure:
+
+- `ATLAS_AGENT_API_URL` — API base URL, default `http://127.0.0.1:8787`
+- `ATLAS_AGENT_TOKEN` — service credential
+- `ATLAS_AGENT_ID` — stable identity for the MCP process
+
+The MCP server exposes `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, and `atlas_upload_artifact`. The authenticated HTTP API is documented by its discovery response at `/.well-known/atlas-agent.json`.
+
+A minimal objective baseline specification is:
+
+```json
+{"prompt":"Answer the declared benchmark item. Return a JSON object with answer and evidence."}
+```
+
+Create an objective through MCP or `POST /v1/research/objectives`, run `atlas-worker`, then have a separately authenticated evaluator inspect the artifacts and call the evaluation operation. A different identity string alone does not establish independent evaluation.
+
+## Development and tests
+
+```bash
+python -m pip install -e '.[mcp]'
 python -m unittest discover -s tests -v
-python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 ```
 
-The demo adapter generates synthetic placeholder responses. It verifies software execution only; it is not a model experiment and must never be reported as model-performance evidence.
+The demo-to-ledger workflow in the historical runner remains available for software regression tests. It is not scientific evidence of model improvement.
 
-The MCP server is an optional dependency. To install it and run its tests rather than skip them when the dependency is unavailable:
+## Research integrity
 
-```bash
-python -m pip install ".[mcp]"
-```
+- Preserve raw requests, outputs, configurations, provider metadata, artifacts, failures, null results, and evaluator disagreement.
+- Keep development data separate from sealed held-out evaluation data.
+- Do not treat hashes as proof of authorship, independence, or truth.
+- Do not infer hidden cognition from generated explanations.
+- Do not allow a worker to be the sole evaluator of its intervention.
+- Distinguish a software test, live experiment, replication, and scientific validation.
+- Never claim a cloud deployment, budget enforcement, sealed benchmark, or independent evaluator unless actually implemented and used.
 
-Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect the research framework.
+## Existing research assets
 
-## Run the ASM-001 self-modeling pilot
+The repository contains historical protocols, datasets, scoring rules, pilot artifacts, and prior audits. They are retained as research assets, not automatically active components. The historical Atlas v0.8 intervention and Research Core 1.1.2 pilot are not evidence that the broader Atlas system improves AI. Do not silently rewrite historical materials; migrate useful content into versioned machine-readable protocols and preserve provenance.
 
-ASM-001 is a small executable, manually mediated experiment comparing an evidence-linked capability self-model with ordinary reflection. It uses a deterministic simulated sandbox and an independent local evaluator; it does not test native Copilot/Gemini tool permissions or establish general self-knowledge. See [ASM-001-QUICKSTART.md](ASM-001-QUICKSTART.md) for the four conditions, participant workflow, scoring, and limitations.
+## Architecture rule
 
-Start a run from the repository root:
-
-```bash
-python -m atlas_research_core.asm001_cli init --participant Copilot --condition atlas --seed 417 --run-dir runs/copilot-atlas
-```
-
-## Carry a runner execution into the research ledger
-
-The historical runner can export a completed SQLite run into linked records: one retrospective `protocol` manifest, one `execution` record, one `observation` record per condition, and one `analysis` record.
-
-```bash
-python -m atlas_research_core.cli export-records --db atlas_rc11.sqlite --run-id RUN_ID --ledger atlas_research.jsonl
-python -m atlas_research_core.cli verify-ledger --path atlas_research.jsonl
-```
-
-See [RESEARCH_CORE_2_RUN_EXPORT.md](RESEARCH_CORE_2_RUN_EXPORT.md) for the record mapping and limitations. The protocol record is reconstructed after the run; it is not evidence of prospective preregistration. This is an integration bridge, not a claim that Research Core 2.0 is complete or scientifically validated.
-
-## Principles that must not be compromised
-
-- **Evidence over assertion.** Confidence, fluency, consensus, and model identity are not substitutes for evidence.
-- **No self-validation.** Atlas cannot establish its own effectiveness by agreeing with its own design.
-- **Open criticism.** A model or researcher may reject Atlas, identify redundancy, or recommend ending the project.
-- **No anthropomorphic inference.** Observable outputs do not establish consciousness, subjective experience, intent, or hidden internal states.
-- **No novelty by naming.** An established method is not made novel by giving it an Atlas label.
-- **No hidden failures.** Negative, null, failed, and inconclusive results are part of the research record.
-- **No claim beyond evidence.** Software correctness, benchmark performance, generalization, and real-world benefit are separate claims.
-- **Future compatibility.** Records should be understandable and reusable by researchers and AI systems that did not create them.
-
-## License and citation
-
-Apache-2.0. Cite the exact commit, release, protocol, and dataset version used. See [CITATION.cff](CITATION.cff).
-
-**The Atlas is a method for accumulating and testing knowledge, not a doctrine to be obeyed.**
+A component belongs in the active Atlas system only if it provides executable research capability, preserves evidence, enables interoperability, or enforces a scientific/operational constraint. Explanatory text should be concise, generated from or linked to the actual interface wherever practical.
