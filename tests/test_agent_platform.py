@@ -7,6 +7,8 @@ from http.server import ThreadingHTTPServer
 
 from atlas_research_core.agent_platform import AgentAPI
 from atlas_research_core.artifact_store import FileArtifactStore
+from atlas_research_core.research_controller import ResearchController
+from atlas_research_core.worker import run_once
 
 
 class AgentPlatformTests(unittest.TestCase):
@@ -103,8 +105,18 @@ class AgentPlatformTests(unittest.TestCase):
         self.assertEqual(status, 201)
         from atlas_research_core.research_controller import ResearchController
         controller = ResearchController(self.temp.name + "/metadata.sqlite")
-        claimed = controller.claim("local-worker")
-        self.assertEqual(claimed["objective_id"], created["objective_id"])
+        class FakeProvider:
+            name = "integration-test"
+            def generate(self, prompt, settings=None):
+                return {"answer": "verified", "prompt": prompt}
+        result = run_once(controller, FakeProvider(), self.store, "local-worker")
+        self.assertTrue(result["submitted"])
+        claimed = controller.get_objective(created["objective_id"])
+        self.assertEqual(claimed["experiments"][0]["status"], "awaiting_evaluation")
+        digest = claimed["experiments"][0]["result"]["artifact_refs"][1]
+        status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(artifact)["response"]["answer"], "verified")
 
     def test_per_agent_tokens_bind_identity_to_credential(self):
         from atlas_research_core.agent_platform import AgentAPI
