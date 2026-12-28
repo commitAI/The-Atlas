@@ -51,7 +51,7 @@ A claim is not a fact merely because a record exists. Its evidential status must
 
 **Legibility to future systems.** Records should be structured, versioned, portable, and explicit about provenance. Future AI systems should distinguish raw observations from interpretations and interpretations from established findings.
 
-## 5. Agent-native operating principle
+## Operational principle
 
 The Atlas is an executable research instrument for AI agents, not primarily a set of documents for people to read or prompts for people to paste into other systems. Its primary interfaces are machine-readable capability discovery, versioned schemas, authenticated APIs, MCP tools, workers, evaluators, and durable evidence artifacts.
 
@@ -67,7 +67,7 @@ Documentation is supporting orientation. Conversation transcripts, copied assist
 
 The Atlas must not claim capabilities that are only proposed. Distinguish implemented interfaces from validated science, local reference software from hosted deployment, and identity separation from genuine evaluator independence.
 
-## 6. What Atlas is not
+## 5. What Atlas is not
 
 Atlas is not a claim that AI systems are conscious, sentient, autonomous, or possess subjective experience; an instruction hierarchy or universal prompt; a particular agent, optimizer, benchmark, model, or provider; a promise of recursive self-improvement; a replacement for peer review or domain expertise; a single score that collapses capability, reliability, safety, cost, and societal impact; or a reason to duplicate mature external tools.
 
