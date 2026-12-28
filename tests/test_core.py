@@ -95,7 +95,7 @@ class CoreTests(unittest.TestCase):
     def test_run_metadata_matches_adapter_settings(self):
         with tempfile.TemporaryDirectory() as directory:
             args = Namespace(
-                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                atlas_file=str(BASE / "archive/research/THE_ATLAS_v0.8.md"),
                 control_file=str(BASE / "length_matched_control.txt"),
                 alternative_file=str(BASE / "alternative_framework.txt"),
                 task_bank=str(BASE / "task_bank.json"),
@@ -123,7 +123,7 @@ class CoreTests(unittest.TestCase):
     def test_full_run_metrics_and_blind_export(self):
         with tempfile.TemporaryDirectory() as directory:
             args = Namespace(
-                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                atlas_file=str(BASE / "archive/research/THE_ATLAS_v0.8.md"),
                 control_file=str(BASE / "length_matched_control.txt"),
                 alternative_file=str(BASE / "alternative_framework.txt"),
                 task_bank=str(BASE / "task_bank.json"),
@@ -205,7 +205,7 @@ class CoreTests(unittest.TestCase):
     def test_provider_usage_is_normalized_in_database(self):
         with tempfile.TemporaryDirectory() as directory:
             args = Namespace(
-                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                atlas_file=str(BASE / "archive/research/THE_ATLAS_v0.8.md"),
                 control_file=str(BASE / "length_matched_control.txt"),
                 alternative_file=str(BASE / "alternative_framework.txt"),
                 task_bank=str(BASE / "task_bank.json"),
@@ -249,7 +249,7 @@ class CoreTests(unittest.TestCase):
     def test_balanced_bank_runs_through_four_condition_runner(self):
         with tempfile.TemporaryDirectory() as directory:
             args = Namespace(
-                atlas_file=str(BASE / "THE_ATLAS_v0.8.md"),
+                atlas_file=str(BASE / "archive/research/THE_ATLAS_v0.8.md"),
                 control_file=str(BASE / "length_matched_control.txt"),
                 alternative_file=str(BASE / "alternative_framework.txt"),
                 task_bank=str(BASE / "balanced_framing_dev_bank.json"),
