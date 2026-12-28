@@ -1,7 +1,7 @@
 [project]
 name = "atlas-research-core"
 version = "2.0.0"
-description = "Open, cumulative research framework for evidence-grounded AI science; includes a historical experimental runner"
+description = "Agent-operated research infrastructure for executing, evaluating, and preserving reproducible AI experiments"
 requires-python = ">=3.10"
 dependencies = []
 
@@ -16,6 +16,7 @@ atlas-mcp = "atlas_research_core.mcp_server:main"
 atlas-workbench = "atlas_research_core.workbench:main"
 atlas-reasoning-lab = "atlas_research_core.reasoning_app:main"
 atlas-agent-api = "atlas_research_core.agent_platform:main"
+atlas-worker = "atlas_research_core.worker:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_research_core*"]
