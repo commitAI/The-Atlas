@@ -128,7 +128,7 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
             "atlas_record_preflight", "atlas_contribute_record",
-            "atlas_list_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
+            "atlas_list_research_records", "atlas_search_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
         ],
         "discovery_tools": [
             "atlas_overview", "atlas_list_documents",
@@ -217,6 +217,20 @@ def atlas_contribute_record(record_json: str) -> dict[str, Any]:
     """Append an attributed research contribution to the shared, hash-linked Atlas corpus."""
     record = _object(record_json, "record_json")
     return _api_request("POST", "/v1/research/records", record)
+
+
+
+@mcp.tool()
+def atlas_search_research_records(query: str, limit: int = 50,
+                                  after_sequence: int = 0, record_type: str = "") -> dict[str, Any]:
+    """Search the shared corpus by keywords; this is lexical matching, not semantic retrieval."""
+    if not query.strip() or len(query) > 200 or not 1 <= limit <= 100 or after_sequence < 0:
+        raise ValueError("query must be 1-200 characters, limit 1-100, and after_sequence non-negative")
+    from urllib.parse import quote
+    params = f"?q={quote(query, safe='')}&limit={limit}&after_sequence={after_sequence}"
+    if record_type:
+        params += "&record_type=" + quote(record_type, safe="")
+    return _api_request("GET", "/v1/research/search" + params)
 
 
 @mcp.tool()
