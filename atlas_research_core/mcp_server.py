@@ -119,6 +119,7 @@ def atlas_capabilities() -> dict[str, Any]:
     """Return executable capability names, API requirements, and current limits."""
     return {
         "protocol": "atlas.agent.v1",
+        "authentication": "Agent IDs must have a token with the role required by each operation.",
         "operations": [
             "atlas_create_objective", "atlas_claim_experiment",
             "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
