@@ -8,12 +8,14 @@ dependencies = []
 [project.optional-dependencies]
 inspect-spike = ["inspect-ai==0.3.298"]
 mcp = ["mcp>=1.0,<2"]
+cloud = ["boto3>=1.34,<2"]
 
 [project.scripts]
 atlas-research = "atlas_research_core.cli:main"
 atlas-mcp = "atlas_research_core.mcp_server:main"
 atlas-workbench = "atlas_research_core.workbench:main"
 atlas-reasoning-lab = "atlas_research_core.reasoning_app:main"
+atlas-agent-api = "atlas_research_core.agent_platform:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_research_core*"]
