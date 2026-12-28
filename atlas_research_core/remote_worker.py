@@ -111,19 +111,19 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
     if experiment is None:
         return None
 
-    spec = experiment["spec"]
-    request_payload = {
-        "experiment_id": experiment["id"],
-        "objective_id": experiment["objective_id"],
-        "iteration": experiment["iteration"],
-        "spec": spec,
-        "provider": provider.name,
-        "worker_id": worker_id,
-    }
-    request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
-    request_meta = client.put_artifact(request_data)
     started = time.time()
     with _LeaseHeartbeat(client, experiment["id"], lease_seconds):
+        spec = experiment["spec"]
+        request_payload = {
+            "experiment_id": experiment["id"],
+            "objective_id": experiment["objective_id"],
+            "iteration": experiment["iteration"],
+            "spec": spec,
+            "provider": provider.name,
+            "worker_id": worker_id,
+        }
+        request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
+        request_meta = client.put_artifact(request_data)
         try:
             prompt = spec.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
@@ -135,29 +135,28 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             outcome = "execution_error"
             error = {"type": type(exc).__name__, "message": str(exc)[:2000]}
 
-    finished = time.time()
-    result = {
-        "schema_version": "atlas.experiment-result.v1",
-        "experiment_id": experiment["id"],
-        "objective_id": experiment["objective_id"],
-        "iteration": experiment["iteration"],
-        "execution_status": outcome,
-        "provider": provider.name,
-        "worker_id": worker_id,
-        "started_at_unix": started,
-        "finished_at_unix": finished,
-        "duration_seconds": round(finished - started, 6),
-        "response": response,
-        "error": error,
-        "request_artifact": request_meta["sha256"],
-    }
-    result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
-    result_meta = client.put_artifact(result_data)
-    result["artifact_refs"] = [request_meta["sha256"], result_meta["sha256"]]
-    client.submit_result(experiment["id"], result)
+        finished = time.time()
+        result = {
+            "schema_version": "atlas.experiment-result.v1",
+            "experiment_id": experiment["id"],
+            "objective_id": experiment["objective_id"],
+            "iteration": experiment["iteration"],
+            "execution_status": outcome,
+            "provider": provider.name,
+            "worker_id": worker_id,
+            "started_at_unix": started,
+            "finished_at_unix": finished,
+            "duration_seconds": round(finished - started, 6),
+            "response": response,
+            "error": error,
+            "request_artifact": request_meta["sha256"],
+        }
+        result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
+        result_meta = client.put_artifact(result_data)
+        result["artifact_refs"] = [request_meta["sha256"], result_meta["sha256"]]
+        client.submit_result(experiment["id"], result)
     return {"experiment_id": experiment["id"], "execution_status": outcome,
             "artifact_refs": result["artifact_refs"], "submitted": True}
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Execute Atlas experiments on a remote machine")
