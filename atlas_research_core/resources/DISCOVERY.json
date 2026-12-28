@@ -1,6 +1,6 @@
 {
   "name": "The Atlas",
-  "description": "An open, cumulative scientific instrument for understanding and improving artificial intelligence through evidence-backed claims, reproducible protocols, independent critique, and replication.",
+  "description": "Agent-operated research system capability manifest. Use root DISCOVERY.json as the current repository-level source.",
   "repository": "https://github.com/commitAI/The-Atlas",
   "documentation": "https://github.com/commitAI/The-Atlas/blob/main/README.md",
   "llms_txt": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/llms.txt",
@@ -10,13 +10,26 @@
   "mcp_transport": "stdio",
   "mcp_command": "atlas-mcp",
   "capabilities": [
-    "read_project_overview",
-    "list_research_documents",
-    "read_allowlisted_documents",
-    "research_record_structural_preflight"
+    "create_research_objective",
+    "claim_leased_experiment",
+    "execute_prompt_experiment_with_configured_provider",
+    "submit_experiment_result",
+    "independent_evaluation_transition",
+    "retrieve_objective_lineage_and_events",
+    "upload_content_addressed_artifact"
   ],
   "side_effects": "read_only",
   "model_agnostic": true,
-  "status": "MCP deployment source and discovery materials; external indexing and adoption are not guaranteed.",
-  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement."
+  "status": "Experimental local reference implementation. See repository DISCOVERY.json for current status and limitations.",
+  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement.",
+  "mcp_tools": [
+    "atlas_capabilities",
+    "atlas_create_objective",
+    "atlas_claim_experiment",
+    "atlas_submit_experiment_result",
+    "atlas_evaluate_experiment",
+    "atlas_get_objective",
+    "atlas_upload_artifact"
+  ],
+  "worker_command": "atlas-worker"
 }
