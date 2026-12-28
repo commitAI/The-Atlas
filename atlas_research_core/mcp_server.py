@@ -126,7 +126,7 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_get_artifact", "atlas_upload_artifact",
         ],
         "execution": "Experiments are invoked by atlas-worker using an explicitly configured provider.",
-        "identity": "ATLAS_AGENT_TOKENS maps agent IDs to distinct bearer credentials; legacy shared-token mode is weaker and intended for development only.",
+        "identity": "ATLAS_AGENT_TOKENS maps identities to distinct bearer secrets and explicit coordinator/worker/evaluator/reader roles; shared-token compatibility mode is unrestricted.",
         "limits": {"api_body_bytes": 8388608, "worker_default_jobs": 1},
         "not_provided": ["arbitrary code execution", "sealed benchmark service", "cryptographic evaluator independence"],
     }
