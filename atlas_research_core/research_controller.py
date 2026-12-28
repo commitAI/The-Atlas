@@ -131,6 +131,10 @@ class ResearchController:
                 WHERE e.status='queued' AND o.status='active'
                 ORDER BY e.created_at,e.iteration LIMIT 1""").fetchone()
             if row is None:
+                db.execute("""UPDATE objectives SET status='stalled',completed_at=?
+                    WHERE status='active' AND NOT EXISTS (
+                        SELECT 1 FROM experiments e WHERE e.objective_id=objectives.id
+                        AND e.status IN ('queued','running','awaiting_evaluation'))""", (now,))
                 db.commit()
                 return None
             changed = db.execute("""UPDATE experiments SET status='running',worker_id=?,
