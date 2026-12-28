@@ -7,6 +7,7 @@ import os
 import unittest
 import uuid
 
+from atlas_research_core.agent_platform import connect
 from atlas_research_core.research_controller import ResearchController
 
 
@@ -37,6 +38,17 @@ class PostgreSQLCoordinatorTests(unittest.TestCase):
         state = self.controller.get_objective(job["objective_id"])
         self.assertEqual(state["experiments"][0]["status"], "accepted")
         self.assertEqual(state["experiments"][0]["evaluation"]["decision"], "accept")
+
+
+    def test_api_metadata_tables_use_same_postgres_database(self):
+        db = connect(POSTGRES_URL)
+        try:
+            names = {row["tablename"] for row in db.execute(
+                "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"
+            ).fetchall()}
+            self.assertTrue({"tasks", "artifacts", "objectives", "experiments", "events"} <= names)
+        finally:
+            db.close()
 
     def test_concurrent_workers_cannot_claim_same_experiment(self):
         def claim(worker_id):
