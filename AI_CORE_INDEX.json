@@ -2,7 +2,6 @@
   "format_version": "1.0",
   "name": "The Atlas AI Core Index",
   "repository": "https://github.com/commitAI/The-Atlas",
-  "snapshot_commit": "pending",
   "primary_entry": "ATLAS_AI_CORE.md",
   "purpose": "Compact navigation and task-routing map. Source files remain authoritative.",
   "status": {
