@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
+from .research_controller import ResearchController
 
 MAX_BODY = 8 * 1024 * 1024
 TASK_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -54,6 +55,7 @@ class AgentAPI:
         self.db_path = db_path
         self.token = token
         self.artifacts = artifact_store or artifact_store_from_env()
+        self.research = ResearchController(db_path + '.research.sqlite')
 
     def handler(self):
         api = self
@@ -121,6 +123,12 @@ class AgentAPI:
                 agent = self.authenticate()
                 if agent is None:
                     return
+                objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
+                if objective_match:
+                    try:
+                        return self.respond(200, api.research.get_objective(objective_match.group(1)))
+                    except KeyError:
+                        return self.respond(404, {"error": "objective not found"})
                 db = connect(api.db_path)
                 try:
                     if path.path == "/v1/tasks":
@@ -158,6 +166,29 @@ class AgentAPI:
                 try:
                     payload = self.body()
                     path = urlparse(self.path).path
+                    if path == "/v1/research/objectives":
+                        created = api.research.create_objective(
+                            payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
+                            max_iterations=payload.get("max_iterations", 8),
+                            max_experiments=payload.get("max_experiments", 32))
+                        return self.respond(201, created)
+                    if path == "/v1/research/claim":
+                        return self.respond(200, {"experiment": api.research.claim(agent)})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
+                    if match:
+                        expiry = api.research.heartbeat(match.group(1), agent,
+                            lease_seconds=payload.get("lease_seconds", 300))
+                        return self.respond(200, {"lease_until": expiry})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/results", path)
+                    if match:
+                        api.research.submit_result(match.group(1), agent, payload.get("result", {}))
+                        return self.respond(202, {"status": "awaiting_evaluation"})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
+                    if match:
+                        result = api.research.evaluate(
+                            match.group(1), agent, payload.get("decision"),
+                            payload.get("evidence", {}), payload.get("next_experiment"))
+                        return self.respond(200, result)
                     db = connect(api.db_path)
                     try:
                         if path == "/v1/tasks":
