@@ -16,15 +16,17 @@ class MCPServerTests(unittest.TestCase):
         names = mcp_server.atlas_list_documents()
         self.assertIn("README.md", names)
         self.assertIn("ATLAS_RESEARCH_RECORD_SCHEMA.json", names)
-        self.assertIn("EDITORIAL_STYLE_GUIDE.md", names)
+        self.assertEqual(names, ["ATLAS_RESEARCH_RECORD_SCHEMA.json", "DISCOVERY.json", "README.md"])
 
     def test_reads_bundled_readme(self):
         text = mcp_server.atlas_read_document("README.md")
-        self.assertIn("scientific instrument", text)
+        self.assertIn("agent-operated research instrument", text)
 
-    def test_reads_bundled_editorial_style_guide(self):
-        text = mcp_server.atlas_read_document("EDITORIAL_STYLE_GUIDE.md")
-        self.assertIn("US English", text)
+    def test_capabilities_expose_executable_operations(self):
+        capabilities = mcp_server.atlas_capabilities()
+        self.assertIn("atlas_create_objective", capabilities["operations"])
+        self.assertIn("atlas_evaluate_experiment", capabilities["operations"])
+        self.assertIn("arbitrary code execution", capabilities["not_provided"])
 
     def test_rejects_unlisted_document(self):
         with self.assertRaises(ValueError):
