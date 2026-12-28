@@ -1,0 +1,20 @@
+{
+  "claim_id": "example-001",
+  "claim": "The repository README describes a four-condition historical pilot.",
+  "scope": "README.md at commit abc123; wording only, not implementation behavior.",
+  "status": "documented",
+  "assessed_by": "replace-with-reviewer",
+  "assessed_at": "2026-12-28T12:00:00Z",
+  "repository_commit": "abc123",
+  "evidence": [
+    {
+      "type": "source",
+      "reference": "README.md at commit abc123",
+      "description": "The README explicitly describes the historical pilot as four-condition."
+    }
+  ],
+  "limitations": [
+    "This establishes only that the claim is documented in the cited README.",
+    "It does not establish that the described implementation exists or works."
+  ]
+}
