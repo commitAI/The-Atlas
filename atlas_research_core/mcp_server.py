@@ -65,6 +65,12 @@ def _api_request(method: str, path: str, payload: dict[str, Any] | None = None) 
         raise RuntimeError(f"Atlas API returned HTTP {exc.code}: {detail}") from exc
 
 
+def _identifier(value: str, field: str, length: int = 32) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{" + str(length) + r"}", value):
+        raise ValueError(f"{field} must be a {length}-character lowercase hexadecimal identifier")
+    return value
+
+
 def _object(raw: str, field: str) -> dict[str, Any]:
     try:
         value = json.loads(raw)
@@ -114,8 +120,9 @@ def atlas_capabilities() -> dict[str, Any]:
         "protocol": "atlas.agent.v1",
         "operations": [
             "atlas_create_objective", "atlas_claim_experiment",
-            "atlas_submit_experiment_result", "atlas_evaluate_experiment",
-            "atlas_get_objective", "atlas_upload_artifact",
+            "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
+            "atlas_evaluate_experiment", "atlas_get_objective",
+            "atlas_get_artifact", "atlas_upload_artifact",
         ],
         "execution": "Experiments are invoked by atlas-worker using an explicitly configured provider.",
         "identity": "ATLAS_AGENT_TOKENS maps agent IDs to distinct bearer credentials; legacy shared-token mode is weaker and intended for development only.",
@@ -142,8 +149,17 @@ def atlas_claim_experiment(lease_seconds: int = 300) -> dict[str, Any]:
 
 
 @mcp.tool()
+def atlas_heartbeat_experiment(experiment_id: str, lease_seconds: int = 300) -> dict[str, Any]:
+    """Renew the lease on an experiment currently claimed by this agent identity."""
+    experiment_id = _identifier(experiment_id, "experiment_id")
+    return _api_request("POST", f"/v1/research/experiments/{experiment_id}/heartbeat",
+                        {"lease_seconds": lease_seconds})
+
+
+@mcp.tool()
 def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict[str, Any]:
     """Submit a worker result for independent evaluation."""
+    experiment_id = _identifier(experiment_id, "experiment_id")
     return _api_request("POST", f"/v1/research/experiments/{experiment_id}/results",
                         {"result": _object(result_json, "result_json")})
 
@@ -152,6 +168,7 @@ def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict
 def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: str,
                               next_experiment_json: str = "") -> dict[str, Any]:
     """Independently evaluate an experiment: iterate, accept, or stop."""
+    experiment_id = _identifier(experiment_id, "experiment_id")
     payload = {"decision": decision, "evidence": _object(evidence_json, "evidence_json")}
     if next_experiment_json.strip():
         payload["next_experiment"] = _object(next_experiment_json, "next_experiment_json")
@@ -161,12 +178,14 @@ def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: 
 @mcp.tool()
 def atlas_get_objective(objective_id: str) -> dict[str, Any]:
     """Retrieve experiment lineage, results, evaluations, and lifecycle events."""
+    objective_id = _identifier(objective_id, "objective_id")
     return _api_request("GET", f"/v1/research/objectives/{objective_id}")
 
 
 @mcp.tool()
 def atlas_get_artifact(sha256: str) -> dict[str, Any]:
     """Retrieve an artifact by its content digest; binary content is returned as base64."""
+    sha256 = _identifier(sha256, "sha256", 64)
     return _api_request("GET", f"/v1/artifacts/{sha256}")
 
 
