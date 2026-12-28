@@ -123,7 +123,6 @@ class AgentAPI:
                         "research_iteration": "Create an objective, let workers claim baseline/intervention experiments, submit results, then have a distinct evaluator choose iterate, accept, or stop. Iterate automatically queues the next experiment within objective limits.",
                         "research_endpoints": {"objectives": "/v1/research/objectives",
                                               "claim": "/v1/research/claim",
-                                              "experiment": "/v1/research/experiments/{id}",
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
                                               "results": "/v1/research/experiments/{id}/results",
                                               "evaluation": "/v1/research/experiments/{id}/evaluation"}
