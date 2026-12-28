@@ -1,0 +1,46 @@
+"""Provider contracts and explicit provider selection for Atlas workers.
+
+Providers are replaceable adapters. The Atlas core depends on this protocol,
+not on a specific model vendor. A demo provider is synthetic and never counts
+as model inference.
+"""
+from __future__ import annotations
+
+import os
+from typing import Any, Protocol
+
+from .adapters import demo, openai_compatible, resolve_inference_settings
+
+
+class ModelProvider(Protocol):
+    name: str
+
+    def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Return a structured model response plus provider metadata."""
+
+
+class FunctionProvider:
+    def __init__(self, name: str, function):
+        self.name = name
+        self._function = function
+
+    def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
+        result = self._function(prompt, settings or resolve_inference_settings())
+        if not isinstance(result, dict):
+            raise TypeError(f"provider {self.name!r} returned a non-object response")
+        return result
+
+
+def provider_from_env(name: str | None = None) -> ModelProvider:
+    """Resolve a provider explicitly; never silently substitute a synthetic model."""
+    selected = (name or os.getenv("ATLAS_PROVIDER", "openai-compatible")).strip().lower()
+    providers = {
+        "openai-compatible": FunctionProvider("openai-compatible", openai_compatible),
+        "demo": FunctionProvider("demo-synthetic", demo),
+    }
+    try:
+        return providers[selected]
+    except KeyError as exc:
+        raise ValueError(
+            f"unknown provider {selected!r}; available providers: {', '.join(sorted(providers))}"
+        ) from exc
