@@ -1,0 +1,223 @@
+"""Persistent, bounded experiment coordinator for autonomous Atlas research.
+
+The coordinator owns lifecycle and scheduling decisions; workers execute jobs and
+independent evaluators submit decisions. It never treats a worker's own claim of
+success as an evaluation.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+
+class ResearchController:
+    def __init__(self, db_path: str | Path):
+        self.db_path = str(db_path)
+        with self._connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS objectives(
+                    id TEXT PRIMARY KEY, title TEXT NOT NULL, objective TEXT NOT NULL,
+                    status TEXT NOT NULL, max_iterations INTEGER NOT NULL,
+                    max_experiments INTEGER NOT NULL, created_at REAL NOT NULL,
+                    completed_at REAL
+                );
+                CREATE TABLE IF NOT EXISTS experiments(
+                    id TEXT PRIMARY KEY, objective_id TEXT NOT NULL, parent_id TEXT,
+                    iteration INTEGER NOT NULL, kind TEXT NOT NULL, spec_json TEXT NOT NULL,
+                    status TEXT NOT NULL, worker_id TEXT, lease_until REAL,
+                    attempts INTEGER NOT NULL DEFAULT 0, result_json TEXT,
+                    evaluation_json TEXT, created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    FOREIGN KEY(objective_id) REFERENCES objectives(id),
+                    FOREIGN KEY(parent_id) REFERENCES experiments(id)
+                );
+                CREATE INDEX IF NOT EXISTS experiments_queue
+                    ON experiments(status, created_at);
+                CREATE INDEX IF NOT EXISTS experiments_objective
+                    ON experiments(objective_id, iteration);
+                CREATE TABLE IF NOT EXISTS events(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, objective_id TEXT NOT NULL,
+                    experiment_id TEXT, event_type TEXT NOT NULL, payload_json TEXT NOT NULL,
+                    created_at REAL NOT NULL
+                );
+            """)
+            db.commit()
+
+    def _connect(self):
+        db = sqlite3.connect(self.db_path, timeout=30)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA journal_mode=WAL")
+        return db
+
+    @staticmethod
+    def _event(db, objective_id, experiment_id, event_type, payload):
+        db.execute(
+            "INSERT INTO events(objective_id,experiment_id,event_type,payload_json,created_at) VALUES(?,?,?,?,?)",
+            (objective_id, experiment_id, event_type, json.dumps(payload, sort_keys=True), time.time()),
+        )
+
+    @staticmethod
+    def _experiment(row):
+        if row is None:
+            return None
+        item = dict(row)
+        item["spec"] = json.loads(item.pop("spec_json"))
+        item["result"] = json.loads(item.pop("result_json")) if item.get("result_json") else None
+        item.pop("result_json", None)
+        item["evaluation"] = json.loads(item.pop("evaluation_json")) if item.get("evaluation_json") else None
+        item.pop("evaluation_json", None)
+        return item
+
+    def create_objective(self, title: str, objective: str, baseline_spec: dict[str, Any],
+                         *, max_iterations: int = 8, max_experiments: int = 32) -> dict:
+        if not isinstance(title, str) or not title.strip() or len(title) > 240:
+            raise ValueError("title must be 1-240 characters")
+        if not isinstance(objective, str) or not objective.strip() or len(objective) > 12000:
+            raise ValueError("objective must be 1-12000 characters")
+        if not isinstance(baseline_spec, dict):
+            raise ValueError("baseline_spec must be an object")
+        if not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000:
+            raise ValueError("limits must be max_iterations 1-100 and max_experiments 1-1000")
+        now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT INTO objectives VALUES(?,?,?,'active',?,?,?,NULL)",
+                       (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments, now))
+            db.execute("""INSERT INTO experiments
+                (id,objective_id,parent_id,iteration,kind,spec_json,status,created_at,updated_at)
+                VALUES(?,?,NULL,0,'baseline',?,'queued',?,?)""",
+                (experiment_id, objective_id, json.dumps(baseline_spec, sort_keys=True), now, now))
+            self._event(db, objective_id, experiment_id, "objective_created",
+                        {"max_iterations": max_iterations, "max_experiments": max_experiments})
+            db.commit()
+        return {"objective_id": objective_id, "initial_experiment_id": experiment_id, "status": "active"}
+
+    def claim(self, worker_id: str, *, lease_seconds: int = 300) -> dict | None:
+        if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 128:
+            raise ValueError("worker_id must be 1-128 characters")
+        if not 10 <= lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be 10-86400")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            # Expired jobs are recoverable. A worker must heartbeat before lease expiry.
+            db.execute("""UPDATE experiments SET status='queued',worker_id=NULL,lease_until=NULL,updated_at=?
+                WHERE status='running' AND lease_until < ?""", (now, now))
+            row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
+                WHERE e.status='queued' AND o.status='active'
+                ORDER BY e.created_at,e.iteration LIMIT 1""").fetchone()
+            if row is None:
+                db.commit()
+                return None
+            changed = db.execute("""UPDATE experiments SET status='running',worker_id=?,
+                lease_until=?,attempts=attempts+1,updated_at=? WHERE id=? AND status='queued'""",
+                (worker_id, now + lease_seconds, now, row["id"])).rowcount
+            if not changed:
+                db.rollback()
+                return None
+            self._event(db, row["objective_id"], row["id"], "experiment_claimed",
+                        {"worker_id": worker_id, "lease_until": now + lease_seconds})
+            claimed = db.execute("SELECT * FROM experiments WHERE id=?", (row["id"],)).fetchone()
+            db.commit()
+            return self._experiment(claimed)
+
+    def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
+        now = time.time()
+        with self._connect() as db:
+            changed = db.execute("""UPDATE experiments SET lease_until=?,updated_at=?
+                WHERE id=? AND status='running' AND worker_id=? AND lease_until>=?""",
+                (now + lease_seconds, now, experiment_id, worker_id, now)).rowcount
+            if not changed:
+                raise PermissionError("experiment is not leased to this worker")
+            db.commit()
+        return now + lease_seconds
+
+    def submit_result(self, experiment_id: str, worker_id: str, result: dict[str, Any]) -> None:
+        if not isinstance(result, dict):
+            raise ValueError("result must be an object")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM experiments WHERE id=?", (experiment_id,)).fetchone()
+            if row is None:
+                raise KeyError("experiment not found")
+            if row["status"] != "running" or row["worker_id"] != worker_id or (row["lease_until"] or 0) < now:
+                raise PermissionError("experiment is not actively leased to this worker")
+            db.execute("""UPDATE experiments SET status='awaiting_evaluation',result_json=?,
+                lease_until=NULL,updated_at=? WHERE id=?""",
+                (json.dumps(result, sort_keys=True), now, experiment_id))
+            self._event(db, row["objective_id"], experiment_id, "result_submitted", {})
+            db.commit()
+
+    def evaluate(self, experiment_id: str, evaluator_id: str, decision: str,
+                 evidence: dict[str, Any], next_experiment: dict[str, Any] | None = None) -> dict:
+        """Record independent evaluation and optionally enqueue the next iteration.
+
+        decision is one of: iterate, accept, stop. 'iterate' requires a new spec.
+        The controller enforces objective iteration and experiment-count limits.
+        """
+        if decision not in ("iterate", "accept", "stop"):
+            raise ValueError("decision must be iterate, accept, or stop")
+        if not isinstance(evaluator_id, str) or not evaluator_id.strip():
+            raise ValueError("evaluator_id is required")
+        if not isinstance(evidence, dict):
+            raise ValueError("evidence must be an object")
+        if decision == "iterate" and not isinstance(next_experiment, dict):
+            raise ValueError("iterate requires next_experiment object")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM experiments WHERE id=?", (experiment_id,)).fetchone()
+            if row is None:
+                raise KeyError("experiment not found")
+            if row["status"] != "awaiting_evaluation":
+                raise ValueError("experiment must be awaiting_evaluation")
+            objective = db.execute("SELECT * FROM objectives WHERE id=?", (row["objective_id"],)).fetchone()
+            evaluation = {"decision": decision, "evaluator_id": evaluator_id, "evidence": evidence}
+            db.execute("UPDATE experiments SET status=?,evaluation_json=?,updated_at=? WHERE id=?",
+                       ("accepted" if decision == "accept" else "rejected" if decision == "stop" else "evaluated",
+                        json.dumps(evaluation, sort_keys=True), now, experiment_id))
+            created_id = None
+            count = db.execute("SELECT COUNT(*) FROM experiments WHERE objective_id=?",
+                               (row["objective_id"],)).fetchone()[0]
+            next_iteration = row["iteration"] + 1
+            can_continue = next_iteration < objective["max_iterations"] and count < objective["max_experiments"]
+            if decision == "iterate" and can_continue and objective["status"] == "active":
+                created_id = uuid.uuid4().hex
+                db.execute("""INSERT INTO experiments
+                    (id,objective_id,parent_id,iteration,kind,spec_json,status,created_at,updated_at)
+                    VALUES(?,?,?,?,? ,?,'queued',?,?)""",
+                    (created_id, row["objective_id"], experiment_id, next_iteration, "intervention",
+                     json.dumps(next_experiment, sort_keys=True), now, now))
+            elif decision == "iterate":
+                db.execute("UPDATE objectives SET status='limit_reached',completed_at=? WHERE id=?",
+                           (now, row["objective_id"]))
+            else:
+                db.execute("UPDATE objectives SET status=?,completed_at=? WHERE id=?",
+                           ("completed" if decision == "accept" else "stopped", now, row["objective_id"]))
+            self._event(db, row["objective_id"], experiment_id, "evaluation_recorded",
+                        {"decision": decision, "evaluator_id": evaluator_id,
+                         "next_experiment_id": created_id, "continuation_allowed": can_continue})
+            db.commit()
+            return {"experiment_id": experiment_id, "decision": decision,
+                    "next_experiment_id": created_id,
+                    "objective_status": ("active" if created_id else
+                        "limit_reached" if decision == "iterate" else
+                        "completed" if decision == "accept" else "stopped")}
+
+    def get_objective(self, objective_id: str) -> dict:
+        with self._connect() as db:
+            objective = db.execute("SELECT * FROM objectives WHERE id=?", (objective_id,)).fetchone()
+            if objective is None:
+                raise KeyError("objective not found")
+            experiments = db.execute("SELECT * FROM experiments WHERE objective_id=? ORDER BY iteration,created_at",
+                                     (objective_id,)).fetchall()
+            events = db.execute("SELECT * FROM events WHERE objective_id=? ORDER BY id",
+                                (objective_id,)).fetchall()
+            return {"objective": dict(objective),
+                    "experiments": [self._experiment(r) for r in experiments],
+                    "events": [{**dict(e), "payload": json.loads(e["payload_json"])} for e in events]}
