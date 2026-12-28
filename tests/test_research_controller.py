@@ -23,6 +23,7 @@ class ResearchControllerTests(unittest.TestCase):
         job = self.controller.claim("worker-a", lease_seconds=60)
         self.assertEqual(job["id"], self.baseline_id)
         self.controller.submit_result(job["id"], "worker-a", {"score": 0.4})
+        self.controller.claim_pending_evaluation("independent-evaluator")
         decision = self.controller.evaluate(
             job["id"], "independent-evaluator", "iterate",
             {"baseline_score": 0.4, "failure_pattern": "multi_step"},
@@ -57,6 +58,7 @@ class ResearchControllerTests(unittest.TestCase):
     def test_acceptance_stops_objective(self):
         job = self.controller.claim("worker-a")
         self.controller.submit_result(job["id"], "worker-a", {"score": 0.9})
+        self.controller.claim_pending_evaluation("evaluator")
         result = self.controller.evaluate(job["id"], "evaluator", "accept",
                                            {"held_out_score": 0.9})
         self.assertEqual(result["objective_status"], "completed")
@@ -77,11 +79,37 @@ class ResearchControllerTests(unittest.TestCase):
         )
         job = limited.claim("worker-a")
         limited.submit_result(job["id"], "worker-a", {"score": 0.2})
+        limited.claim_pending_evaluation("evaluator")
         result = limited.evaluate(job["id"], "evaluator", "iterate",
                                   {"score": 0.2}, {"kind": "revision"})
         self.assertEqual(result["objective_status"], "limit_reached")
         self.assertIsNone(limited.claim("worker-b"))
 
+
+    def test_evaluation_claim_is_exclusive_and_expired_claim_is_recoverable(self):
+        job = self.controller.claim("worker-a")
+        self.controller.submit_result(job["id"], "worker-a", {"score": 0.5})
+        first = self.controller.claim_pending_evaluation("evaluator-a", lease_seconds=30)
+        self.assertEqual(first["id"], job["id"])
+        self.assertIsNone(self.controller.claim_pending_evaluation("evaluator-b"))
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET evaluation_lease_until=0 WHERE id=?", (job["id"],))
+            db.commit()
+        second = self.controller.claim_pending_evaluation("evaluator-b", lease_seconds=30)
+        self.assertEqual(second["id"], job["id"])
+        with self.assertRaises(PermissionError):
+            self.controller.evaluate(job["id"], "evaluator-a", "accept", {})
+        self.assertGreater(self.controller.heartbeat_evaluation(job["id"], "evaluator-b"), 0)
+
+    def test_evaluator_cannot_submit_after_lease_expiry(self):
+        job = self.controller.claim("worker-a")
+        self.controller.submit_result(job["id"], "worker-a", {"score": 0.5})
+        self.controller.claim_pending_evaluation("evaluator-a", lease_seconds=30)
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET evaluation_lease_until=0 WHERE id=?", (job["id"],))
+            db.commit()
+        with self.assertRaises(PermissionError):
+            self.controller.evaluate(job["id"], "evaluator-a", "accept", {})
 
 if __name__ == "__main__":
     unittest.main()

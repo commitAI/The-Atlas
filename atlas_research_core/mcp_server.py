@@ -171,6 +171,10 @@ def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: 
                               next_experiment_json: str = "") -> dict[str, Any]:
     """Independently evaluate an experiment: iterate, accept, or stop."""
     experiment_id = _identifier(experiment_id, "experiment_id")
+    claim = _api_request("POST", "/v1/research/evaluations/claim",
+                         {"experiment_id": experiment_id, "lease_seconds": 300})
+    if claim.get("experiment") is None:
+        raise ValueError("experiment is not available for evaluation")
     payload = {"decision": decision, "evidence": _object(evidence_json, "evidence_json")}
     if next_experiment_json.strip():
         payload["next_experiment"] = _object(next_experiment_json, "next_experiment_json")

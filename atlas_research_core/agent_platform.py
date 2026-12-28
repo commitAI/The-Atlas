@@ -167,7 +167,7 @@ class AgentAPI:
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
                                          "result-submission", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "independent-evaluation", "automatic-iteration", "remote-evaluator-queue"],
+                                         "independent-evaluation", "automatic-iteration", "remote-evaluator-queue", "evaluator-leasing"],
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
                                       "artifacts": "/v1/artifacts",
@@ -178,7 +178,9 @@ class AgentAPI:
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
                                               "results": "/v1/research/experiments/{id}/results",
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
-                                              "pending_evaluations": "/v1/research/evaluations/pending"}
+                                              "pending_evaluations": "/v1/research/evaluations/pending",
+                                              "claim_evaluation": "/v1/research/evaluations/claim",
+                                              "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat"}
                     })
                 agent = self.authenticate()
                 if agent is None:
@@ -257,6 +259,19 @@ class AgentAPI:
                             return
                         return self.respond(200, {"experiment": api.research.claim(
                             agent, lease_seconds=payload.get("lease_seconds", 300))})
+                    if path == "/v1/research/evaluations/claim":
+                        if not self.authorize(agent, "evaluator"):
+                            return
+                        return self.respond(200, {"experiment": api.research.claim_pending_evaluation(
+                            agent, lease_seconds=payload.get("lease_seconds", 300),
+                            experiment_id=payload.get("experiment_id"))})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation-heartbeat", path)
+                    if match:
+                        if not self.authorize(agent, "evaluator"):
+                            return
+                        expiry = api.research.heartbeat_evaluation(match.group(1), agent,
+                            lease_seconds=payload.get("lease_seconds", 300))
+                        return self.respond(200, {"lease_until": expiry})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
                         if not self.authorize(agent, "worker"):

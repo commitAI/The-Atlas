@@ -31,7 +31,8 @@ class ResearchController:
                     iteration INTEGER NOT NULL, kind TEXT NOT NULL, spec_json TEXT NOT NULL,
                     status TEXT NOT NULL, worker_id TEXT, lease_until REAL,
                     attempts INTEGER NOT NULL DEFAULT 0, result_json TEXT,
-                    evaluation_json TEXT, created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    evaluation_json TEXT, evaluator_id TEXT, evaluation_lease_until REAL,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL,
                     FOREIGN KEY(objective_id) REFERENCES objectives(id),
                     FOREIGN KEY(parent_id) REFERENCES experiments(id)
                 );
@@ -45,6 +46,12 @@ class ResearchController:
                     created_at REAL NOT NULL
                 );
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(experiments)")}
+            if "evaluator_id" not in columns:
+                db.execute("ALTER TABLE experiments ADD COLUMN evaluator_id TEXT")
+            if "evaluation_lease_until" not in columns:
+                db.execute("ALTER TABLE experiments ADD COLUMN evaluation_lease_until REAL")
+            db.execute("CREATE INDEX IF NOT EXISTS experiments_evaluation_queue ON experiments(status, evaluation_lease_until, created_at)")
             db.commit()
 
     @contextmanager
@@ -181,6 +188,62 @@ class ResearchController:
             self._event(db, row["objective_id"], experiment_id, "result_submitted", {})
             db.commit()
 
+    def claim_pending_evaluation(self, evaluator_id: str, *, lease_seconds: int = 300, experiment_id: str | None = None) -> dict | None:
+        """Atomically lease one pending evaluation to a single evaluator identity."""
+        if not isinstance(evaluator_id, str) or not evaluator_id.strip() or len(evaluator_id) > 128:
+            raise ValueError("evaluator_id must be 1-128 characters")
+        if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be 10-86400")
+        if experiment_id is not None and (not isinstance(experiment_id, str) or len(experiment_id) != 32):
+            raise ValueError("experiment_id must be a 32-character identifier")
+        now = time.time()
+        with self._session() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
+                WHERE e.status='awaiting_evaluation' AND o.status='active'
+                AND (? IS NULL OR e.id=?)
+                AND e.worker_id != ?
+                AND (e.evaluation_lease_until IS NULL OR e.evaluation_lease_until < ?)
+                ORDER BY e.created_at LIMIT 1""", (experiment_id, experiment_id, evaluator_id, now)).fetchone()
+            if row is None:
+                db.commit()
+                return None
+            expiry = now + lease_seconds
+            changed = db.execute("""UPDATE experiments SET evaluator_id=?,
+                evaluation_lease_until=?,updated_at=? WHERE id=? AND status='awaiting_evaluation'
+                AND (evaluation_lease_until IS NULL OR evaluation_lease_until < ?)""",
+                (evaluator_id, expiry, now, row["id"], now)).rowcount
+            if not changed:
+                db.rollback()
+                return None
+            self._event(db, row["objective_id"], row["id"], "evaluation_claimed",
+                        {"evaluator_id": evaluator_id, "lease_until": expiry})
+            claimed = db.execute("""SELECT e.*, o.title AS objective_title,
+                o.objective AS objective_description, o.max_iterations,
+                o.max_experiments FROM experiments e JOIN objectives o ON o.id=e.objective_id
+                WHERE e.id=?""", (row["id"],)).fetchone()
+            db.commit()
+            item = self._experiment(claimed)
+            item["objective"] = {"id": row["objective_id"], "title": claimed["objective_title"],
+                "description": claimed["objective_description"], "max_iterations": claimed["max_iterations"],
+                "max_experiments": claimed["max_experiments"]}
+            return item
+
+    def heartbeat_evaluation(self, experiment_id: str, evaluator_id: str, *, lease_seconds: int = 300) -> float:
+        if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be 10-86400")
+        now = time.time()
+        expiry = now + lease_seconds
+        with self._session() as db:
+            changed = db.execute("""UPDATE experiments SET evaluation_lease_until=?,updated_at=?
+                WHERE id=? AND status='awaiting_evaluation' AND evaluator_id=?
+                AND evaluation_lease_until>=?""",
+                (expiry, now, experiment_id, evaluator_id, now)).rowcount
+            if not changed:
+                raise PermissionError("evaluation is not actively leased to this evaluator")
+            db.commit()
+        return expiry
+
     def evaluate(self, experiment_id: str, evaluator_id: str, decision: str,
                  evidence: dict[str, Any], next_experiment: dict[str, Any] | None = None) -> dict:
         """Record independent evaluation and optionally enqueue the next iteration.
@@ -204,13 +267,15 @@ class ResearchController:
                 raise KeyError("experiment not found")
             if row["status"] != "awaiting_evaluation":
                 raise ValueError("experiment must be awaiting_evaluation")
+            if row["evaluator_id"] != evaluator_id or (row["evaluation_lease_until"] or 0) < now:
+                raise PermissionError("evaluation is not actively leased to this evaluator")
             if evaluator_id == row["worker_id"]:
                 raise PermissionError("evaluation must be performed by an agent other than the executing worker")
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (row["objective_id"],)).fetchone()
             if objective["status"] != "active":
                 raise ValueError("objective is no longer active")
             evaluation = {"decision": decision, "evaluator_id": evaluator_id, "evidence": evidence}
-            db.execute("UPDATE experiments SET status=?,evaluation_json=?,updated_at=? WHERE id=?",
+            db.execute("UPDATE experiments SET status=?,evaluation_json=?,evaluator_id=NULL,evaluation_lease_until=NULL,updated_at=? WHERE id=?",
                        ("accepted" if decision == "accept" else "rejected" if decision == "stop" else "evaluated",
                         json.dumps(evaluation, sort_keys=True), now, experiment_id))
             created_id = None

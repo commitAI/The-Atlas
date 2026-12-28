@@ -83,6 +83,10 @@ class AgentPlatformTests(unittest.TestCase):
             {"result": {"score": 0.4, "artifact_refs": []}})
         self.assertEqual(status, 202)
 
+        status, lease = self.request("POST", "/v1/research/evaluations/claim",
+                                     {"lease_seconds": 30}, agent="independent-evaluator")
+        self.assertEqual(status, 200)
+        self.assertEqual(lease["experiment"]["id"], experiment["id"])
         status, evaluated = self.request("POST",
             f"/v1/research/experiments/{experiment['id']}/evaluation",
             {"decision": "iterate",
