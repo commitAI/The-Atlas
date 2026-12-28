@@ -14,7 +14,7 @@ def assessment(status="documented"):
         evidence.append({"type": "replication", "reference": "independent report", "description": "Independent team repeated the protocol.", "independent": True, "replicator": "team-c", "environment": "Separate machine and session"})
     if status == "validated":
         evidence.append({"type": "validation", "reference": "review report", "description": "Independent evaluation against preregistered criteria.", "independent_evaluator": True, "evaluator": "reviewer-d", "criteria": "Preregistered success criteria v1", "validated_scope": "The stated narrow claim only", "result": "Criteria met"})
-    return {"claim_id": "claim-001", "claim": "The example software passes its test suite.", "scope": "Commit abc123, Python 3.12", "status": status, "assessed_by": "reviewer-a", "assessed_at": "2026-12-28T12:05:00Z", "repository_commit": "abc123", "evidence": evidence, "limitations": ["Metadata is not independent authentication."]}
+    return {"claim_id": "claim-001", "claim": "The example software passes its test suite.", "scope": "Commit abc123, Python 3.12", "status": status, "claim_originator": "team-atlas", "assessed_by": "reviewer-a", "assessed_at": "2026-12-28T12:05:00Z", "repository_commit": "abc123", "evidence": evidence, "limitations": ["Metadata is not independent authentication."]}
 
 
 class EvidenceAssessmentTests(unittest.TestCase):
@@ -35,13 +35,18 @@ class EvidenceAssessmentTests(unittest.TestCase):
 
     def test_same_person_cannot_claim_independent_replication(self):
         item = assessment("reproduced")
-        next(x for x in item["evidence"] if x["type"] == "replication")["replicator"] = "reviewer-a"
-        self.assertIn("replicator must differ from the assessor for independent reproduction", validate_assessment(item))
+        next(x for x in item["evidence"] if x["type"] == "replication")["replicator"] = "team-atlas"
+        self.assertIn("replicator must differ from the claim originator for independent reproduction", validate_assessment(item))
 
     def test_validation_requires_independent_evaluator(self):
         item = assessment("validated")
         next(x for x in item["evidence"] if x["type"] == "validation")["independent_evaluator"] = False
         self.assertIn("validation evidence must explicitly identify an independent evaluator", validate_assessment(item))
+
+    def test_claim_originator_cannot_validate_own_claim(self):
+        item = assessment("validated")
+        next(x for x in item["evidence"] if x["type"] == "validation")["evaluator"] = "team-atlas"
+        self.assertIn("validation evaluator must differ from the claim originator", validate_assessment(item))
 
     def test_naive_timestamp_is_rejected(self):
         item = assessment()
