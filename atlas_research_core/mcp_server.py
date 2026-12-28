@@ -43,7 +43,8 @@ def _api_request(method: str, path: str, payload: dict[str, Any] | None = None) 
             raise RuntimeError("ATLAS_AGENT_TOKENS must be a JSON object") from exc
         if not isinstance(token_map, dict):
             raise RuntimeError("ATLAS_AGENT_TOKENS must be a JSON object")
-        token = token_map.get(agent, "")
+        credential = token_map.get(agent, "")
+        token = credential.get("token", "") if isinstance(credential, dict) else credential
     if not token:
         raise RuntimeError("A credential for ATLAS_AGENT_ID is required via ATLAS_AGENT_TOKEN or ATLAS_AGENT_TOKENS")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
