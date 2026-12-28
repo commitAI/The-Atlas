@@ -288,9 +288,10 @@ class AgentAPI:
                             payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
                             max_iterations=payload.get("max_iterations", 8),
                             max_experiments=payload.get("max_experiments", 32))
+                        created_title = str(payload.get("title", "")).strip()
                         question = api.commons.append(agent, {
                             "record_type": "question",
-                            "title": created_title := str(payload.get("title", "")).strip(),
+                            "title": created_title,
                             "summary": str(payload.get("objective", "")).strip()[:4000] or "Research objective created.",
                             "content": {"objective_id": created["objective_id"],
                                         "objective": payload.get("objective"),
