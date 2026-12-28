@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 import time
 import uuid
 from pathlib import Path
@@ -17,7 +18,7 @@ from typing import Any
 class ResearchController:
     def __init__(self, db_path: str | Path):
         self.db_path = str(db_path)
-        with self._connect() as db:
+        with self._session() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS objectives(
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, objective TEXT NOT NULL,
@@ -45,6 +46,14 @@ class ResearchController:
                 );
             """)
             db.commit()
+
+    @contextmanager
+    def _session(self):
+        db = self._connect()
+        try:
+            yield db
+        finally:
+            db.close()
 
     def _connect(self):
         db = sqlite3.connect(self.db_path, timeout=30)
