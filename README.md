@@ -23,8 +23,8 @@ Python 3.10+:
 
 ```bash
 python -m pip install -e '.[mcp]'
-export ATLAS_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-export ATLAS_AGENT_ID="atlas-coordinator"
+export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-a-secret-of-at-least-16-chars","evaluator":"use-a-different-secret-of-at-least-16-chars"}'
+export ATLAS_AGENT_ID="coordinator"
 python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
 ```
 
@@ -44,7 +44,8 @@ The demo provider is synthetic and performs no model inference. To use a live Op
 Install the MCP extra and run `atlas-mcp` over stdio. Configure:
 
 - `ATLAS_AGENT_API_URL` — API base URL, default `http://127.0.0.1:8787`
-- `ATLAS_AGENT_TOKEN` — service credential
+- `ATLAS_AGENT_TOKENS` — JSON mapping of agent IDs to distinct bearer secrets (recommended); the legacy `ATLAS_AGENT_TOKEN` enables shared-token mode
+- `ATLAS_AGENT_ID` — identity whose credential is used by this MCP process
 - `ATLAS_AGENT_ID` — stable identity for the MCP process
 
 The MCP server exposes `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, and `atlas_upload_artifact`. The authenticated HTTP API is documented by its discovery response at `/.well-known/atlas-agent.json`.
