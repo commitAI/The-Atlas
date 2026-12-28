@@ -63,6 +63,21 @@ class AgentDiscoveryTests(unittest.TestCase):
         installed = {ep.name for ep in entry_points(group="console_scripts")}
         self.assertTrue(declared <= installed, sorted(declared - installed))
 
+    def test_agent_skill_is_discoverable_and_actionable(self):
+        manifest = json.loads((ROOT / "DISCOVERY.json").read_text(encoding="utf-8"))
+        skill_path = ROOT / manifest["agent_skill"]
+        self.assertTrue(skill_path.is_file())
+        content = skill_path.read_text(encoding="utf-8")
+        self.assertTrue(content.startswith("---\nname: atlas-research\n"))
+        for required in (
+            "ATLAS_AGENT_API_URL", "ATLAS_AGENT_ID", "ATLAS_AGENT_TOKEN",
+            "atlas_create_objective", "atlas_claim_experiment",
+            "atlas_submit_experiment_result", "atlas_get_objective",
+            "operator authorization", "replicate",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, content)
+
     def test_model_specific_guides_defer_to_canonical_contract(self):
         guides = ["CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md"]
         for relative in guides:

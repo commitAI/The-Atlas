@@ -10,7 +10,6 @@ import hashlib
 import json
 import math
 import os
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -64,13 +63,12 @@ def validate_config(models, prices):
             value = entry.get(key)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 fail(f"Price {provider}/{model}/{key} must be a non-negative number")
-    # Estimate conservative per-call usage for reporting only; this is not a gate.
+    # This estimate is informational, not a provider-side or enforceable spend cap.
     worst_case = 0.0
     for provider, model in selected:
         p = prices[provider][model]
         worst_case += (MAX_INPUT_TOKENS * p["input_per_million"] +
                        MAX_OUTPUT_TOKENS * p["output_per_million"]) / 1_000_000
-    if worst_case > budget:
     return selected, round(worst_case, 8)
 
 def post_json(url, headers, body):
@@ -129,9 +127,9 @@ def call_model(provider, model):
     else:
         key = os.environ.get("GOOGLE_API_KEY", "")
         if not key: return {"error": "GOOGLE_API_KEY secret is not configured"}
-        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
         raw, data, rid, latency, error = post_json(
-            url, {"Content-Type": "application/json"},
+            url, {"x-goog-api-key": key, "Content-Type": "application/json"},
             {"contents": [{"parts": [{"text": PROMPT}]}],
              "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS, "temperature": 0}},
         )
