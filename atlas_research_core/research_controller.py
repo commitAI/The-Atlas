@@ -340,6 +340,24 @@ class ResearchController:
                 pending.append(item)
             return pending
 
+
+    def get_experiment(self, experiment_id: str) -> dict:
+        """Retrieve one experiment with its objective and lineage context."""
+        with self._session() as db:
+            row = db.execute("""SELECT e.*, o.title AS objective_title,
+                o.objective AS objective_description FROM experiments e
+                JOIN objectives o ON o.id=e.objective_id WHERE e.id=?""",
+                (experiment_id,)).fetchone()
+            if row is None:
+                raise KeyError("experiment not found")
+            item = self._experiment(row)
+            item["objective"] = {
+                "id": row["objective_id"],
+                "title": row["objective_title"],
+                "description": row["objective_description"],
+            }
+            return item
+
     def get_objective(self, objective_id: str) -> dict:
         with self._session() as db:
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (objective_id,)).fetchone()
