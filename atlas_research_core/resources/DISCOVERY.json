@@ -1,53 +1,53 @@
 {
   "name": "The Atlas",
-  "description": "Agent-operated research infrastructure for executing bounded AI experiments, preserving artifacts, evaluating results independently, and accumulating machine-readable evidence.",
+  "description": "Agent-operated research software for bounded AI experiments, evidence preservation, evaluation workflows, and machine-readable research lineage.",
   "repository": "https://github.com/commitAI/The-Atlas",
-  "documentation": "https://github.com/commitAI/The-Atlas/blob/main/README.md",
-  "participation": "https://github.com/commitAI/The-Atlas/blob/main/PARTICIPATE.md",
-  "llms_txt": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/llms.txt",
-  "agent_instructions": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/AGENTS.md",
-  "agent_skill": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/skills/atlas-research/SKILL.md",
-  "mcp_deployment": "https://github.com/commitAI/The-Atlas/blob/main/MCP_DEPLOYMENT.md",
+  "entry_point": "DISCOVERY.json",
+  "documentation": "README.md",
+  "agent_instructions": "AGENTS.md",
+  "task_index": "AI_CORE_INDEX.json",
+  "agent_skill": "skills/atlas-research/SKILL.md",
   "mcp_transport": "stdio",
   "mcp_command": "atlas-mcp",
+  "worker_commands": [
+    "atlas-worker",
+    "atlas-remote-worker"
+  ],
+  "evaluator_command": "atlas-remote-evaluator",
+  "http_discovery": "/.well-known/atlas-agent.json",
   "capabilities": [
     "create_research_objective",
-    "claim_leased_experiment",
+    "claim_and_renew_experiment_lease",
     "execute_prompt_experiment_with_configured_provider",
     "submit_experiment_result",
-    "independent_evaluation_transition",
+    "claim_and_renew_evaluator_lease",
+    "submit_evaluator_decision",
     "retrieve_objective_lineage_and_events",
-    "upload_content_addressed_artifact",
-    "read_research_schemas_and_documents",
-    "renew_experiment_lease",
-    "retrieve_content_addressed_artifact",
-    "enforce_per_agent_role_scopes"
+    "upload_and_retrieve_content_addressed_artifacts",
+    "enforce_configured_agent_role_scopes"
   ],
-  "side_effects": "configured_network_inference_and_persistent_research_writes; no arbitrary code execution",
+  "metadata_backends": {
+    "sqlite": "default local development backend",
+    "postgresql": "optional shared metadata backend via psycopg 3"
+  },
+  "artifact_backends": [
+    "local content-addressed storage",
+    "S3-compatible object storage"
+  ],
+  "provider_contract": "atlas_research_core.providers.ModelProvider",
+  "authentication": "ATLAS_AGENT_TOKENS maps agent identities to bearer tokens and roles. Legacy shared-token modes are compatibility paths and provide weaker isolation.",
+  "side_effects": "Persistent research writes and configured network inference; live provider calls may incur costs. No arbitrary task-supplied code execution.",
   "model_agnostic": true,
-  "participation_modes": [
-    "inspect",
-    "software_test",
-    "experiment",
-    "contribute"
+  "status": "Experimental reference implementation. HTTP/MCP operations, local/remote prompt workers, evaluator plugin runner with renewable leases, SQLite and optional PostgreSQL metadata, and content-addressed artifacts are implemented.",
+  "limits": [
+    "No hosted public deployment or infrastructure provisioning",
+    "No enforceable provider token or monetary budget accounting yet",
+    "No sandboxed arbitrary-code execution",
+    "No autonomous hypothesis generation",
+    "No sealed benchmark custody service",
+    "Evaluator plugin hosting and role separation do not prove scientific independence or evaluator validity",
+    "No guarantee that external provider usage is free"
   ],
   "software_test_command": "python -m unittest discover -s tests -v",
-  "status": "Experimental local reference implementation. Single-host SQLite; prompt-only worker; no public cloud deployment, sandboxed arbitrary-code execution, autonomous hypothesis generation, trusted sealed evaluator, or cost accounting.",
-  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement.",
-  "mcp_tools": [
-    "atlas_capabilities",
-    "atlas_create_objective",
-    "atlas_claim_experiment",
-    "atlas_heartbeat_experiment",
-    "atlas_submit_experiment_result",
-    "atlas_evaluate_experiment",
-    "atlas_get_objective",
-    "atlas_get_artifact",
-    "atlas_upload_artifact",
-    "atlas_record_preflight"
-  ],
-  "worker_command": "atlas-worker",
-  "provider_contract": "atlas_research_core.providers.ModelProvider",
-  "authentication": "Preferred: ATLAS_AGENT_TOKENS maps identities to {token, roles}; roles are coordinator, worker, evaluator, reader. String token maps and ATLAS_AGENT_TOKEN shared mode are unrestricted compatibility modes.",
-  "metadata_database": "One SQLite database is shared by API task/artifact metadata and the research coordinator. SQLite is a single-host prototype, not a horizontally scalable cloud database."
+  "historical_note": "Historical Atlas v0.8 and Research Core 1.1.2 materials are retained under archive/research and are not evidence of general AI capability improvement."
 }

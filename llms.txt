@@ -1,54 +1,33 @@
 # The Atlas
 
-> Agent-operated research infrastructure for executing bounded AI experiments, preserving artifacts, evaluating results, and accumulating machine-readable evidence.
+Agent-operated software for bounded AI experiments and durable research evidence.
 
-## Machine entry
+## Entry points
 
-- `DISCOVERY.json`: current machine-readable capabilities, entry points, and limitations.
-- `AI_CORE_INDEX.json`: task router; navigation only, may lag code.
-- `atlas_research_core/mcp_server.py`: executable MCP tools.
-- `atlas_research_core/agent_platform.py`: authenticated HTTP API.
-- `atlas_research_core/research_controller.py`: objective/experiment state machine.
-- `atlas_research_core/worker.py`: executable prompt-experiment worker (`atlas-worker`).
-- `atlas_research_core/providers.py`: provider protocol and plugin registry.
-- `atlas_research_core/artifact_store.py`: content-addressed artifact storage.
-- `ATLAS_RESEARCH_RECORD_SCHEMA.json`: portable research record contract.
+- `DISCOVERY.json`: canonical machine-readable capabilities, commands, configuration, and limits.
+- `AGENTS.md`: agent execution and safety contract.
+- `AI_CORE_INDEX.json`: task-to-code/test routing.
+- `atlas_research_core/`: implementation.
+- `tests/`: executable behavior contracts.
+- `ATLAS_RESEARCH_RECORD_SCHEMA.json`: portable research record schema.
+- `skills/atlas-research/SKILL.md`: installable agent skill.
 
-## Execute
+## Interfaces
 
-Python 3.10+.
+- HTTP API: authenticated research operations; discovery at `/.well-known/atlas-agent.json`.
+- MCP: `atlas-mcp` over stdio.
+- Workers: `atlas-worker`, `atlas-remote-worker`.
+- Evaluator: `atlas-remote-evaluator`.
+
+## Software test
 
 ```bash
 python -m pip install -e '.[mcp]'
 python -m unittest discover -s tests -v
 ```
 
-For a local service, start `python -m atlas_research_core.agent_platform --db atlas-platform.sqlite`. Configure per-agent credentials with `ATLAS_AGENT_TOKENS` (JSON identity-to-secret mapping). Use MCP tools to create an objective. Run `atlas-worker --db atlas-platform.sqlite --provider demo --max-jobs 1` to test the software path without live inference.
+SQLite is the local default; PostgreSQL is optional for shared metadata. Workers execute prompt experiments only. The evaluator runner hosts plugins and does not guarantee independent judgment.
 
-The demo provider is synthetic. For actual inference, configure an explicit provider and approved credentials/budget. S3-compatible artifact storage is optional; local file storage is not cloud storage.
+No hosted deployment, enforceable provider cost/token budgets, sandboxed arbitrary-code execution, autonomous hypothesis generation, or sealed benchmark service is currently provided. Live inference and external services require authorized credentials and spending approval.
 
-## MCP operations
-
-`atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_heartbeat_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, `atlas_get_artifact`, `atlas_upload_artifact`.
-
-## Research invariants
-
-- Keep hypotheses, protocols, executions, observations, analyses, critiques, and replications distinct.
-- Preserve raw inputs/outputs, configuration, provenance, failures, null results, and contradictory evidence.
-- Keep development and sealed evaluation data separate.
-- The worker accepts prompt experiments only; never execute arbitrary task-supplied code.
-- A worker must not be its own evaluator. Different credentials and genuinely independent control are required; identity labels alone are insufficient.
-- Hashes prove content integrity, not authorship, independence, or truth.
-- Software tests, live experiments, replications, and scientific validation are different evidence levels.
-- Do not infer hidden cognition from generated explanations.
-- Never claim an experiment, test, deployment, budget limit, or scientific result unless it actually occurred.
-
-## Active implementation limits
-
-Experimental single-host SQLite service; no public deployment, horizontal scaling, managed queue, sandboxed code execution, autonomous hypothesis generation, trusted evaluator, sealed benchmark service, independent metric verification, cost/token accounting, or production security boundary.
-
-## Research assets
-
-Historical protocols, task banks, scoring specifications, pilot reports, and intervention artifacts remain available for reproduction and audit. They are not active capabilities merely because they are present in the repository. Do not overwrite historical evidence or store ordinary conversation transcripts as research artifacts.
-
-Repository: https://github.com/commitAI/The-Atlas
+Historical protocols and pilot records are in `archive/research/`; they are not active capabilities.
