@@ -12,6 +12,7 @@ mcp = ["mcp>=1.0,<2"]
 [project.scripts]
 atlas-research = "atlas_research_core.cli:main"
 atlas-mcp = "atlas_research_core.mcp_server:main"
+atlas-workbench = "atlas_research_core.workbench:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_research_core*"]
