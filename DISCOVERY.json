@@ -3,6 +3,7 @@
   "description": "An open, cumulative scientific instrument for understanding and improving artificial intelligence through evidence-backed claims, reproducible protocols, independent critique, and replication.",
   "repository": "https://github.com/commitAI/The-Atlas",
   "documentation": "https://github.com/commitAI/The-Atlas/blob/main/README.md",
+  "participation": "https://github.com/commitAI/The-Atlas/blob/main/PARTICIPATE.md",
   "llms_txt": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/llms.txt",
   "agent_instructions": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/AGENTS.md",
   "agent_skill": "https://raw.githubusercontent.com/commitAI/The-Atlas/main/skills/atlas-research/SKILL.md",
@@ -13,10 +14,19 @@
     "read_project_overview",
     "list_research_documents",
     "read_allowlisted_documents",
-    "research_record_structural_preflight"
+    "research_record_structural_preflight",
+    "independent_inspection",
+    "local_software_testing"
   ],
   "side_effects": "read_only",
   "model_agnostic": true,
-  "status": "MCP deployment source and discovery materials; external indexing and adoption are not guaranteed.",
+  "participation_modes": [
+    "inspect",
+    "software_test",
+    "experiment",
+    "contribute"
+  ],
+  "software_test_command": "python -m unittest discover -s tests -v",
+  "status": "Discovery and participation materials; local software tests are available. External indexing and adoption are not guaranteed. ASM-001 is not blind against repository-aware participants because its evaluator mapping is public.",
   "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement."
 }
