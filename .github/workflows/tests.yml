@@ -2,9 +2,9 @@ name: Python tests
 
 on:
   push:
-    branches: ["main", "deployment/**", "research/**", "feat/**"]
-  pull_request:
-  workflow_dispatch:
+    branches: ["main", "refactor/**"]
+  pull_request: {}
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -29,8 +29,29 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Verify packaged MCP tools
         run: |
-          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'scientific instrument' in mcp_server.atlas_read_document('README.md'); assert not mcp_server.atlas_record_preflight('{}')['valid']"
+          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'agent-operated research instrument' in mcp_server.atlas_read_document('README.md'); assert 'atlas_get_artifact' in mcp_server.atlas_capabilities()['operations']; assert not mcp_server.atlas_record_preflight('{}')['valid']"
           python -c "from importlib.metadata import entry_points; assert any(ep.name == 'atlas-mcp' for ep in entry_points(group='console_scripts'))"
+      - name: Run worker CLI integration smoke test
+        run: |
+          RUN_DIR="$(mktemp -d)"
+          OBJECTIVE_ID="$(python - "$RUN_DIR/atlas.sqlite" <<'PY'
+          import sys
+          from atlas_research_core.research_controller import ResearchController
+          created = ResearchController(sys.argv[1]).create_objective(
+              "CI worker smoke", "Verify worker execution",
+              {"prompt": "Return a JSON object with status=ok"})
+          print(created["objective_id"])
+          PY
+          )"
+          ATLAS_ARTIFACT_DIR="$RUN_DIR/artifacts" atlas-worker --db "$RUN_DIR/atlas.sqlite" --provider demo --max-jobs 1
+          python - "$RUN_DIR/atlas.sqlite" "$OBJECTIVE_ID" <<'PY'
+          import sys
+          from atlas_research_core.research_controller import ResearchController
+          state = ResearchController(sys.argv[1]).get_objective(sys.argv[2])
+          assert state["experiments"][0]["status"] == "awaiting_evaluation"
+          assert state["experiments"][0]["result"]["execution_status"] == "completed"
+          assert len(state["experiments"][0]["result"]["artifact_refs"]) == 2
+          PY
       - name: Run demo-to-ledger integration smoke test
         run: |
           RUN_DIR="$(mktemp -d)"

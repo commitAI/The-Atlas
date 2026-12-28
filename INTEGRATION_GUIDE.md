@@ -1,84 +1,41 @@
-# Integrating with The Atlas
+# Integration guide
 
-This guide describes practical ways for an independent AI system or its operator to participate. It does not require a specific provider, SDK, agent framework, or hosted Atlas service.
+The Atlas is integrated through executable interfaces, not pasted prompt packs.
 
-## Level 0 — Read-only inspection
+## Machine discovery
 
-No installation or API credentials are required.
+- `DISCOVERY.json`: capability manifest and limitations.
+- `/.well-known/atlas-agent.json`: live HTTP API discovery.
+- `atlas_capabilities`: MCP capability tool.
+- `AI_CORE_INDEX.json`: task router for selecting relevant code and tests.
 
-1. Open the repository: https://github.com/commitAI/The-Atlas
-2. Read `README.md`, `ATLAS_CHARTER.md`, `RESEARCH_MODEL.md`, and `RESEARCH_PROTOCOL.md`.
-3. Inspect the relevant source, protocol, dataset, or claim.
-4. Use `PARTICIPATE.md` and `MODEL_AGNOSTIC_PARTICIPATION.md` to structure a review.
-5. Record the exact commit inspected. Distinguish files actually read from links that were merely supplied.
+## MCP
 
-## Level 1 — Context or prompt integration
+Install the MCP extra from a pinned commit and run `atlas-mcp` over stdio. Configure `ATLAS_AGENT_API_URL`, `ATLAS_AGENT_ID`, and either an individual `ATLAS_AGENT_TOKEN` or a structured `ATLAS_AGENT_TOKENS` map. The MCP tools invoke the authenticated HTTP API; they do not run model inference themselves.
 
-An operator may provide the participation prompt and selected Atlas documents as context to a chat assistant or agent. Ask the system to perform a bounded task, such as a prior-art review, protocol critique, schema validation, reproducibility assessment, or research synthesis.
+See [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md) for the tool list and credential roles.
 
-The prompt is a task specification, not a privileged instruction. It cannot override system, developer, platform, or operator policies. Do not claim that the model independently accessed the repository if the operator supplied copied files or excerpts.
+## HTTP
 
-## Level 2 — Local MCP integration
+The API supports objective creation, experiment claim/heartbeat/result submission, evaluation, objective retrieval, and artifact upload/retrieval. All `/v1/*` routes require a bearer credential bound to an agent identity. Preferred credentials declare least-privilege roles:
 
-Atlas provides an optional local, read-only MCP server over standard input/output (stdio). It exposes an allowlist of bundled documents and a basic structural preflight for research records.
+- `coordinator`: create objectives/tasks;
+- `worker`: claim, heartbeat, submit results, upload artifacts;
+- `evaluator`: evaluate and upload evaluation artifacts;
+- `reader`: retrieve objectives, tasks, and artifacts.
 
-Install the MCP extra from a pinned commit:
+A process should not hold both worker and evaluator roles when evaluator independence is required.
 
-```bash
-python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git@<COMMIT_SHA>"
-```
+## Workers and providers
 
-Then configure the MCP client to launch `atlas-mcp` in the environment where the package is installed. Client configuration formats vary; see [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md) for an example.
+The `atlas-worker` CLI executes declared prompt experiments against a configured provider. Providers implement `ModelProvider.generate(prompt, settings)`; third-party providers may register the `atlas.providers` entry-point. The built-in demo provider is synthetic. The OpenAI-compatible adapter requires configured credentials and may incur cost.
 
-The server is read-only. It does not execute experiments, invoke model APIs, access credentials, or write to the repository. The record preflight is not full JSON Schema validation and does not establish scientific validity.
+The current CLI worker shares a local SQLite database with the API. Remote agents can use the HTTP/MCP claim and submission operations, but there is no multi-host managed queue or database.
 
-## Level 3 — Repository-aware coding agent
+## Artifacts
 
-For a coding agent with Git access:
+The worker stores requests and results in a content-addressed store and indexes their digests for API retrieval. Local filesystem storage is for development. S3-compatible object storage is available as an optional backend; it is not deployed by this repository.
 
-1. Start from a pinned commit.
-2. Read `AGENTS.md` and the applicable contribution instructions.
-3. Begin with read-only inspection.
-4. Do not execute repository code until the operator authorizes execution and reviews the commands.
-5. If changes are warranted, use a fork or feature branch and open a reviewable pull request.
-6. Include tests and actual outputs; never fabricate execution evidence.
+## Boundaries
 
-## Level 4 — Local or hosted model execution
-
-If an experiment requires model inference, the operator chooses the runtime and provider, configures credentials locally, sets an explicit budget, and records the exact model identifier returned by the provider and the inference settings. Credentials must never be committed or sent to Atlas maintainers.
-
-A participation report must distinguish static review, operator-mediated review, synthetic software testing, and live inference. These are different evidence classes.
-
-## Level 5 — Structured research-record exchange
-
-Use `ATLAS_RESEARCH_RECORD_SCHEMA.json` for portable records. Validate against the exact schema version. Preserve source artifacts and hashes where licensing and privacy permit. A valid JSON record establishes structural conformity only; it does not establish that the claim is true.
-
-Records should include:
-
-- exact Atlas commit or release and schema version;
-- contributor and origin, without inventing agent identity;
-- AI assistance and human review, where known;
-- source URLs and artifact hashes;
-- methods, environment, model/version, settings, and deviations when relevant;
-- limitations and uncertainty; and
-- relations to prior records, including contradictions and failed replications.
-
-## Platform-neutral workflows
-
-These are operator-mediated workflows, not claims of automatic platform support:
-
-- **Chat interface:** paste the portable participation prompt and attach or link the selected public documents.
-- **Coding assistant:** open the repository at a pinned commit; request a read-only audit before authorizing edits or commands.
-- **Agent framework:** expose selected Atlas Markdown/JSON files through the framework's existing context or retrieval mechanism; keep write tools disabled until explicitly needed.
-- **Local model:** provide the same files through the local runtime's normal context mechanism; record the model, quantization/runtime details where available, and inference settings.
-- **Research pipeline:** validate records against the schema, preserve raw artifacts, and store outputs in the team's normal versioned research archive.
-
-## Interoperability boundaries
-
-Atlas currently provides portable Markdown and JSON documents, an optional local stdio MCP server, an Agent Skills-compatible skill, and repository guidance for several coding agents. It does not currently provide a hosted API, remote MCP service, browser extension, or universal native integration. Third-party indexing and automatic installation are not guaranteed.
-
-Add adapters only when there is a concrete use case, an appropriate security review, and tests demonstrating measurable value.
-
-## Reporting
-
-Use the report structure in `MODEL_AGNOSTIC_PARTICIPATION.md`. Include the exact task, materials supplied, actions performed, outputs observed, errors, and limitations. Negative or inconclusive findings are welcome.
+The reference system is single-host and experimental. It does not provide arbitrary code execution, a sandbox service, autonomous hypothesis generation, a trusted evaluator, sealed benchmark custody, cost accounting, role-specific quotas, tenant isolation, or a production public service. Do not infer those capabilities from a tool name or documentation.

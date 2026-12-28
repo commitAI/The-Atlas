@@ -7,6 +7,8 @@ from http.server import ThreadingHTTPServer
 
 from atlas_research_core.agent_platform import AgentAPI
 from atlas_research_core.artifact_store import FileArtifactStore
+from atlas_research_core.research_controller import ResearchController
+from atlas_research_core.worker import run_once
 
 
 class AgentPlatformTests(unittest.TestCase):
@@ -58,7 +60,7 @@ class AgentPlatformTests(unittest.TestCase):
 
         status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(artifact)["outcome"], "inconclusive")
+        self.assertEqual(artifact["outcome"], "inconclusive")
 
     def test_autonomous_research_iteration_is_created_by_evaluation(self):
         status, created = self.request("POST", "/v1/research/objectives", {
@@ -94,6 +96,74 @@ class AgentPlatformTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(len(state["experiments"]), 2)
         self.assertEqual(state["experiments"][1]["parent_id"], experiment["id"])
+
+    def test_research_api_and_worker_share_metadata_database(self):
+        status, created = self.request("POST", "/v1/research/objectives", {
+            "title": "Shared database", "objective": "Verify worker visibility",
+            "baseline_spec": {"prompt": "test"},
+        })
+        self.assertEqual(status, 201)
+        from atlas_research_core.research_controller import ResearchController
+        controller = ResearchController(self.temp.name + "/metadata.sqlite")
+        class FakeProvider:
+            name = "integration-test"
+            def generate(self, prompt, settings=None):
+                return {"answer": "verified", "prompt": prompt}
+        result = run_once(controller, FakeProvider(), self.store, "local-worker")
+        self.assertTrue(result["submitted"])
+        claimed = controller.get_objective(created["objective_id"])
+        self.assertEqual(claimed["experiments"][0]["status"], "awaiting_evaluation")
+        digest = claimed["experiments"][0]["result"]["artifact_refs"][1]
+        status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
+        self.assertEqual(status, 200)
+        self.assertEqual(artifact["response"]["answer"], "verified")
+
+    def test_per_agent_tokens_bind_identity_to_credential(self):
+        from atlas_research_core.agent_platform import AgentAPI
+        api = AgentAPI(self.temp.name + "/scoped.sqlite", {
+            "worker-a": {"token": "worker-secret-123456", "roles": ["worker", "reader"]},
+            "evaluator-b": {"token": "evaluator-secret-123456", "roles": ["evaluator", "reader"]},
+        }, self.store)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+        try:
+            conn.request("GET", "/v1/tasks", headers={
+                "Authorization": "Bearer worker-secret-123456",
+                "X-Atlas-Agent": "evaluator-b",
+            })
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 401)
+            conn.request("POST", "/v1/research/claim", body="{}",
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer worker-secret-123456",
+                                  "X-Atlas-Agent": "worker-a"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 200)
+            conn.request("POST", "/v1/research/claim", body="{}",
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer evaluator-secret-123456",
+                                  "X-Atlas-Agent": "evaluator-b"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+            conn.request("POST", "/v1/research/objectives", body=json.dumps({
+                "title": "forbidden", "objective": "must not be created by worker",
+                "baseline_spec": {"prompt": "test"},
+            }), headers={"Content-Type": "application/json",
+                         "Authorization": "Bearer worker-secret-123456",
+                         "X-Atlas-Agent": "worker-a"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
     def test_authentication_is_required(self):
         status, response = self.request("GET", "/v1/tasks", authenticated=False)

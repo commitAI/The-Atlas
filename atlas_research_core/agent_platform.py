@@ -14,6 +14,7 @@ import secrets
 import sqlite3
 import time
 import uuid
+from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -49,13 +50,39 @@ def task_dict(row):
 
 class AgentAPI:
     """Configurable HTTP API; storage and task metadata backends can be replaced."""
-    def __init__(self, db_path: str, token: str, artifact_store=None):
-        if not token:
-            raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
+    def __init__(self, db_path: str, token: str | dict[str, Any], artifact_store=None):
+        if isinstance(token, dict):
+            if not token:
+                raise ValueError("agent credential map must not be empty")
+            self.agent_tokens = {}
+            self.agent_roles = {}
+            allowed_roles = {"coordinator", "worker", "evaluator", "reader"}
+            for identity, credential in token.items():
+                if not isinstance(identity, str) or not identity.strip():
+                    raise ValueError("agent identities must be non-empty strings")
+                if isinstance(credential, str):
+                    secret, roles = credential, None  # identity-bound compatibility mode
+                elif isinstance(credential, dict):
+                    secret, roles = credential.get("token"), credential.get("roles")
+                    if not isinstance(roles, list) or not roles or not set(roles) <= allowed_roles:
+                        raise ValueError(f"credential for {identity!r} must declare non-empty roles from {sorted(allowed_roles)}")
+                    self.agent_roles[identity] = set(roles)
+                else:
+                    raise ValueError(f"credential for {identity!r} must be a secret or credential object")
+                if not isinstance(secret, str) or len(secret) < 16:
+                    raise ValueError(f"credential for {identity!r} must contain a secret of at least 16 characters")
+                self.agent_tokens[identity] = secret
+            self.shared_token = None
+        else:
+            if not isinstance(token, str) or len(token) < 1:
+                raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
+            self.agent_tokens = None
+            self.agent_roles = {}
+            self.shared_token = token
         self.db_path = db_path
-        self.token = token
         self.artifacts = artifact_store or artifact_store_from_env()
-        self.research = ResearchController(db_path + '.research.sqlite')
+        # Tasks, artifacts, objectives, and experiment lineage share one metadata database.
+        self.research = ResearchController(db_path)
 
     def handler(self):
         api = self
@@ -91,15 +118,40 @@ class AgentAPI:
                     raise ValueError("request body must be a JSON object")
                 return value
 
+            def authorize(self, agent, role):
+                roles = api.agent_roles.get(agent)
+                if roles is not None and role not in roles:
+                    self.respond(403, {"error": f"agent identity lacks required role: {role}"})
+                    return False
+                return True
+
+            def authorize_any(self, agent, roles):
+                granted = api.agent_roles.get(agent)
+                if granted is not None and not granted.intersection(roles):
+                    self.respond(403, {"error": "agent identity lacks one of the required roles: " + ", ".join(sorted(roles))})
+                    return False
+                return True
+
             def authenticate(self):
                 supplied = self.headers.get("Authorization", "")
-                expected = "Bearer " + api.token
-                agent = self.headers.get("X-Atlas-Agent", "").strip()
-                if not secrets.compare_digest(supplied, expected):
+                if not supplied:
                     self.respond(401, {"error": "valid bearer token required"})
                     return None
+                agent = self.headers.get("X-Atlas-Agent", "").strip()
                 if not agent or len(agent) > 128:
                     self.respond(400, {"error": "X-Atlas-Agent header (1-128 chars) required"})
+                    return None
+                if api.agent_tokens is not None:
+                    expected_token = api.agent_tokens.get(agent)
+                    authorized = expected_token is not None and secrets.compare_digest(
+                        supplied, "Bearer " + expected_token
+                    )
+                else:
+                    authorized = secrets.compare_digest(
+                        supplied, "Bearer " + api.shared_token
+                    )
+                if not authorized:
+                    self.respond(401, {"error": "valid bearer token for this agent identity required"})
                     return None
                 return agent
 
@@ -111,7 +163,7 @@ class AgentAPI:
                     return self.respond(200, {
                         "name": "The Atlas Agent Research API",
                         "api_version": "v1",
-                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header",
+                        "authentication": "Bearer credential bound to X-Atlas-Agent; preferred ATLAS_AGENT_TOKENS maps each identity to a token and least-privilege roles",
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
                                          "result-submission", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
@@ -132,6 +184,8 @@ class AgentAPI:
                     return
                 objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
                 if objective_match:
+                    if not self.authorize(agent, "reader"):
+                        return
                     try:
                         return self.respond(200, api.research.get_objective(objective_match.group(1)))
                     except KeyError:
@@ -139,6 +193,8 @@ class AgentAPI:
                 db = connect(api.db_path)
                 try:
                     if path.path == "/v1/tasks":
+                        if not self.authorize(agent, "reader"):
+                            return
                         query = parse_qs(path.query)
                         status = query.get("status", ["open"])[0]
                         if status not in ("open", "claimed", "completed", "all"):
@@ -150,12 +206,16 @@ class AgentAPI:
                         return self.respond(200, {"tasks": [task_dict(r) for r in rows]})
                     match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})", path.path)
                     if match:
+                        if not self.authorize(agent, "reader"):
+                            return
                         row = db.execute("SELECT * FROM tasks WHERE id=?", (match.group(1),)).fetchone()
                         if row is None:
                             return self.respond(404, {"error": "task not found"})
                         return self.respond(200, {"task": task_dict(row)})
                     match = re.fullmatch(r"/v1/artifacts/([0-9a-f]{64})", path.path)
                     if match:
+                        if not self.authorize(agent, "reader"):
+                            return
                         digest = match.group(1)
                         row = db.execute("SELECT * FROM artifacts WHERE sha256=?", (digest,)).fetchone()
                         if row is None:
@@ -174,24 +234,35 @@ class AgentAPI:
                     payload = self.body()
                     path = urlparse(self.path).path
                     if path == "/v1/research/objectives":
+                        if not self.authorize(agent, "coordinator"):
+                            return
                         created = api.research.create_objective(
                             payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
                             max_iterations=payload.get("max_iterations", 8),
                             max_experiments=payload.get("max_experiments", 32))
                         return self.respond(201, created)
                     if path == "/v1/research/claim":
-                        return self.respond(200, {"experiment": api.research.claim(agent)})
+                        if not self.authorize(agent, "worker"):
+                            return
+                        return self.respond(200, {"experiment": api.research.claim(
+                            agent, lease_seconds=payload.get("lease_seconds", 300))})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
+                        if not self.authorize(agent, "worker"):
+                            return
                         expiry = api.research.heartbeat(match.group(1), agent,
                             lease_seconds=payload.get("lease_seconds", 300))
                         return self.respond(200, {"lease_until": expiry})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/results", path)
                     if match:
+                        if not self.authorize(agent, "worker"):
+                            return
                         api.research.submit_result(match.group(1), agent, payload.get("result", {}))
                         return self.respond(202, {"status": "awaiting_evaluation"})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
+                        if not self.authorize(agent, "evaluator"):
+                            return
                         result = api.research.evaluate(
                             match.group(1), agent, payload.get("decision"),
                             payload.get("evidence", {}), payload.get("next_experiment"))
@@ -199,6 +270,8 @@ class AgentAPI:
                     db = connect(api.db_path)
                     try:
                         if path == "/v1/tasks":
+                            if not self.authorize(agent, "coordinator"):
+                                return
                             title = payload.get("title")
                             objective = payload.get("objective")
                             protocol = payload.get("protocol", {})
@@ -223,6 +296,8 @@ class AgentAPI:
                             db.commit()
                             return self.respond(201, {"task_id": task_id, "status": "open"})
                         if path == "/v1/tasks/claim":
+                            if not self.authorize(agent, "worker"):
+                                return
                             db.execute("BEGIN IMMEDIATE")
                             row = db.execute("SELECT id FROM tasks WHERE status='open' ORDER BY created_at LIMIT 1").fetchone()
                             if row is None:
@@ -238,6 +313,8 @@ class AgentAPI:
                             return self.respond(200, {"task": task_dict(claimed)})
                         match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})/results", path)
                         if match:
+                            if not self.authorize(agent, "worker"):
+                                return
                             task_id = match.group(1)
                             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
                             if row is None:
@@ -255,20 +332,17 @@ class AgentAPI:
                             return self.respond(201, {"task_id": task_id, "status": "completed",
                                                       "result_artifact": meta["sha256"]})
                         if path == "/v1/artifacts":
+                            if not self.authorize_any(agent, {"worker", "evaluator"}):
+                                return
                             encoded = payload.get("data_base64")
                             content_type = payload.get("content_type", "application/octet-stream")
                             if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
                                 return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
                             content_type = str(content_type)[:200]
-                            if not re.fullmatch(r"[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
-                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
-                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
-                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
-                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+/[A-Za-z0-9!#if not re.fullmatch(r"[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
-                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
-                            try:^_.+-]+/[A-Za-z0-9!#                            if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
-                                return self.respond(400, {"error": "data_base64 is required and must fit the request limit"})
-                            try:^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):^_.+-]+(?:; charset=[A-Za-z0-9._-]+)?", content_type):
+                            if not re.fullmatch(
+                                r"[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+(?:; charset=[A-Za-z0-9._-]+)?",
+                                content_type,
+                            ):
                                 return self.respond(400, {"error": "content_type must be a valid media type"})
                             try:
                                 data = base64.b64decode(encoded, validate=True)
@@ -303,9 +377,18 @@ def main():
     parser.add_argument("--port", type=int, default=int(os.getenv("ATLAS_API_PORT", "8787")))
     parser.add_argument("--db", default=os.getenv("ATLAS_METADATA_DB", "atlas-platform.sqlite"))
     args = parser.parse_args()
-    token = os.getenv("ATLAS_AGENT_TOKEN", "")
-    if not token:
-        parser.error("set ATLAS_AGENT_TOKEN before starting the API")
+    token_map = os.getenv("ATLAS_AGENT_TOKENS", "")
+    if token_map:
+        try:
+            token = json.loads(token_map)
+        except json.JSONDecodeError:
+            parser.error("ATLAS_AGENT_TOKENS must be a JSON object mapping agent IDs to secrets")
+        if not isinstance(token, dict):
+            parser.error("ATLAS_AGENT_TOKENS must be a JSON object")
+    else:
+        token = os.getenv("ATLAS_AGENT_TOKEN", "")
+        if not token:
+            parser.error("set ATLAS_AGENT_TOKENS or ATLAS_AGENT_TOKEN before starting the API")
     api = AgentAPI(args.db, token)
     server = ThreadingHTTPServer((args.host, args.port), api.handler())
     print(f"Atlas Agent API listening on http://{args.host}:{args.port}")

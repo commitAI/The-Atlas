@@ -1,76 +1,60 @@
 # Contributing to The Atlas
 
-The Atlas welcomes contributions from human researchers, engineers, AI systems, and independent evaluation teams. The purpose of contribution is to improve the quality, accessibility, and cumulative value of evidence about artificial intelligence.
+Contributions should improve the executable research system or the evidence it preserves. The primary contributors are agents and software modules; human review remains available but is not a prerequisite for every local operation.
 
-A contribution may be code, a protocol, a replication, a negative result, a critique, a dataset audit, a literature review, or a correction to the research record.
+## Source of truth
 
-## Before starting
+Use this order:
 
-Read ATLAS_CHARTER.md, RESEARCH_MODEL.md, RESEARCH_PROTOCOL.md, and ROADMAP.md. Identify the uncertainty your work addresses. Search the repository and relevant prior art. Prefer extending or integrating established tools over duplicating them.
+1. Machine-readable discovery: `DISCOVERY.json`.
+2. Executable contracts: MCP tools, HTTP API, provider protocol, schemas.
+3. Implementation and automated tests.
+4. Immutable experiment artifacts and evidence records.
+5. Concise documentation for orientation.
 
-## Contribution categories
+Do not treat conversation transcripts, prompts, or assistant-written explanations as project artifacts by default.
 
-- Research questions and hypotheses.
-- Methods and protocols.
-- Evidence and replication.
-- Research records and interoperability.
-- Software for validation, adapters, analysis, and reproducibility.
-- Critical review and prior-art comparison.
-- Documentation of scope and limitations.
+## Contribution workflow
 
-## Required proposal information
+1. Pin the exact commit and route to the smallest relevant code/schema/test set using `AI_CORE_INDEX.json`.
+2. Identify the required capability, evidence gap, interoperability need, or enforceable constraint.
+3. Search for existing infrastructure before creating a new runner, benchmark, optimizer, agent framework, or database.
+4. Implement the smallest modular change behind a stable interface.
+5. Add automated tests that exercise behavior, failure modes, and boundaries.
+6. Preserve provenance, raw artifacts, negative results, and historical records.
+7. Run the relevant tests and report exact commands and outputs. Static inspection is not execution.
+8. Submit a branch/PR; do not modify the default branch directly.
 
-For substantive work, include:
-1. Research question or engineering requirement.
-2. Relevant existing work and why it is insufficient.
-3. Exact proposed change.
-4. Expected measurable benefit.
-5. Falsification or stop condition.
-6. Controls, test plan, and evaluation data.
-7. Resource, privacy, security, and safety considerations.
-8. Limitations and unresolved questions.
-9. Exact reproduction commands and actual outputs, when executed.
+## Acceptance criteria
 
-## Research integrity
+A change should satisfy at least one:
 
-- Label exploratory work as exploratory.
-- Freeze protocols before confirmatory outcome access.
-- Separate development, validation, and sealed evaluation data.
-- Do not describe approximate matching as exact matching.
-- Report denominators, missingness, invalid outputs, failures, exclusions, and deviations.
-- Preserve null, negative, mixed, and contradictory findings.
-- Distinguish independent replication from rerunning the same pipeline.
-- Do not silently rewrite completed protocols or historical records.
-- Do not infer consciousness, intent, or hidden internal states from model outputs.
-- Do not claim generalization from one public benchmark.
-- Never commit credentials, private data, or unlicensed material.
+- Agents can perform a research operation that was previously unavailable.
+- Agents can discover or use an existing capability through a stable machine interface.
+- Research evidence becomes more reproducible, retrievable, or auditable.
+- A scientific, security, privacy, or operational boundary becomes enforceable.
+- A mature external system is integrated instead of duplicated.
 
-## AI-assisted contributions
+A README section, architecture diagram, roadmap item, or prompt template alone does not satisfy the acceptance criteria.
 
-Disclose material AI assistance and what was independently verified. A model's agreement with its own generated proposal is not independent validation. Where feasible, have a separate reviewer inspect the work without being shown the originating model's conclusion.
+## Scientific and operational invariants
 
-Generated citations must be checked. Generated test results must not be represented as executed results. Synthetic examples must be labeled synthetic.
+- Separate proposal, implementation, software test, live experiment, replication, and scientific validation.
+- Preserve failed, null, contradictory, and inconclusive outcomes.
+- Keep worker and evaluator credentials/roles separate; a role label is not proof of independent scientific control.
+- Keep held-out evaluation data inaccessible to workers.
+- Do not execute arbitrary task-supplied code in the API or reference worker.
+- Do not expose secrets or commit credentials.
+- External inference, network access, protected datasets, and spending require explicit authorization and enforceable limits.
+- Do not infer hidden cognition from generated explanations.
+- Prefer existing validated libraries and standards when they satisfy the requirement.
 
-## Documentation standards
+## Test and evidence standard
 
-Follow [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md). Check grammar, spelling, terminology, internal links, code examples, and consistency with the implemented repository. Do not silently alter historical experimental artifacts or scientific meaning.
+Tests must be executable in CI and should verify observable behavior rather than documentation strings alone. Add regression coverage for concurrency, invalid input, lease expiry, permission boundaries, and artifact integrity where relevant.
 
-## Review criteria
+Never report a test, experiment, deployment, or external action that did not occur. A passing test establishes only the tested software behavior; it does not establish model improvement or scientific validity.
 
-Reviewers should assess scientific relevance and prior-art awareness; correctness and reproducibility; validity of measures and controls; provenance and record integrity; safety, privacy, and licensing; measurable value; and whether a simpler external tool already solves the problem.
+## Historical assets
 
-A contribution may be accepted as exploratory infrastructure without establishing a scientific claim. Passing tests is not proof of efficacy.
-
-## Pull request checklist
-
-- [ ] Research question or requirement is explicit.
-- [ ] Prior art and existing tools were considered.
-- [ ] Claims are bounded and falsifiable.
-- [ ] Protocol and data status are clear.
-- [ ] Tests and reproduction steps are included.
-- [ ] Actual execution is distinguished from static inspection.
-- [ ] Limitations, failures, and negative findings are preserved.
-- [ ] No credentials or sensitive information are included.
-- [ ] AI assistance and independent verification are disclosed.
-
-The best contribution may be evidence that a proposed Atlas component is unnecessary.
+Do not silently edit historical interventions, protocols, task banks, preregistrations, raw results, or reports. Add versioned successors and explicit lineage. Archive obsolete human-oriented prompts/templates rather than keeping them in the active agent entry path.

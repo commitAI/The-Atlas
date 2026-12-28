@@ -1,0 +1,60 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from atlas_research_core.artifact_store import FileArtifactStore
+from atlas_research_core.research_controller import ResearchController
+from atlas_research_core.worker import run_once
+
+
+class FakeProvider:
+    name = "test-provider"
+
+    def generate(self, prompt, settings=None):
+        return {"text": "answer", "prompt_seen": prompt}
+
+
+class WorkerTests(unittest.TestCase):
+    def test_worker_executes_and_preserves_request_and_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = ResearchController(root / "research.sqlite")
+            artifacts = FileArtifactStore(root / "artifacts")
+            objective = controller.create_objective(
+                "test", "exercise worker", {"prompt": "Return a test response"},
+            )
+            result = run_once(controller, FakeProvider(), artifacts, "worker-a")
+            self.assertTrue(result["submitted"])
+            state = controller.get_objective(objective["objective_id"])
+            experiment = state["experiments"][0]
+            self.assertEqual(experiment["status"], "awaiting_evaluation")
+            self.assertEqual(experiment["result"]["execution_status"], "completed")
+            self.assertEqual(len(experiment["result"]["artifact_refs"]), 2)
+            request = json.loads(artifacts.get(experiment["result"]["artifact_refs"][0]))
+            self.assertEqual(request["spec"]["prompt"], "Return a test response")
+            response = json.loads(artifacts.get(experiment["result"]["artifact_refs"][1]))
+            self.assertEqual(response["response"]["text"], "answer")
+
+    def test_worker_records_provider_failure_as_result(self):
+        class BrokenProvider:
+            name = "broken"
+            def generate(self, prompt, settings=None):
+                raise RuntimeError("provider unavailable")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = ResearchController(root / "research.sqlite")
+            objective = controller.create_objective(
+                "test", "preserve failure", {"prompt": "run"},
+            )
+            result = run_once(controller, BrokenProvider(),
+                              FileArtifactStore(root / "artifacts"), "worker-a")
+            state = controller.get_objective(objective["objective_id"])
+            self.assertEqual(result["execution_status"], "execution_error")
+            self.assertEqual(state["experiments"][0]["result"]["error"]["message"],
+                             "provider unavailable")
+
+
+if __name__ == "__main__":
+    unittest.main()

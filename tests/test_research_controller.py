@@ -48,6 +48,9 @@ class ResearchControllerTests(unittest.TestCase):
         job = self.controller.claim("worker-a")
         with self.assertRaises(PermissionError):
             self.controller.submit_result(job["id"], "worker-b", {"score": 1})
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (job["id"],))
+            db.commit()
         with self.assertRaises(PermissionError):
             self.controller.submit_result(job["id"], "worker-a", {"score": 1})
 
@@ -59,17 +62,25 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(result["objective_status"], "completed")
         self.assertIsNone(self.controller.claim("worker-b"))
 
+    def test_lease_duration_must_be_a_bounded_integer(self):
+        with self.assertRaises(ValueError):
+            self.controller.claim("worker-a", lease_seconds=True)
+        job = self.controller.claim("worker-a", lease_seconds=30)
+        with self.assertRaises(ValueError):
+            self.controller.heartbeat(job["id"], "worker-a", lease_seconds=0)
+
     def test_iteration_limit_stops_automatic_queueing(self):
-        created = self.controller.create_objective(
+        limited = ResearchController(self.temp.name + "/limited.sqlite")
+        created = limited.create_objective(
             "Bounded", "Stop at one iteration.", {"kind": "baseline"},
             max_iterations=1, max_experiments=3,
         )
-        job = self.controller.claim("worker-a")
-        self.controller.submit_result(job["id"], "worker-a", {"score": 0.2})
-        result = self.controller.evaluate(job["id"], "evaluator", "iterate",
-                                          {"score": 0.2}, {"kind": "revision"})
+        job = limited.claim("worker-a")
+        limited.submit_result(job["id"], "worker-a", {"score": 0.2})
+        result = limited.evaluate(job["id"], "evaluator", "iterate",
+                                  {"score": 0.2}, {"kind": "revision"})
         self.assertEqual(result["objective_status"], "limit_reached")
-        self.assertIsNone(self.controller.claim("worker-b"))
+        self.assertIsNone(limited.claim("worker-b"))
 
 
 if __name__ == "__main__":

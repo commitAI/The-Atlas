@@ -1,6 +1,6 @@
 {
   "name": "The Atlas",
-  "description": "An open, cumulative scientific instrument for understanding and improving artificial intelligence through evidence-backed claims, reproducible protocols, independent critique, and replication.",
+  "description": "Agent-operated research infrastructure for executing bounded AI experiments, preserving artifacts, evaluating results independently, and accumulating machine-readable evidence.",
   "repository": "https://github.com/commitAI/The-Atlas",
   "documentation": "https://github.com/commitAI/The-Atlas/blob/main/README.md",
   "participation": "https://github.com/commitAI/The-Atlas/blob/main/PARTICIPATE.md",
@@ -11,14 +11,19 @@
   "mcp_transport": "stdio",
   "mcp_command": "atlas-mcp",
   "capabilities": [
-    "read_project_overview",
-    "list_research_documents",
-    "read_allowlisted_documents",
-    "research_record_structural_preflight",
-    "independent_inspection",
-    "local_software_testing"
+    "create_research_objective",
+    "claim_leased_experiment",
+    "execute_prompt_experiment_with_configured_provider",
+    "submit_experiment_result",
+    "independent_evaluation_transition",
+    "retrieve_objective_lineage_and_events",
+    "upload_content_addressed_artifact",
+    "read_research_schemas_and_documents",
+    "renew_experiment_lease",
+    "retrieve_content_addressed_artifact",
+    "enforce_per_agent_role_scopes"
   ],
-  "side_effects": "read_only",
+  "side_effects": "configured_network_inference_and_persistent_research_writes; no arbitrary code execution",
   "model_agnostic": true,
   "participation_modes": [
     "inspect",
@@ -27,6 +32,22 @@
     "contribute"
   ],
   "software_test_command": "python -m unittest discover -s tests -v",
-  "status": "Discovery and participation materials; local software tests are available. External indexing and adoption are not guaranteed. ASM-001 is not blind against repository-aware participants because its evaluator mapping is public.",
-  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement."
+  "status": "Experimental local reference implementation. Single-host SQLite; prompt-only worker; no public cloud deployment, sandboxed arbitrary-code execution, autonomous hypothesis generation, trusted sealed evaluator, or cost accounting.",
+  "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement.",
+  "mcp_tools": [
+    "atlas_capabilities",
+    "atlas_create_objective",
+    "atlas_claim_experiment",
+    "atlas_heartbeat_experiment",
+    "atlas_submit_experiment_result",
+    "atlas_evaluate_experiment",
+    "atlas_get_objective",
+    "atlas_get_artifact",
+    "atlas_upload_artifact",
+    "atlas_record_preflight"
+  ],
+  "worker_command": "atlas-worker",
+  "provider_contract": "atlas_research_core.providers.ModelProvider",
+  "authentication": "Preferred: ATLAS_AGENT_TOKENS maps identities to {token, roles}; roles are coordinator, worker, evaluator, reader. String token maps and ATLAS_AGENT_TOKEN shared mode are unrestricted compatibility modes.",
+  "metadata_database": "One SQLite database is shared by API task/artifact metadata and the research coordinator. SQLite is a single-host prototype, not a horizontally scalable cloud database."
 }

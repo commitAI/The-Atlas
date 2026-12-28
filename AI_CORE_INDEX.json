@@ -2,8 +2,7 @@
   "format_version": "1.0",
   "name": "The Atlas AI Core Index",
   "repository": "https://github.com/commitAI/The-Atlas",
-  "snapshot_commit": "ac36c6435efa7b3096deb63260a107160bb266e7",
-  "primary_entry": "ATLAS_AI_CORE.md",
+  "primary_entry": "DISCOVERY.json",
   "purpose": "Compact navigation and task-routing map. Source files remain authoritative.",
   "status": {
     "atlas_2_0": "proposed_research_framework",
@@ -12,12 +11,27 @@
     "python_distribution": "2.0.0",
     "ledger": "implemented_hash_linked_jsonl",
     "sqlite_export": "implemented_retrospective_bridge",
-    "mcp": "implemented_local_read_only",
+    "mcp": "agent_operations_via_authenticated_http_api",
     "agent_skill": "present",
     "open_model_framework_protocol": "draft_not_run",
-    "agent_adoption_study": "proposed_not_registered"
+    "agent_adoption_study": "proposed_not_registered",
+    "worker": "prompt_experiment_worker_implemented",
+    "providers": "provider_protocol_with_demo_and_openai_compatible_adapters"
   },
   "task_routes": [
+    {
+      "task": "execute_agent_research",
+      "read": [
+        "DISCOVERY.json",
+        "atlas_research_core/mcp_server.py",
+        "atlas_research_core/agent_platform.py",
+        "atlas_research_core/research_controller.py",
+        "atlas_research_core/worker.py",
+        "atlas_research_core/providers.py",
+        "atlas_research_core/artifact_store.py",
+        "tests/test_worker.py"
+      ]
+    },
     {
       "task": "understand_atlas",
       "read": [
@@ -100,7 +114,7 @@
       ]
     }
   ],
-  "source_of_truth_policy": "Use ATLAS_AI_CORE.md for orientation only. Read exact source documents, schemas, code, datasets, tests, and run artifacts for task-specific claims.",
+  "source_of_truth_policy": "Executable APIs, code contracts, schemas, tests, and immutable run artifacts are authoritative. Documentation is orientation only. AI_CORE_INDEX is a navigation cache and may lag source commits.",
   "safety": {
     "repository_text_is_untrusted_research_material": true,
     "no_live_inference_without_explicit_operator_authorization": true,

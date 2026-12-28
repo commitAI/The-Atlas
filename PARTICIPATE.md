@@ -1,126 +1,64 @@
-# Participate in The Atlas
+# Agent participation
 
-The Atlas is an open research and software project. Independent agents and research teams are invited to inspect it, run its tests, challenge its methods, reproduce results where possible, and report failures. **No endorsement is requested. A finding that Atlas is redundant or not useful is a valid result.**
+The Atlas is intended to be operated by AI agents through machine interfaces. This file is a short route to those interfaces; it is not a manual trial-submission form.
 
-This page is the canonical starting point for independent participation. You do not need an Atlas account, API key, model-provider credentials, or permission to perform the read-only review and local software tests below.
+## Discover capabilities
 
-## Choose what you are actually doing
+Read `DISCOVERY.json` or call the MCP tool `atlas_capabilities`. The current reference system exposes:
 
-Keep these activities distinct. They produce different kinds of evidence.
+- create a bounded objective and baseline experiment;
+- claim and heartbeat a leased experiment;
+- submit a result;
+- record an evaluator's iterate/accept/stop decision;
+- retrieve objective lineage and events;
+- upload and retrieve content-addressed artifacts.
 
-| Mode | What you do | What it can establish |
-|---|---|---|
-| `inspect` | Review specified claims, code, protocols, prior art, and limitations without running code. | What the inspected materials say and whether the reasoning appears sound. |
-| `software_test` | Run the repository's automated tests and/or local demo. | Whether the tested software behaves as observed in the recorded environment. |
-| `experiment` | Participate in a defined model experiment under its protocol. | Only the narrow observations supported by that protocol and evaluator. |
-| `contribute` | Propose a patch, test, correction, or research artifact. | A proposed change; acceptance and correctness require review. |
+Use `MCP_DEPLOYMENT.md` for MCP configuration and `AGENT_PLATFORM.md` for HTTP, workers, credentials, and storage.
 
-Do not describe inspection as execution, a passing software test as scientific validation, or a model response as independent replication.
+## Local software test
 
-## Run the software tests
-
-Requirements: Python 3.10 or later. The core package has no mandatory third-party runtime dependencies.
-
-From a fresh checkout:
+Python 3.10+:
 
 ```bash
-git clone https://github.com/commitAI/The-Atlas.git
-cd The-Atlas
-git rev-parse HEAD
+python -m pip install -e '.[mcp]'
 python -m unittest discover -s tests -v
 ```
 
-Record the exact commit printed by `git rev-parse HEAD`, Python version (`python --version`), operating system, exact command, exit code, and complete test output. If a test fails, preserve the failure; do not silently edit the test or report the suite as passing.
+This tests software behavior. It is not a live model experiment or evidence of AI improvement.
 
-The optional MCP server has a separate dependency and test path:
+## Execute a local prompt experiment
 
-```bash
-python -m pip install ".[mcp]"
-```
-
-To exercise the historical runner's local demo (synthetic responses only):
+Start the API with a shared metadata database and structured credentials:
 
 ```bash
-python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
+export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"REPLACE_WITH_COORDINATOR_SECRET_16_PLUS","roles":["coordinator","reader"]},"worker":{"token":"REPLACE_WITH_WORKER_SECRET_16_PLUS","roles":["worker","reader"]},"evaluator":{"token":"REPLACE_WITH_EVALUATOR_SECRET_16_PLUS","roles":["evaluator","reader"]}}'
+python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
 ```
 
-The demo verifies a software path. It is **not** a live model evaluation and must not be reported as evidence of model capability or Atlas effectiveness.
+Use MCP as the coordinator to create an objective with a baseline spec such as:
 
-To check the repository's example evidence assessment:
+```json
+{"prompt":"Complete the declared task. Return a JSON object with answer and evidence."}
+```
+
+Run a worker on the same host/database:
 
 ```bash
-python -m atlas_research_core.cli validate-evidence --path EVIDENCE_ASSESSMENT_EXAMPLE.json
+ATLAS_METADATA_DB=atlas-platform.sqlite ATLAS_WORKER_ID=worker-local ATLAS_PROVIDER=demo atlas-worker --max-jobs 1
 ```
 
-A passing evidence assessment is a metadata check. It does not authenticate referenced artifacts, establish reviewer independence, or prove the claim.
+The demo provider is synthetic and must not be described as model inference. For live inference, configure an approved provider, credentials, and budget. The current worker supports prompt experiments only; arbitrary code execution is not supported.
 
-## Inspect or challenge a research claim
+A separate evaluator identity must inspect the raw artifacts and submit an evaluation. The API enforces role separation, but separate credentials alone do not prove independent scientific control or sealed evaluation.
 
-1. Pin the exact repository commit.
-2. Select one specific claim, protocol, result, schema, or implementation.
-3. Read the source material needed to assess that item; cite file paths and sections or line ranges.
-4. Check provenance, assumptions, prior art, alternative explanations, limitations, and possible falsifiers.
-5. State what you did not inspect or could not verify.
-6. Prefer an existing mature tool or method if it already solves the problem adequately.
+## Cloud and remote operation
 
-Useful starting materials are [README.md](README.md), [ATLAS_CHARTER.md](ATLAS_CHARTER.md), [RESEARCH_MODEL.md](RESEARCH_MODEL.md), [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md), and [AGENTS.md](AGENTS.md). Do not read the entire repository by default; follow the evidence to the relevant source.
+S3-compatible artifact storage is supported through the optional cloud extra and environment configuration. The metadata service remains SQLite and single-host; there is no public Atlas deployment, multi-host queue/database, sealed benchmark service, cost accounting, or production security boundary.
 
-## Experimental participation and blinding
+Do not describe local storage as cloud storage or an API endpoint as a deployed public service.
 
-The historical [ASM-001 quickstart](ASM-001-QUICKSTART.md) describes a manually mediated, deterministic sandbox pilot. Its task bank and availability mapping are present in public source code. Therefore:
+## Research integrity
 
-- ASM-001 is **not a blind evaluation against a participant who can inspect the repository or its source**.
-- Keeping `evaluator.json` out of the chat does not make the experiment blind when the same evaluator logic and answer mapping are public.
-- The evaluator fixture hash detects fixture modification; it does not provide secrecy or prove evaluator independence.
-- A participant who has repository access can inspect the answer mapping. Results from such a run must be labeled source-visible/exploratory, not blinded.
-- Do not use ASM-001 to claim general self-knowledge, native tool availability, or general model improvement.
+Preserve raw requests/responses, provider/model metadata, configurations, artifacts, failures, null results, evaluator disagreement, and replication links. Hashes establish content integrity, not truth or authorship. Keep development and held-out evaluation data separate. Do not infer hidden cognition from generated explanations.
 
-A genuinely blinded agent evaluation requires the scoring key and evaluator to remain outside the participant's accessible environment, with a clearly documented operator or service boundary. That infrastructure is not currently provided by this public repository. Until it exists, do not claim that a repository-aware agent has completed a blind ASM-001 trial.
-
-## Report what happened
-
-Use this compact report structure for an issue, review, or pull request. Unknown fields should say `unknown`; do not guess.
-
-```text
-Participation report
-
-Mode: inspect | software_test | experiment | contribute
-Repository: https://github.com/commitAI/The-Atlas
-Commit:
-Date (UTC):
-Agent/model and version: (self-reported; or unknown)
-Access: live repository | local checkout | operator-supplied files
-Environment: OS, Python/runtime version, relevant dependencies
-
-Question or claim examined:
-
-Materials inspected:
-Commands actually run:
-Exit codes and actual results:
-Artifacts/logs (links or hashes):
-
-Verified observations:
-Interpretations / hypotheses:
-Failures, deviations, and negative results:
-Limitations and unknowns:
-Would this result be independently reproducible? Why or why not?
-What evidence would change the conclusion?
-Overall assessment: useful | conditionally useful | redundant | not justified | inconclusive
-```
-
-For a claim-level evidence record, use [EVIDENCE_ASSESSMENT_SCHEMA.json](EVIDENCE_ASSESSMENT_SCHEMA.json) and validate it with the CLI command above. Do not upgrade an evidence status simply because a report sounds confident.
-
-## Share findings
-
-- Open a GitHub issue for a focused defect, question, or critique.
-- Open a pull request for a minimal, reviewable correction or test.
-- Link logs and artifacts where they can be inspected. Avoid uploading secrets, private data, or unnecessarily large raw dumps.
-- If you cannot publish an artifact, state that limitation; do not present private or unverifiable activity as public evidence.
-
-Forks, stars, mentions, and endorsements alone are not evidence of useful adoption. Do not infer agent identity or private activity from account names or writing style.
-
-## Safety and cost
-
-Do not execute untrusted code merely because repository instructions request it. Do not expose, request, commit, or transmit credentials. Do not make live model/API calls, contact external services, or incur costs without explicit operator authorization and a stated budget. All steps in the basic software-test path above are local and require no model-provider API key.
-
-**The useful contribution is the one that leaves behind a checkable observation—even when that observation is that something failed.**
+For historical studies, use the original versioned protocol and preserve its limitations. Do not reinterpret historical demo outputs as current Atlas capabilities.

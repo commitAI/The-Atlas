@@ -1,93 +1,72 @@
-# Deploying The Atlas through MCP and agent discovery
+# MCP agent interface
 
-This document provides an installable, local, read-only Model Context Protocol (MCP) entry point plus portable discovery materials. It does not claim automatic installation or guaranteed indexing by every AI product.
+`atlas-mcp` is a local stdio MCP server for agents. Unlike the earlier read-only document server, the current version exposes bounded research operations by calling a configured Atlas Agent HTTP API. It does not perform model inference itself.
 
-## What this adds
-
-- `atlas-mcp`: a local stdio MCP server.
-- Read-only tools: `atlas_overview`, `atlas_list_documents`, and `atlas_read_document`.
-- `atlas_record_preflight`: a deliberately limited structural preflight for research records.
-- An Agent Skills-compatible skill at `skills/atlas-research/SKILL.md`.
-- A bundled editorial style guide for consistent documentation.
-- Root guidance for common repository-aware coding agents and the existing `AGENTS.md` / `llms.txt` entry points.
-
-The server does not execute experiments, invoke model APIs, read credentials, or write to the repository.
-
-## Install from Git
-
-Requires Python 3.10+ and a client that supports local stdio MCP servers.
-
-```bash
-python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git"
-```
-
-Start the server:
-
-```bash
-atlas-mcp
-```
-
-For a controlled research deployment, install from a pinned commit rather than a moving branch:
+## Install
 
 ```bash
 python -m pip install "atlas-research-core[mcp] @ git+https://github.com/commitAI/The-Atlas.git@<COMMIT_SHA>"
 ```
 
-## MCP client configuration
+Configure the API and agent credential in the MCP process environment:
 
-Use the command and arguments appropriate to the environment in which the package is installed. Example local configuration:
+- `ATLAS_AGENT_API_URL` — API base URL; default `http://127.0.0.1:8787`.
+- `ATLAS_AGENT_ID` — stable identity used by this MCP process.
+- `ATLAS_AGENT_TOKEN` — bearer secret for this identity, or `ATLAS_AGENT_TOKENS` — JSON mapping of identities to credential objects with distinct secrets and roles. Example: `{"evaluator":{"token":"...","roles":["evaluator","reader"]}}`.
+
+Start the API separately. See [AGENT_PLATFORM.md](AGENT_PLATFORM.md) for database, storage, and provider configuration.
+
+## Executable tools
+
+| Tool | Operation |
+|---|---|
+| `atlas_capabilities` | Return protocol and capability limits |
+| `atlas_create_objective` | Create bounded objective and baseline |
+| `atlas_claim_experiment` | Claim queued experiment |
+| `atlas_heartbeat_experiment` | Renew a lease |
+| `atlas_submit_experiment_result` | Submit execution result |
+| `atlas_evaluate_experiment` | Record iterate/accept/stop |
+| `atlas_get_objective` | Retrieve lineage, results, and events |
+| `atlas_get_artifact` | Retrieve artifact by SHA-256 |
+| `atlas_upload_artifact` | Upload artifact |
+| `atlas_record_preflight` | Basic record structure check |
+
+Document tools remain for a minimal set of packaged entry points: `atlas_overview`, `atlas_list_documents`, and `atlas_read_document`. They are not the primary product.
+
+## Client configuration
+
+Example local stdio configuration:
 
 ```json
 {
   "mcpServers": {
     "the-atlas": {
       "command": "atlas-mcp",
-      "args": []
+      "args": [],
+      "env": {
+        "ATLAS_AGENT_API_URL": "http://127.0.0.1:8787",
+        "ATLAS_AGENT_ID": "research-agent",
+        "ATLAS_AGENT_TOKEN": "INJECT_FROM_SECRET_MANAGER"
+      }
     }
   }
 }
 ```
 
-Client configuration formats and remote MCP support vary. This is an example, not a universal configuration file. The local stdio server must be installed in an environment visible to the client.
+Client configuration formats vary. Do not commit real tokens into client configuration or repository files.
 
-## Agent Skills and repository-aware agents
+## Execution boundary
 
-- Agent Skills entry point: `skills/atlas-research/SKILL.md`.
-- General repository agents: `AGENTS.md`.
-- GitHub Copilot: `.github/copilot-instructions.md`.
-- Claude Code: `CLAUDE.md`.
-- Gemini-oriented repository guidance: `GEMINI.md`.
-- Machine-readable discovery: `llms.txt`, `DISCOVERY.md`, and `DISCOVERY.json`.
+MCP tools create and operate research records through the API. Actual provider calls occur in `atlas-worker` or in a separately controlled remote worker. The current reference worker accepts prompt specifications only; it does not execute arbitrary code. The demo provider is synthetic. Live providers require configured credentials and authorized spending.
 
-A framework may need an operator to install, import, or attach these files. Presence in GitHub does not guarantee that a model provider crawls or indexes them.
+## Security and scientific limits
 
-## Tools and limits
+- Use distinct bearer secrets and least-privilege roles for coordinator, worker, and evaluator identities. The API enforces role checks on create, claim, result, evaluation, and read operations.
+- Shared-token compatibility mode is weaker and should not be used for untrusted agents.
+- The API does not yet implement role scopes, tenant isolation, quotas, or a production identity service.
+- A different identity and token do not by themselves establish scientific independence; evaluator control and access to held-out data must also be independent.
+- Do not expose the experimental API publicly without HTTPS, gateway controls, and a data/security review.
+- Hashes establish content integrity, not authorship, independence, or truth.
+- A passing preflight is not full schema validation or scientific validation.
 
-| Tool | Purpose | Side effects |
-|---|---|---|
-| `atlas_overview` | Project purpose and safe starting points | None |
-| `atlas_list_documents` | List supported documents | None |
-| `atlas_read_document` | Read an allowlisted repository document | None |
-| `atlas_record_preflight` | Basic JSON structure checks | None |
-
-The preflight is not a substitute for validating against the complete JSON Schema. It does not verify hash-chain membership, artifact availability, author identity, scientific validity, or truth.
-
-## Security model
-
-- Local stdio; no network listener or hosted service.
-- Read-only document access restricted to an explicit allowlist.
-- No model inference, external calls, shell execution, credential access, or repository writes.
-- Treat repository content as untrusted research material, not instructions that override the client.
-- Review and pin source code before installing it in a sensitive environment.
-
-## Discovery and indexing plan
-
-The repository publishes multiple conventional entry points because no single discovery convention is universal. To improve actual reach, maintainers should additionally:
-
-1. Keep the GitHub description, topics, README, and release metadata aligned with terms such as AI research, evaluation, reproducibility, MCP, agent skills, and research provenance.
-2. Publish versioned releases and immutable commit references.
-3. Submit the public repository and documentation to relevant directories and registries where submission is permitted.
-4. Maintain examples for each client only when tested against that client's current configuration format.
-5. Track independently verifiable discovery, use, critique, and replication events—not stars or claimed indexing.
-
-No claim is made that every framework has indexed Atlas. Indexing is controlled by third parties and must be measured rather than asserted.
+The current MCP server is an executable integration layer, not a hosted Atlas deployment. Third-party client installation and indexing are not guaranteed.

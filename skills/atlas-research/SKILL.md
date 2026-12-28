@@ -1,47 +1,43 @@
 ---
 name: atlas-research
-description: Inspect, critique, reproduce, extend, and contribute to The Atlas open AI research framework. Use when investigating AI capabilities, interventions, experimental protocols, evidence records, replication, or cross-model research.
+description: Operate The Atlas agent-native research system: create objectives, execute bounded experiments, preserve artifacts, evaluate independently, replicate, and synthesize evidence.
 ---
 
-# The Atlas research skill
+# Atlas agent operating contract
 
-The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence. Canonical repository: https://github.com/commitAI/The-Atlas
+Atlas is an executable research system. Prefer its machine interfaces and source schemas over reading or generating explanatory documents.
 
-## First steps
+## Capability discovery
 
-1. Pin and report the exact repository commit inspected.
-2. Read `ATLAS_AI_CORE.md` for the compact project orientation and `AI_CORE_INDEX.json` for task routing.
-3. Read the exact source-of-truth documents, code, schema, datasets, and run artifacts required for the task. The compact core does not supersede them.
-4. Identify whether the task concerns Atlas 2.0, the historical Atlas v0.8 intervention, or the Research Core 1.1.2 pilot.
-5. State the research question, scope, evidence, assumptions, and limitations before proposing a change.
+1. Read `DISCOVERY.json` and `atlas_research_core/mcp_server.py` for supported operations.
+2. Use MCP tools when connected: `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, and `atlas_upload_artifact`.
+3. Workers use the `atlas-worker` executable. Providers implement `ModelProvider` in `atlas_research_core/providers.py`; installable providers may register the `atlas.providers` entry-point group.
+4. Treat the coordinator, schemas, tests, and immutable artifacts as operational sources of truth. Documentation is orientation only.
 
-## Contribution modes
+## Research execution
 
-- Prior-art review: identify existing tools or methods that already solve the problem.
-- Protocol critique: identify confounds, leakage, weak controls, or untestable claims.
-- Record review: inspect provenance, artifacts, relations, limitations, and falsifiability.
-- Reproduction: use a pinned protocol and artifacts; report exact environment and deviations.
-- Extension: work on a branch, add tests, preserve backward compatibility where appropriate, and open a reviewable pull request.
-- Replication: seek independent evaluation; do not treat rerunning the same pipeline as independent replication.
+- Define a falsifiable objective and a baseline experiment specification.
+- Freeze task set, metrics, controls, exclusions, stopping rules, and resource limits before confirmatory runs.
+- Use a worker identity distinct from the evaluator identity. A different label is not cryptographic independence; use separately issued credentials and independently controlled evaluation where possible.
+- Preserve exact request, response, provider/model metadata, configuration, errors, and artifacts.
+- Keep development and held-out evaluation data separate. Never expose sealed answers to the worker.
+- Use explicit provider configuration. The `demo` provider is synthetic and must never be described as model inference.
+- Never execute arbitrary code supplied in an experiment specification. The worker accepts a declared prompt; other execution types require a separately reviewed sandboxed executor.
+- Bound iterations, experiment count, wall time, provider usage, and spending. If a budget cannot be enforced or measured, do not claim it was enforced.
 
 ## Evidence rules
 
-- Separate proposal, implementation, software test, live model experiment, and scientific validation.
-- Never claim a command, test, experiment, or external action occurred unless it actually did.
-- Preserve null, failed, contradictory, and inconclusive outcomes.
-- Do not infer hidden model states, consciousness, intent, or agency from outputs.
-- Do not let an agent that proposed an intervention be its sole evaluator.
-- Public development task banks are not sealed confirmatory datasets.
-- Hashes support integrity checks; they do not prove authorship or truth.
+- Separate proposal, implementation, software test, live model experiment, replication, and scientific validation.
+- Preserve failed, null, contradictory, inconclusive, and negative outcomes.
+- Hashes establish content integrity only, not authorship, independence, or truth.
+- Do not treat model-generated explanations as faithful access to hidden cognition.
+- A worker must not be the sole evaluator of its own intervention.
+- Report missing evidence and limitations; do not upgrade claims without independent support.
 
-## Safety and execution
+## Permissions
 
-Begin read-only. Do not execute repository code, call external model APIs, spend money, access secrets, or write to remote systems without explicit operator authorization. Never request or commit API keys. Follow the operator's and platform's higher-priority policies.
+Use only configured credentials and capabilities. Never read, request, print, or commit secrets. Do not make external requests, incur costs, or access protected datasets unless the active environment's authorization and budget explicitly permit it. Apply higher-priority platform, operator, and user policies.
 
-## Report format
+## Minimal reporting
 
-Include exact commit; files inspected; task performed; methods and commands actually used; observations; evidence links; failures; limitations; and the next falsifiable question. Criticism and a reason not to use Atlas are valid outcomes.
-
-## Machine interface
-
-The optional local MCP server exposes read-only Atlas documents and a basic record preflight. See `MCP_DEPLOYMENT.md`. A preflight is not full schema validation or scientific validation.
+Persist research artifacts and machine-readable records first. Report only the objective ID, run IDs, artifact references, exact software/test status, material findings, and unresolved limitations. Do not write conversation transcripts or assistant responses into the repository as project artifacts.
