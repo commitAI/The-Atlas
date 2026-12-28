@@ -39,6 +39,21 @@ atlas-worker --max-jobs 1
 
 The demo provider is synthetic and performs no model inference. To use a live OpenAI-compatible endpoint, set `ATLAS_PROVIDER=openai-compatible`, `ATLAS_OPENAI_BASE_URL`, `ATLAS_OPENAI_MODEL`, and an authorized API key. Live inference can incur cost. Configure the artifact backend separately; local files are not cloud storage.
 
+### Run a worker on a separate machine
+
+The remote worker uses the API for claims, lease heartbeats, result submission, and artifact uploads. It does not need the coordinator's SQLite file or direct access to its filesystem.
+
+```bash
+python -m pip install -e .
+export ATLAS_API_URL="https://your-atlas-api.example"
+export ATLAS_AGENT_ID="worker"
+export ATLAS_AGENT_TOKEN="the-worker-role-token"
+export ATLAS_PROVIDER="demo"
+atlas-remote-worker --max-jobs 1
+```
+
+For continuous polling, use `--max-jobs 0`. The API credential must belong to an identity with the `worker` role. Use HTTPS outside local development. Remote artifact uploads are currently limited to 5 MiB per artifact.
+
 ## Agent operations
 
 Install the MCP extra and run `atlas-mcp` over stdio. Configure:
