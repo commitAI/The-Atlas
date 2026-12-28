@@ -60,6 +60,40 @@ class AgentPlatformTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(artifact)["outcome"], "inconclusive")
 
+    def test_autonomous_research_iteration_is_created_by_evaluation(self):
+        status, created = self.request("POST", "/v1/research/objectives", {
+            "title": "Improve benchmark performance",
+            "objective": "Reduce a measured error rate without held-out regression.",
+            "baseline_spec": {"dataset": "public-v1", "variant": "baseline"},
+            "max_iterations": 3,
+            "max_experiments": 4,
+        })
+        self.assertEqual(status, 201)
+        objective_id = created["objective_id"]
+
+        status, claimed = self.request("POST", "/v1/research/claim", {})
+        self.assertEqual(status, 200)
+        experiment = claimed["experiment"]
+        self.assertEqual(experiment["kind"], "baseline")
+
+        status, submitted = self.request("POST",
+            f"/v1/research/experiments/{experiment['id']}/results",
+            {"result": {"score": 0.4, "artifact_refs": []}})
+        self.assertEqual(status, 202)
+
+        status, evaluated = self.request("POST",
+            f"/v1/research/experiments/{experiment['id']}/evaluation",
+            {"decision": "iterate",
+             "evidence": {"baseline_score": 0.4, "held_out": True},
+             "next_experiment": {"dataset": "public-v1", "variant": "candidate-1"}})
+        self.assertEqual(status, 200)
+        self.assertIsNotNone(evaluated["next_experiment_id"])
+
+        status, state = self.request("GET", f"/v1/research/objectives/{objective_id}")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(state["experiments"]), 2)
+        self.assertEqual(state["experiments"][1]["parent_id"], experiment["id"])
+
     def test_authentication_is_required(self):
         status, response = self.request("GET", "/v1/tasks", authenticated=False)
         self.assertEqual(status, 401)
