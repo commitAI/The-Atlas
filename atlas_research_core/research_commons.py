@@ -45,8 +45,9 @@ class ResearchCommons:
             db.execute("""CREATE TABLE IF NOT EXISTS research_objective_links(
                 objective_id TEXT PRIMARY KEY, record_id TEXT NOT NULL UNIQUE)""")
             db.execute("""CREATE TABLE IF NOT EXISTS research_experiment_links(
-                experiment_id TEXT PRIMARY KEY, objective_id TEXT NOT NULL,
-                record_id TEXT NOT NULL UNIQUE, record_type TEXT NOT NULL)""")
+                experiment_id TEXT NOT NULL, objective_id TEXT NOT NULL,
+                record_id TEXT NOT NULL UNIQUE, record_type TEXT NOT NULL,
+                PRIMARY KEY(experiment_id, record_type))""")
             db.commit()
         finally:
             db.close()
@@ -214,7 +215,7 @@ class ResearchCommons:
                 row = db.execute("""SELECT record_id FROM research_experiment_links
                     WHERE experiment_id=? AND record_type=?""", (experiment_id, record_type)).fetchone()
             else:
-                row = db.execute("SELECT record_id FROM research_experiment_links WHERE experiment_id=?",
+                row = db.execute("SELECT record_id FROM research_experiment_links WHERE experiment_id=? ORDER BY record_type LIMIT 1",
                                  (experiment_id,)).fetchone()
             return row["record_id"] if row else None
         finally:
