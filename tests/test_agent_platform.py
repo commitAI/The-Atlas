@@ -121,8 +121,8 @@ class AgentPlatformTests(unittest.TestCase):
     def test_per_agent_tokens_bind_identity_to_credential(self):
         from atlas_research_core.agent_platform import AgentAPI
         api = AgentAPI(self.temp.name + "/scoped.sqlite", {
-            "worker-a": "worker-secret-123456",
-            "evaluator-b": "evaluator-secret-123456",
+            "worker-a": {"token": "worker-secret-123456", "roles": ["worker"]},
+            "evaluator-b": {"token": "evaluator-secret-123456", "roles": ["evaluator", "reader"]},
         }, self.store)
         server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -143,6 +143,15 @@ class AgentPlatformTests(unittest.TestCase):
             response = conn.getresponse()
             response.read()
             self.assertEqual(response.status, 200)
+            conn.request("POST", "/v1/research/objectives", body=json.dumps({
+                "title": "forbidden", "objective": "must not be created by worker",
+                "baseline_spec": {"prompt": "test"},
+            }), headers={"Content-Type": "application/json",
+                         "Authorization": "Bearer worker-secret-123456",
+                         "X-Atlas-Agent": "worker-a"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
         finally:
             conn.close()
             server.shutdown()
