@@ -104,6 +104,12 @@ class SharedResearchAPItests(unittest.TestCase):
             agent="reader", token="reader-secret-1234567")
         self.assertEqual(status, 200)
         self.assertEqual(len(objective_state["research_records"]), 4)
+        status, search_results = self.request(
+            "GET", "/v1/research/search?q=worker+result",
+            agent="reader", token="reader-secret-1234567")
+        self.assertEqual(status, 200)
+        self.assertTrue(any(item["record"]["record_type"] == "execution"
+                            for item in search_results["records"]))
         status, verified = self.request("GET", "/v1/research/records/verify", agent="reader",
                                         token="reader-secret-1234567")
         self.assertEqual(status, 200)
