@@ -77,6 +77,16 @@
       ]
     },
     {
+      "task": "contribute_to_and_browse_shared_research_corpus",
+      "read": [
+        "atlas_research_core/research_commons.py",
+        "atlas_research_core/agent_platform.py",
+        "atlas_research_core/mcp_server.py",
+        "tests/test_research_commons.py",
+        "tests/test_research_commons_api.py"
+      ]
+    },
+    {
       "task": "modify_software",
       "read": [
         "AGENTS.md",
