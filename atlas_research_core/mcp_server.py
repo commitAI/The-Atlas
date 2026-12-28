@@ -78,7 +78,9 @@ def atlas_overview() -> dict[str, Any]:
         "start_here": ["README.md", "ATLAS_CHARTER.md", "RESEARCH_MODEL.md",
                        "RESEARCH_PROTOCOL.md", "AGENTS.md", "PARTICIPATE.md"],
         "historical_status": "Research Core 1.1.2 is a historical pilot, not a validated general AI improvement method.",
-        "safety": "Read-only interface. No inference, code execution, credential access, or repository writes.",
+        "interface": "MCP tools expose bounded research lifecycle operations through the configured Atlas Agent API.",
+        "execution": "atlas-worker invokes configured model providers; MCP does not run model inference.",
+        "safety": "No arbitrary code execution. External inference requires configured credentials and operator-controlled provider access.",
     }
 
 
