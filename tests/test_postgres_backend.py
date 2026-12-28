@@ -9,6 +9,7 @@ import uuid
 
 from atlas_research_core.agent_platform import connect
 from atlas_research_core.research_controller import ResearchController
+from atlas_research_core.research_commons import ResearchCommons
 
 
 POSTGRES_URL = os.getenv("ATLAS_TEST_POSTGRES_URL")
@@ -18,10 +19,14 @@ POSTGRES_URL = os.getenv("ATLAS_TEST_POSTGRES_URL")
 class PostgreSQLCoordinatorTests(unittest.TestCase):
     def setUp(self):
         self.controller = ResearchController(POSTGRES_URL)
+        self.commons = ResearchCommons(POSTGRES_URL)
         # The CI database is disposable and shared by this test class. Clear prior
         # test state so global FIFO claims cannot pick up a leftover queued job.
         db = connect(POSTGRES_URL)
         try:
+            db.execute("DELETE FROM research_experiment_links")
+            db.execute("DELETE FROM research_objective_links")
+            db.execute("DELETE FROM research_records")
             db.execute("DELETE FROM events")
             db.execute("DELETE FROM experiments")
             db.execute("DELETE FROM objectives")
@@ -49,6 +54,26 @@ class PostgreSQLCoordinatorTests(unittest.TestCase):
         self.assertEqual(state["experiments"][0]["status"], "accepted")
         self.assertEqual(state["experiments"][0]["evaluation"]["decision"], "accept")
 
+
+
+    def test_shared_research_chain_persists_on_postgres(self):
+        first = self.commons.append("pg-agent-a", {
+            "record_type": "question", "title": "Postgres question",
+            "summary": "A question persisted in the shared corpus.",
+            "content": {"question": "Does the chain persist?"},
+            "limitations": ["Integration test only."],
+        })
+        self.commons.append("pg-agent-b", {
+            "record_type": "critique", "title": "Postgres critique",
+            "summary": "A second agent challenges the question.",
+            "content": {"challenge": "Verify the stored predecessor."},
+            "limitations": ["Integration test only."],
+            "relations": [{"relation": "contradicts",
+                           "target_record_id": first["record"]["record_id"]}],
+        })
+        verification = self.commons.verify_chain()
+        self.assertTrue(verification["valid"])
+        self.assertEqual(verification["records_checked"], 2)
 
     def test_api_metadata_tables_use_same_postgres_database(self):
         db = connect(POSTGRES_URL)

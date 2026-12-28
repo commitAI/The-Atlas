@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
+from .research_commons import ResearchCommons
 
 MAX_BODY = 8 * 1024 * 1024
 TASK_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -82,6 +83,7 @@ class AgentAPI:
         self.artifacts = artifact_store or artifact_store_from_env()
         # Tasks, artifacts, objectives, and experiment lineage share one metadata database.
         self.research = ResearchController(db_path)
+        self.commons = ResearchCommons(db_path)
 
     def handler(self):
         api = self
@@ -166,7 +168,7 @@ class AgentAPI:
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing"],
+                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
@@ -181,17 +183,61 @@ class AgentAPI:
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
                                               "pending_evaluations": "/v1/research/evaluations/pending",
                                               "claim_evaluation": "/v1/research/evaluations/claim",
-                                              "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat"}
+                                              "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat",
+                                              "search": "/v1/research/search",
+                                              "records": "/v1/research/records",
+                                              "record": "/v1/research/records/{record_id}",
+                                              "record_chain": "/v1/research/records/verify"}
                     })
                 agent = self.authenticate()
                 if agent is None:
                     return
+                if path.path == "/v1/research/search":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    query = parse_qs(path.query)
+                    try:
+                        results = api.commons.search(
+                            query.get("q", [""])[0],
+                            limit=int(query.get("limit", ["50"])[0]),
+                            after_sequence=int(query.get("after_sequence", ["0"])[0]),
+                            record_type=query.get("record_type", [None])[0])
+                    except ValueError as exc:
+                        return self.respond(400, {"error": str(exc)})
+                    return self.respond(200, results)
+                if path.path == "/v1/research/records":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    query = parse_qs(path.query)
+                    try:
+                        records = api.commons.list(
+                            limit=int(query.get("limit", ["50"])[0]),
+                            after_sequence=int(query.get("after_sequence", ["0"])[0]),
+                            record_type=query.get("record_type", [None])[0])
+                    except ValueError as exc:
+                        return self.respond(400, {"error": str(exc)})
+                    return self.respond(200, records)
+                if path.path == "/v1/research/records/verify":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    return self.respond(200, api.commons.verify_chain())
+                record_match = re.fullmatch(r"/v1/research/records/([A-Za-z0-9_-]{1,128})", path.path)
+                if record_match:
+                    if not self.authorize(agent, "reader"):
+                        return
+                    try:
+                        return self.respond(200, api.commons.get(record_match.group(1)))
+                    except KeyError:
+                        return self.respond(404, {"error": "research record not found"})
                 objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
                 if objective_match:
                     if not self.authorize(agent, "reader"):
                         return
                     try:
-                        return self.respond(200, api.research.get_objective(objective_match.group(1)))
+                        objective_id = objective_match.group(1)
+                        state = api.research.get_objective(objective_id)
+                        state["research_records"] = api.commons.list_for_objective(objective_id)
+                        return self.respond(200, state)
                     except KeyError:
                         return self.respond(404, {"error": "objective not found"})
                 if path.path == "/v1/research/evaluations/pending":
@@ -247,6 +293,11 @@ class AgentAPI:
                 try:
                     payload = self.body()
                     path = urlparse(self.path).path
+                    if path == "/v1/research/records":
+                        if not self.authorize_any(agent, {"coordinator", "worker", "evaluator"}):
+                            return
+                        created = api.commons.append(agent, payload)
+                        return self.respond(201, created)
                     if path == "/v1/research/objectives":
                         if not self.authorize(agent, "coordinator"):
                             return
@@ -254,6 +305,34 @@ class AgentAPI:
                             payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
                             max_iterations=payload.get("max_iterations", 8),
                             max_experiments=payload.get("max_experiments", 32))
+                        created_title = str(payload.get("title", "")).strip()
+                        question = api.commons.append(agent, {
+                            "record_type": "question",
+                            "title": created_title,
+                            "summary": str(payload.get("objective", "")).strip()[:4000] or "Research objective created.",
+                            "content": {"objective_id": created["objective_id"],
+                                        "objective": payload.get("objective"),
+                                        "initial_experiment_id": created["initial_experiment_id"]},
+                            "limitations": ["Objective and baseline protocol are agent-proposed and have not yet been independently assessed."],
+                            "relations": [],
+                            "provenance": {"origin": "Atlas research objective API"}
+                        })
+                        api.commons.link_objective(created["objective_id"], question["record"]["record_id"])
+                        protocol = api.commons.append(agent, {
+                            "record_type": "protocol",
+                            "title": ("Initial protocol: " + (created_title or "Untitled objective"))[:240],
+                            "summary": "Initial executable experiment specification queued for this objective.",
+                            "content": {"objective_id": created["objective_id"],
+                                        "experiment_id": created["initial_experiment_id"],
+                                        "spec": payload.get("baseline_spec", {})},
+                            "limitations": ["Protocol is recorded as proposed; no independent protocol review is implied."],
+                            "relations": [{"relation": "depends_on", "target_record_id": question["record"]["record_id"]}],
+                            "provenance": {"origin": "Atlas objective initialization"}
+                        })
+                        api.commons.link_experiment(created["initial_experiment_id"], created["objective_id"],
+                                                    protocol["record"]["record_id"], "protocol")
+                        created["question_record_id"] = question["record"]["record_id"]
+                        created["protocol_record_id"] = protocol["record"]["record_id"]
                         return self.respond(201, created)
                     if path == "/v1/research/claim":
                         if not self.authorize(agent, "worker"):
@@ -284,15 +363,89 @@ class AgentAPI:
                     if match:
                         if not self.authorize(agent, "worker"):
                             return
-                        api.research.submit_result(match.group(1), agent, payload.get("result", {}))
-                        return self.respond(202, {"status": "awaiting_evaluation"})
+                        submitted_result = payload.get("result", {})
+                        api.research.submit_result(match.group(1), agent, submitted_result)
+                        experiment = api.research.get_experiment(match.group(1))
+                        relations = []
+                        question_id = api.commons.objective_record_id(experiment["objective_id"])
+                        protocol_id = api.commons.experiment_record_id(match.group(1), "protocol")
+                        if question_id:
+                            relations.append({"relation": "depends_on", "target_record_id": question_id})
+                        if protocol_id:
+                            relations.append({"relation": "depends_on", "target_record_id": protocol_id})
+                        raw_artifacts = submitted_result.get("artifact_refs", [])
+                        if not isinstance(raw_artifacts, list):
+                            raw_artifacts = []
+                        artifact_hashes = [item for item in raw_artifacts
+                                           if isinstance(item, str) and re.fullmatch(r"[0-9a-fA-F]{64}", item)]
+                        execution = api.commons.append(agent, {
+                            "record_type": "execution",
+                            "title": "Execution: " + experiment["objective"]["title"],
+                            "summary": "Worker submitted an execution result for experiment " + match.group(1) + ".",
+                            "content": {"objective_id": experiment["objective_id"],
+                                        "experiment_id": match.group(1),
+                                        "iteration": experiment["iteration"],
+                                        "kind": experiment["kind"],
+                                        "worker_id": agent,
+                                        "spec": experiment["spec"],
+                                        "result": submitted_result},
+                            "limitations": ["Worker-submitted result is awaiting evaluator review; submission is not validation."],
+                            "relations": relations,
+                            "provenance": {"origin": "Atlas worker result submission",
+                                           "artifact_hashes": artifact_hashes}
+                        })
+                        api.commons.link_experiment(match.group(1), experiment["objective_id"],
+                                                    execution["record"]["record_id"], "execution")
+                        return self.respond(202, {"status": "awaiting_evaluation",
+                                                  "research_record_id": execution["record"]["record_id"]})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
                         if not self.authorize(agent, "evaluator"):
                             return
+                        experiment = api.research.get_experiment(match.group(1))
                         result = api.research.evaluate(
                             match.group(1), agent, payload.get("decision"),
                             payload.get("evidence", {}), payload.get("next_experiment"))
+                        relations = []
+                        execution_id = api.commons.experiment_record_id(match.group(1), "execution")
+                        question_id = api.commons.objective_record_id(experiment["objective_id"])
+                        if execution_id:
+                            relations.append({"relation": "evaluates", "target_record_id": execution_id})
+                        if question_id:
+                            relations.append({"relation": "depends_on", "target_record_id": question_id})
+                        decision_record = api.commons.append(agent, {
+                            "record_type": "decision",
+                            "title": ("Evaluation: " + experiment["objective"]["title"])[:240],
+                            "summary": "Evaluator recorded decision: " + str(payload.get("decision")),
+                            "content": {"objective_id": experiment["objective_id"],
+                                        "experiment_id": match.group(1),
+                                        "decision": payload.get("decision"),
+                                        "evidence": payload.get("evidence", {}),
+                                        "next_experiment_id": result.get("next_experiment_id"),
+                                        "objective_status": result.get("objective_status")},
+                            "limitations": ["This is an evaluator's recorded judgment, not proof of truth or scientific independence."],
+                            "relations": relations,
+                            "provenance": {"origin": "Atlas evaluator decision"}
+                        })
+                        api.commons.link_experiment(match.group(1), experiment["objective_id"],
+                                                    decision_record["record"]["record_id"], "decision")
+                        result["research_record_id"] = decision_record["record"]["record_id"]
+                        if result.get("next_experiment_id"):
+                            protocol = api.commons.append(agent, {
+                                "record_type": "protocol",
+                                "title": ("Next protocol: " + experiment["objective"]["title"])[:240],
+                                "summary": "Follow-up experiment specification proposed after evaluator iteration.",
+                                "content": {"objective_id": experiment["objective_id"],
+                                            "experiment_id": result["next_experiment_id"],
+                                            "parent_experiment_id": match.group(1),
+                                            "spec": payload.get("next_experiment", {})},
+                                "limitations": ["Follow-up protocol is proposed and has not yet been independently reviewed."],
+                                "relations": [{"relation": "depends_on", "target_record_id": decision_record["record"]["record_id"]}],
+                                "provenance": {"origin": "Atlas evaluator iteration"}
+                            })
+                            api.commons.link_experiment(result["next_experiment_id"], experiment["objective_id"],
+                                                        protocol["record"]["record_id"], "protocol")
+                            result["next_protocol_record_id"] = protocol["record"]["record_id"]
                         return self.respond(200, result)
                     db = connect(api.db_path)
                     try:

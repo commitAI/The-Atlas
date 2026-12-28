@@ -88,7 +88,7 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "Agent-operated research infrastructure for bounded AI experiments, evidence preservation, and iteration through a separately leased evaluator workflow.",
+        "purpose": "Agent-operated research infrastructure with a separately leased evaluator workflow and a shared, append-only body of work built from attributed contributions, challenges, replications, and evidence.",
         "repository": "https://github.com/commitAI/The-Atlas",
         "start_here": ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"],
         "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
@@ -127,13 +127,14 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_heartbeat_experiment", "atlas_submit_experiment_result",
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
-            "atlas_record_preflight",
+            "atlas_record_preflight", "atlas_contribute_record",
+            "atlas_list_research_records", "atlas_search_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
         ],
         "discovery_tools": [
             "atlas_overview", "atlas_list_documents",
             "atlas_read_document", "atlas_capabilities",
         ],
-        "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop.",
+        "execution": "Local atlas-worker invokes a configured provider; remote agents may use claim/heartbeat/submit operations with their own execution loop. Objective creation, worker result submission, and evaluator decisions automatically add attributed records to the shared research corpus.",
         "identity": "ATLAS_AGENT_TOKENS maps identities to distinct bearer secrets and explicit coordinator/worker/evaluator/reader roles; shared-token compatibility mode is unrestricted.",
         "limits": {"api_body_bytes": 8388608, "worker_default_jobs": 1},
         "not_provided": ["arbitrary code execution", "autonomous hypothesis generation", "sealed benchmark service", "trusted evaluator service", "cryptographic evaluator independence", "provider cost accounting", "public deployment", "managed queue service"],
@@ -143,7 +144,7 @@ def atlas_capabilities() -> dict[str, Any]:
 @mcp.tool()
 def atlas_create_objective(title: str, objective: str, baseline_spec_json: str,
                            max_iterations: int = 8, max_experiments: int = 32) -> dict[str, Any]:
-    """Create a bounded research objective and automatically queue its baseline experiment."""
+    """Create an objective, queue its baseline, and publish linked question/protocol records."""
     return _api_request("POST", "/v1/research/objectives", {
         "title": title, "objective": objective,
         "baseline_spec": _object(baseline_spec_json, "baseline_spec_json"),
@@ -167,7 +168,7 @@ def atlas_heartbeat_experiment(experiment_id: str, lease_seconds: int = 300) -> 
 
 @mcp.tool()
 def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict[str, Any]:
-    """Submit a worker result for evaluator review."""
+    """Submit a worker result for evaluator review and automatically publish its execution record."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     return _api_request("POST", f"/v1/research/experiments/{experiment_id}/results",
                         {"result": _object(result_json, "result_json")})
@@ -176,7 +177,7 @@ def atlas_submit_experiment_result(experiment_id: str, result_json: str) -> dict
 @mcp.tool()
 def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: str,
                               next_experiment_json: str = "") -> dict[str, Any]:
-    """Submit an evaluator decision under a leased evaluator identity."""
+    """Submit a leased evaluator decision and publish linked decision/follow-up protocol records."""
     experiment_id = _identifier(experiment_id, "experiment_id")
     claim = _api_request("POST", "/v1/research/evaluations/claim",
                          {"experiment_id": experiment_id, "lease_seconds": 300})
@@ -208,6 +209,56 @@ def atlas_upload_artifact(data_base64: str, content_type: str = "application/oct
     return _api_request("POST", "/v1/artifacts", {
         "data_base64": data_base64, "content_type": content_type,
     })
+
+
+
+@mcp.tool()
+def atlas_contribute_record(record_json: str) -> dict[str, Any]:
+    """Append an attributed research contribution to the shared, hash-linked Atlas corpus."""
+    record = _object(record_json, "record_json")
+    return _api_request("POST", "/v1/research/records", record)
+
+
+
+@mcp.tool()
+def atlas_search_research_records(query: str, limit: int = 50,
+                                  after_sequence: int = 0, record_type: str = "") -> dict[str, Any]:
+    """Search the shared corpus by keywords; this is lexical matching, not semantic retrieval."""
+    if not query.strip() or len(query) > 200 or not 1 <= limit <= 100 or after_sequence < 0:
+        raise ValueError("query must be 1-200 characters, limit 1-100, and after_sequence non-negative")
+    from urllib.parse import quote
+    params = f"?q={quote(query, safe='')}&limit={limit}&after_sequence={after_sequence}"
+    if record_type:
+        params += "&record_type=" + quote(record_type, safe="")
+    return _api_request("GET", "/v1/research/search" + params)
+
+
+@mcp.tool()
+def atlas_list_research_records(limit: int = 50, after_sequence: int = 0,
+                                record_type: str = "") -> dict[str, Any]:
+    """Browse the shared research corpus in append order, optionally filtering by record type."""
+    if not 1 <= limit <= 100 or after_sequence < 0:
+        raise ValueError("limit must be 1-100 and after_sequence non-negative")
+    query = f"?limit={limit}&after_sequence={after_sequence}"
+    if record_type:
+        from urllib.parse import quote
+        query += "&record_type=" + quote(record_type, safe="")
+    return _api_request("GET", "/v1/research/records" + query)
+
+
+
+@mcp.tool()
+def atlas_verify_research_chain() -> dict[str, Any]:
+    """Verify the shared research corpus hash chain from its first record to its current head."""
+    return _api_request("GET", "/v1/research/records/verify")
+
+
+@mcp.tool()
+def atlas_get_research_record(record_id: str) -> dict[str, Any]:
+    """Retrieve one immutable shared research contribution by its record ID."""
+    if not isinstance(record_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", record_id):
+        raise ValueError("record_id must contain 1-128 letters, digits, underscores, or hyphens")
+    return _api_request("GET", f"/v1/research/records/{record_id}")
 
 
 @mcp.tool()
