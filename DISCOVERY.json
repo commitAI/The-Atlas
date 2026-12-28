@@ -42,5 +42,7 @@
     "atlas_record_preflight"
   ],
   "worker_command": "atlas-worker",
-  "provider_contract": "atlas_research_core.providers.ModelProvider"
+  "provider_contract": "atlas_research_core.providers.ModelProvider",
+  "authentication": "ATLAS_AGENT_TOKENS maps agent identities to separate bearer secrets; legacy ATLAS_AGENT_TOKEN shared mode is development compatibility only.",
+  "metadata_database": "One SQLite database is shared by API task/artifact metadata and the research coordinator. SQLite is a single-host prototype, not a horizontally scalable cloud database."
 }
