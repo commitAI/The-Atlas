@@ -246,6 +246,30 @@ class ResearchController:
                         "limit_reached" if decision == "iterate" else
                         "completed" if decision == "accept" else "stopped")}
 
+    def pending_evaluations(self, *, limit: int = 25) -> list[dict]:
+        """Return completed experiments awaiting a separately authenticated evaluator."""
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+            raise ValueError("limit must be 1-200")
+        with self._session() as db:
+            rows = db.execute("""SELECT e.*, o.title AS objective_title,
+                    o.objective AS objective_description, o.max_iterations,
+                    o.max_experiments, o.status AS objective_status
+                FROM experiments e JOIN objectives o ON o.id=e.objective_id
+                WHERE e.status='awaiting_evaluation' AND o.status='active'
+                ORDER BY e.created_at LIMIT ?""", (limit,)).fetchall()
+            pending = []
+            for row in rows:
+                item = self._experiment(row)
+                item["objective"] = {
+                    "id": row["objective_id"],
+                    "title": row["objective_title"],
+                    "description": row["objective_description"],
+                    "max_iterations": row["max_iterations"],
+                    "max_experiments": row["max_experiments"],
+                }
+                pending.append(item)
+            return pending
+
     def get_objective(self, objective_id: str) -> dict:
         with self._session() as db:
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (objective_id,)).fetchone()
