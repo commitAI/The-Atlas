@@ -105,6 +105,19 @@ class AgentAPI:
                 path = urlparse(self.path)
                 if path.path == "/health":
                     return self.respond(200, {"ok": True, "service": "atlas-agent-api"})
+                if path.path == "/.well-known/atlas-agent.json":
+                    return self.respond(200, {
+                        "name": "The Atlas Agent Research API",
+                        "api_version": "v1",
+                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header",
+                        "capabilities": ["task-discovery", "task-submission", "task-claiming",
+                                         "result-submission", "artifact-upload", "artifact-retrieval"],
+                        "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
+                                      "results": "/v1/tasks/{task_id}/results",
+                                      "artifacts": "/v1/artifacts",
+                                      "artifact_by_sha256": "/v1/artifacts/{sha256}"},
+                        "task_iteration": "Submit a new task with parent_task_id set to the prior task_id."
+                    })
                 agent = self.authenticate()
                 if agent is None:
                     return
