@@ -19,7 +19,7 @@ Start the API with a persistent metadata database:
 
 ```bash
 python -m pip install -e '.[mcp]'
-export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-secret-at-least-16-chars","evaluator":"different-secret-at-least-16-chars"}'
+export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"replace-with-secret-at-least-16-chars","roles":["coordinator","reader"]},"worker":{"token":"different-secret-at-least-16-chars","roles":["worker","reader"]},"evaluator":{"token":"third-secret-at-least-16-chars","roles":["evaluator","reader"]}}'
 python -m atlas_research_core.agent_platform --host 127.0.0.1 --port 8787 --db atlas-platform.sqlite
 ```
 
@@ -57,9 +57,9 @@ To use an S3-compatible object store, install `.[cloud]` and set `ATLAS_S3_BUCKE
 
 ## Authentication
 
-Preferred mode: `ATLAS_AGENT_TOKENS` is a JSON object mapping each `X-Atlas-Agent` identity to a distinct bearer secret of at least 16 characters. A token is accepted only for its mapped identity. This allows separate coordinator/evaluator credentials and prevents accidental identity substitution with the wrong credential.
+Preferred mode: `ATLAS_AGENT_TOKENS` is a JSON object mapping each identity to an object containing `token` (at least 16 characters) and explicit `roles` from `coordinator`, `worker`, `evaluator`, and `reader`. Each token is bound to its identity and API operations enforce the required role. Do not give the same process both worker and evaluator roles if it is expected to provide independent evaluation.
 
-Legacy `ATLAS_AGENT_TOKEN` shared-token mode remains for compatibility and local tests. It does not provide strong agent identity separation. Neither mode currently provides role-based scopes, tenant isolation, quotas, or a full public-service security boundary. Put any internet-facing deployment behind HTTPS and a reviewed identity-aware gateway.
+A string-valued identity-to-token map binds credentials to identities but grants unrestricted roles for compatibility. Legacy `ATLAS_AGENT_TOKEN` shared-token mode is also unrestricted and intended only for isolated development. Neither mode currently provides role-based scopes, tenant isolation, quotas, or a full public-service security boundary. Put any internet-facing deployment behind HTTPS and a reviewed identity-aware gateway.
 
 ## HTTP operations
 
