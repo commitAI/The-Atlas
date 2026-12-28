@@ -224,7 +224,7 @@ class ResearchController:
             elif decision == "iterate":
                 db.execute("UPDATE objectives SET status='limit_reached',completed_at=? WHERE id=?",
                            (now, row["objective_id"]))
-                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status='queued'",
+                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status IN ('queued','running')",
                            (now, row["objective_id"]))
             else:
                 terminal_status = "completed" if decision == "accept" else "stopped"
