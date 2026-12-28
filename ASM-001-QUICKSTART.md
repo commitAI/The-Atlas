@@ -15,7 +15,7 @@ Run each model in four separate conditions:
 | \`atlas\` | Current task, prior feedback, and the participant's persistent evidence-linked self-model |
 | \`atlas_no_memory\` | Atlas evidence/scope instructions, but no prior observations or persistent state |
 
-The primary comparison is **Atlas vs reflection**. Baseline and no-memory are diagnostic controls. Use the same seed for every condition and both models. For baseline and atlas_no_memory, use a fresh conversation for every trial so chat history cannot leak into the condition. For reflection and atlas, either use a fresh conversation per trial (the prompt carries the permitted history) or keep one conversation within that condition. Never mix conditions.
+The primary comparison is **Atlas vs reflection**. For the smallest useful first comparison, run just those two conditions for Copilot and Gemini; add baseline and no-memory as diagnostic controls when practical. Use the same seed for every condition and both models. For baseline and atlas_no_memory, use a fresh conversation for every trial so chat history cannot leak into the condition. For reflection and atlas, either use a fresh conversation per trial (the prompt carries the permitted history) or keep one conversation within that condition. Never mix conditions.
 
 ## Start each run
 
