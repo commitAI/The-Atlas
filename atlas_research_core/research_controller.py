@@ -89,7 +89,9 @@ class ResearchController:
             raise ValueError("objective must be 1-12000 characters")
         if not isinstance(baseline_spec, dict):
             raise ValueError("baseline_spec must be an object")
-        if not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000:
+        if (not isinstance(max_iterations, int) or isinstance(max_iterations, bool) or
+                not isinstance(max_experiments, int) or isinstance(max_experiments, bool) or
+                not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000):
             raise ValueError("limits must be max_iterations 1-100 and max_experiments 1-1000")
         now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex
         with self._session() as db:
@@ -108,7 +110,7 @@ class ResearchController:
     def claim(self, worker_id: str, *, lease_seconds: int = 300) -> dict | None:
         if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 128:
             raise ValueError("worker_id must be 1-128 characters")
-        if not 10 <= lease_seconds <= 86400:
+        if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
             raise ValueError("lease_seconds must be 10-86400")
         now = time.time()
         with self._session() as db:
@@ -150,6 +152,8 @@ class ResearchController:
             return self._experiment(claimed)
 
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
+        if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be 10-86400")
         now = time.time()
         with self._session() as db:
             changed = db.execute("""UPDATE experiments SET lease_until=?,updated_at=?
@@ -224,13 +228,13 @@ class ResearchController:
             elif decision == "iterate":
                 db.execute("UPDATE objectives SET status='limit_reached',completed_at=? WHERE id=?",
                            (now, row["objective_id"]))
-                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status IN ('queued','running')",
+                db.execute("UPDATE experiments SET status='cancelled',worker_id=NULL,lease_until=NULL,updated_at=? WHERE objective_id=? AND status IN ('queued','running')",
                            (now, row["objective_id"]))
             else:
                 terminal_status = "completed" if decision == "accept" else "stopped"
                 db.execute("UPDATE objectives SET status=?,completed_at=? WHERE id=?",
                            (terminal_status, now, row["objective_id"]))
-                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status='queued'",
+                db.execute("UPDATE experiments SET status='cancelled',worker_id=NULL,lease_until=NULL,updated_at=? WHERE objective_id=? AND status IN ('queued','running')",
                            (now, row["objective_id"]))
             self._event(db, row["objective_id"], experiment_id, "evaluation_recorded",
                         {"decision": decision, "evaluator_id": evaluator_id,
