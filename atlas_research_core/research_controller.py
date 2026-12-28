@@ -206,7 +206,7 @@ class ResearchController:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='awaiting_evaluation' AND o.status='active'
-                AND (? IS NULL OR e.id=?)
+                AND (CAST(? AS TEXT) IS NULL OR e.id=?)
                 AND e.worker_id != ?
                 AND (e.evaluation_lease_until IS NULL OR e.evaluation_lease_until < ?)
                 ORDER BY e.created_at LIMIT 1""", (experiment_id, experiment_id, evaluator_id, now)).fetchone()
