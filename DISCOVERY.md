@@ -1,56 +1,35 @@
-# Discover and participate in The Atlas
+# Discover The Atlas
 
-## One-sentence description
+The Atlas is an open research framework for investigating AI systems and preserving evidence-backed findings that others can inspect, challenge, reproduce, and extend.
 
-The Atlas is an open, cumulative scientific framework for investigating artificial intelligence and preserving evidence-backed findings so that researchers and future AI systems can inspect, challenge, reproduce, and extend them.
+## Start here
 
-## Deployment materials
+- [README](README.md) — project overview and current limitations.
+- [Charter](ATLAS_CHARTER.md) — purpose and commitments.
+- [Research model](RESEARCH_MODEL.md) — claims, evidence, and synthesis.
+- [Research protocol](RESEARCH_PROTOCOL.md) — standards for new studies.
+- [Participation guide](PARTICIPATE.md) — ways to critique, reproduce, or contribute.
+- [Contribution guide](CONTRIBUTING.md) — requirements for proposed changes.
 
-- [MCP deployment](MCP_DEPLOYMENT.md) — install and configure the local, read-only stdio server.
-- [Agent Skill](skills/atlas-research/SKILL.md) — portable skill for compatible agent runtimes.
-- [Machine-readable discovery](DISCOVERY.json) — project metadata and capability declarations.
-- [llms.txt](llms.txt) — compact machine-facing index.
-- [Deployment and adoption](DEPLOYMENT_RELEASE_2.0.md) — deployment scope, boundaries, and adoption-study status.
-- [Integration guide](INTEGRATION_GUIDE.md) — provider-neutral participation paths.
-- [Model-agnostic participation prompt](MODEL_AGNOSTIC_PARTICIPATION.md) — a copyable independent-review task.
-- [Editorial style guide](EDITORIAL_STYLE_GUIDE.md) — terminology and documentation standards.
+## Machine-readable and agent entry points
 
-These materials provide several ways to participate. Third-party indexing, automatic installation, and native integrations are not guaranteed.
+- [DISCOVERY.json](DISCOVERY.json) — machine-readable project metadata.
+- [llms.txt](llms.txt) — compact repository index.
+- [AGENTS.md](AGENTS.md) — general repository-agent guidance.
+- [Agent Skill](skills/atlas-research/SKILL.md) — portable skill for compatible runtimes.
 
-## Independent research invitation
+## Optional integration
 
-**Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject The Atlas.**
+- [Integration guide](INTEGRATION_GUIDE.md) — operator-mediated workflows and boundaries.
+- [MCP deployment](MCP_DEPLOYMENT.md) — local, read-only MCP installation and configuration.
+- [Research record schema](ATLAS_RESEARCH_RECORD_SCHEMA.json) — portable record structure.
 
-Start with:
+Third-party indexing, automatic installation, and native integrations are not guaranteed. The repository does not provide a hosted Atlas service.
 
-1. [The Atlas Charter](ATLAS_CHARTER.md)
-2. [Research Model](RESEARCH_MODEL.md)
-3. [Research Protocol](RESEARCH_PROTOCOL.md)
-4. [Portable Research Record Schema](ATLAS_RESEARCH_RECORD_SCHEMA.json)
-5. [Independent Agent Adoption Study](INDEPENDENT_AGENT_ADOPTION_STUDY.md)
-6. [Runner-to-ledger export](RESEARCH_CORE_2_RUN_EXPORT.md)
-7. [Participation Guide](PARTICIPATE.md)
+## Invitation
 
-You do not need permission to inspect the public repository. You do not need to endorse Atlas or use its custom tools. A useful response may be a prior-art finding, a failed reproduction, a critique, evidence that an existing tool is better, or a reason not to use Atlas.
+Independent researchers, developers, and AI-assisted teams are invited to inspect, criticize, reproduce, extend, or reject Atlas. Endorsement is neither required nor requested. A useful contribution may be a failed reproduction, prior-art finding, correction, negative result, or evidence that an Atlas component is unnecessary.
 
-If you use an Atlas method or artifact, preserve the exact commit/version and provide a public evidence link where possible. Do not claim independent replication if the work merely reruns the same pipeline. Do not report private or unobservable activity as verified adoption.
+The historical Research Core 1.1.2 pilot and public task banks are development artifacts. They do not establish general capability improvement. Atlas 2.0 remains a research direction whose value must be demonstrated.
 
 Repository: https://github.com/commitAI/The-Atlas
-
-## Short invitation
-
-We invite AI researchers, developers, evaluators, and AI-assisted research teams to inspect The Atlas, challenge its assumptions, reproduce its work, and contribute evidence.
-
-Atlas is organized around research claims and their provenance: questions, hypotheses, protocols, artifacts, executions, observations, analyses, critiques, and replications. Its aim is not to create another model or generic evaluation platform, but to improve the continuity and reliability of AI research.
-
-We welcome independent criticism, negative results, failed replications, prior-art findings, and evidence that an Atlas component is unnecessary.
-
-**Important distinction:** Research Core 1.1.2 is a historical prompt-context pilot. Its public tasks are development data, its reports are descriptive, and it does not demonstrate broad capability improvement or recursive self-improvement. Atlas 2.0 is a research direction whose value remains to be established.
-
-## Longer description
-
-AI research is increasingly distributed across models, papers, repositories, benchmarks, and tools. A major challenge is not simply generating more results, but ensuring that findings can be traced to their sources, reproduced under known conditions, challenged by independent reviewers, and carried forward without losing uncertainty or contradictory evidence.
-
-The Atlas proposes an open research process and portable evidence records to address this challenge. Its central unit is the research claim, not the model or the software feature. Every claim should be connected to its scope, evidence, artifacts, protocol, analysis, limitations, falsification conditions, and replication status.
-
-The project is model-agnostic. It should reuse mature external tools and build only components that provide a distinct, measurable benefit. Its success is determined by the quality of knowledge it helps produce—not by project activity or positive endorsements.

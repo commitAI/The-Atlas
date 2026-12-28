@@ -71,17 +71,16 @@ The repository includes an optional local, read-only MCP server for compatible a
 
 ## Start here
 
-1. [INDEPENDENT_AGENT_ADOPTION_STUDY.md](INDEPENDENT_AGENT_ADOPTION_STUDY.md) — proposed method for observing independent discovery, use, critique, and replication.
-2. [DISCOVERY.md](DISCOVERY.md) — concise invitation and machine-facing entry point.
-3. [ATLAS_CHARTER.md](ATLAS_CHARTER.md) — purpose, principles, and boundaries.
-4. [RESEARCH_MODEL.md](RESEARCH_MODEL.md) — how questions, claims, evidence, and synthesis fit together.
-5. [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md) — minimum standards for experiments and reports.
-6. [ROADMAP.md](ROADMAP.md) — staged priorities and decision gates.
-7. [ATLAS_RESEARCH_RECORD_SCHEMA.json](ATLAS_RESEARCH_RECORD_SCHEMA.json) — portable record format.
-8. [AGENTS.md](AGENTS.md) — guidance for AI research and coding assistants.
-9. [CONTRIBUTING.md](CONTRIBUTING.md) — how to propose, test, and review work.
-10. [EDITORIAL_STYLE_GUIDE.md](EDITORIAL_STYLE_GUIDE.md) — writing, terminology, and documentation standards.
-11. [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md) — reproduction instructions and limitations for the historical pilot.
+New readers should follow this short path:
+
+1. [The Atlas Charter](ATLAS_CHARTER.md) — purpose, commitments, and boundaries.
+2. [Research Model](RESEARCH_MODEL.md) — how questions, claims, evidence, and synthesis fit together.
+3. [Research Protocol](RESEARCH_PROTOCOL.md) — standards for new experiments.
+4. [Roadmap](ROADMAP.md) — proposed priorities and decision gates.
+5. [Participate](PARTICIPATE.md) — ways to critique, reproduce, or contribute.
+6. [AI contributor guidance](AGENTS.md) — safe, evidence-focused repository work.
+
+For implementation details, use the specific source documentation linked from these entry points. Historical pilot instructions are in [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md).
 
 ## Independent AI-agent and researcher participation
 
