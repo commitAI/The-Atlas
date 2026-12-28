@@ -10,7 +10,6 @@ import hashlib
 import json
 import math
 import os
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -64,13 +63,12 @@ def validate_config(models, prices):
             value = entry.get(key)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 fail(f"Price {provider}/{model}/{key} must be a non-negative number")
-    # Estimate conservative per-call usage for reporting only; this is not a gate.
+    # This estimate is informational, not a provider-side or enforceable spend cap.
     worst_case = 0.0
     for provider, model in selected:
         p = prices[provider][model]
         worst_case += (MAX_INPUT_TOKENS * p["input_per_million"] +
                        MAX_OUTPUT_TOKENS * p["output_per_million"]) / 1_000_000
-    if worst_case > budget:
     return selected, round(worst_case, 8)
 
 def post_json(url, headers, body):
@@ -124,21 +122,21 @@ def call_model(provider, model):
         )
         usage = (data or {}).get("usage")
         blocks = (data or {}).get("content") or []
-        text = "\n".join(x.get("text", "") for x in blocks if isinstance(x, dict))
+        text = "\\n".join(x.get("text", "") for x in blocks if isinstance(x, dict))
         returned = (data or {}).get("model")
     else:
         key = os.environ.get("GOOGLE_API_KEY", "")
         if not key: return {"error": "GOOGLE_API_KEY secret is not configured"}
-        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
         raw, data, rid, latency, error = post_json(
-            url, {"Content-Type": "application/json"},
+            url, {"x-goog-api-key": key, "Content-Type": "application/json"},
             {"contents": [{"parts": [{"text": PROMPT}]}],
              "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS, "temperature": 0}},
         )
         usage = (data or {}).get("usageMetadata")
         candidates = (data or {}).get("candidates") or []
         parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-        text = "\n".join(x.get("text", "") for x in parts if isinstance(x, dict))
+        text = "\\n".join(x.get("text", "") for x in parts if isinstance(x, dict))
         returned = model
     if raw is None:
         return {"error": error, "latency_ms": latency}
@@ -203,7 +201,7 @@ def main():
         "interpretation": "Connectivity and provider metadata only. This does not measure model capability or intervention effects.",
     }
     out = Path("atlas-live-smoke-results.json")
-    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     print(json.dumps({"models_called": len(results), "estimated_cost_usd": actual_total,
                       "preflight_upper_bound_usd": worst_case,
                       "result_file": str(out)}, indent=2))
