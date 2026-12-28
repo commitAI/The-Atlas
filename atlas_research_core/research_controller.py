@@ -92,7 +92,7 @@ class ResearchController:
         if not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000:
             raise ValueError("limits must be max_iterations 1-100 and max_experiments 1-1000")
         now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT INTO objectives VALUES(?,?,?,'active',?,?,?,NULL)",
                        (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments, now))
@@ -111,7 +111,7 @@ class ResearchController:
         if not 10 <= lease_seconds <= 86400:
             raise ValueError("lease_seconds must be 10-86400")
         now = time.time()
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             # Recover abandoned work, but cap retries so broken jobs cannot loop forever.
             expired = db.execute("""SELECT id,objective_id,attempts FROM experiments
@@ -151,7 +151,7 @@ class ResearchController:
 
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
         now = time.time()
-        with self._connect() as db:
+        with self._session() as db:
             changed = db.execute("""UPDATE experiments SET lease_until=?,updated_at=?
                 WHERE id=? AND status='running' AND worker_id=? AND lease_until>=?""",
                 (now + lease_seconds, now, experiment_id, worker_id, now)).rowcount
@@ -164,7 +164,7 @@ class ResearchController:
         if not isinstance(result, dict):
             raise ValueError("result must be an object")
         now = time.time()
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM experiments WHERE id=?", (experiment_id,)).fetchone()
             if row is None:
@@ -193,7 +193,7 @@ class ResearchController:
         if decision == "iterate" and not isinstance(next_experiment, dict):
             raise ValueError("iterate requires next_experiment object")
         now = time.time()
-        with self._connect() as db:
+        with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM experiments WHERE id=?", (experiment_id,)).fetchone()
             if row is None:
@@ -236,7 +236,7 @@ class ResearchController:
                         "completed" if decision == "accept" else "stopped")}
 
     def get_objective(self, objective_id: str) -> dict:
-        with self._connect() as db:
+        with self._session() as db:
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (objective_id,)).fetchone()
             if objective is None:
                 raise KeyError("objective not found")
