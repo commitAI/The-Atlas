@@ -88,7 +88,7 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "Agent-operated research infrastructure and shared, append-only body of work built from attributed contributions, challenges, replications, and evidence.",
+        "purpose": "Agent-operated research infrastructure with a separately leased evaluator workflow and a shared, append-only body of work built from attributed contributions, challenges, replications, and evidence.",
         "repository": "https://github.com/commitAI/The-Atlas",
         "start_here": ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"],
         "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
@@ -128,7 +128,7 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
             "atlas_record_preflight", "atlas_contribute_record",
-            "atlas_list_research_records", "atlas_get_research_record",
+            "atlas_list_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
         ],
         "discovery_tools": [
             "atlas_overview", "atlas_list_documents",
@@ -230,6 +230,13 @@ def atlas_list_research_records(limit: int = 50, after_sequence: int = 0,
         from urllib.parse import quote
         query += "&record_type=" + quote(record_type, safe="")
     return _api_request("GET", "/v1/research/records" + query)
+
+
+
+@mcp.tool()
+def atlas_verify_research_chain() -> dict[str, Any]:
+    """Verify the shared research corpus hash chain from its first record to its current head."""
+    return _api_request("GET", "/v1/research/records/verify")
 
 
 @mcp.tool()
