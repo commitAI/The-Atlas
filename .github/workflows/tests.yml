@@ -2,7 +2,7 @@ name: Python tests
 
 on:
   push:
-    branches: ["main", "deployment/**", "research/**"]
+    branches: ["main", "deployment/**", "research/**", "feat/**"]
   pull_request:
   workflow_dispatch:
 
