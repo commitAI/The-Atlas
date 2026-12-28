@@ -24,7 +24,7 @@ Python 3.10+:
 ```bash
 python -m pip install -e '.[mcp]'
 export ATLAS_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-export ATLAS_AGENT_ID="local-worker"
+export ATLAS_AGENT_ID="atlas-coordinator"
 python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
 ```
 
@@ -32,7 +32,7 @@ In another process, configure the same metadata database and a provider:
 
 ```bash
 export ATLAS_METADATA_DB=atlas-platform.sqlite
-export ATLAS_AGENT_ID=local-worker
+export ATLAS_WORKER_ID=local-worker
 export ATLAS_PROVIDER=demo
 atlas-worker --max-jobs 1
 ```
