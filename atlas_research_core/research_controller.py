@@ -203,6 +203,8 @@ class ResearchController:
             if evaluator_id == row["worker_id"]:
                 raise PermissionError("evaluation must be performed by an agent other than the executing worker")
             objective = db.execute("SELECT * FROM objectives WHERE id=?", (row["objective_id"],)).fetchone()
+            if objective["status"] != "active":
+                raise ValueError("objective is no longer active")
             evaluation = {"decision": decision, "evaluator_id": evaluator_id, "evidence": evidence}
             db.execute("UPDATE experiments SET status=?,evaluation_json=?,updated_at=? WHERE id=?",
                        ("accepted" if decision == "accept" else "rejected" if decision == "stop" else "evaluated",
@@ -222,9 +224,14 @@ class ResearchController:
             elif decision == "iterate":
                 db.execute("UPDATE objectives SET status='limit_reached',completed_at=? WHERE id=?",
                            (now, row["objective_id"]))
+                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status='queued'",
+                           (now, row["objective_id"]))
             else:
+                terminal_status = "completed" if decision == "accept" else "stopped"
                 db.execute("UPDATE objectives SET status=?,completed_at=? WHERE id=?",
-                           ("completed" if decision == "accept" else "stopped", now, row["objective_id"]))
+                           (terminal_status, now, row["objective_id"]))
+                db.execute("UPDATE experiments SET status='cancelled',updated_at=? WHERE objective_id=? AND status='queued'",
+                           (now, row["objective_id"]))
             self._event(db, row["objective_id"], experiment_id, "evaluation_recorded",
                         {"decision": decision, "evaluator_id": evaluator_id,
                          "next_experiment_id": created_id, "continuation_allowed": can_continue})
