@@ -25,7 +25,8 @@
     "atlas_record_preflight",
     "atlas_contribute_record",
     "atlas_list_research_records",
-    "atlas_get_research_record"
+    "atlas_get_research_record",
+    "atlas_verify_research_chain"
   ],
   "worker_commands": [
     "atlas-worker",
