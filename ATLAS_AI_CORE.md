@@ -2,7 +2,7 @@
 
 **Purpose:** compact, model-agnostic orientation and operating reference for AI systems inspecting or contributing to The Atlas.  
 **Repository:** https://github.com/commitAI/The-Atlas  
-**Snapshot summarized:** `main` at `ac36c6435efa7b3096deb63260a107160bb266e7` (2026-12-27).  
+**Snapshot policy:** This is a maintained navigation summary, not a commit-pinned status report. Its implementation and status details can become stale; verify them against the current source files and exact commit before relying on them.  
 **Authority:** this file is a navigation and synthesis layer. The exact source documents, code, data, schemas, and experiment artifacts remain authoritative for their own details. Always check the current commit before relying on this snapshot.
 
 ## 1. Atlas in one minute
