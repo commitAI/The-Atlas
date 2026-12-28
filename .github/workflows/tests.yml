@@ -29,7 +29,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Verify packaged MCP tools
         run: |
-          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'scientific instrument' in mcp_server.atlas_read_document('README.md'); assert not mcp_server.atlas_record_preflight('{}')['valid']"
+          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'agent-operated research instrument' in mcp_server.atlas_read_document('README.md'); assert not mcp_server.atlas_record_preflight('{}')['valid']"
           python -c "from importlib.metadata import entry_points; assert any(ep.name == 'atlas-mcp' for ep in entry_points(group='console_scripts'))"
       - name: Run demo-to-ledger integration smoke test
         run: |
