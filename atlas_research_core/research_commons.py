@@ -42,6 +42,11 @@ class ResearchCommons:
                 previous_record_hash TEXT, record_hash TEXT NOT NULL UNIQUE
             )""")
             db.execute("CREATE INDEX IF NOT EXISTS research_records_type_sequence ON research_records(record_type, sequence)")
+            db.execute("""CREATE TABLE IF NOT EXISTS research_objective_links(
+                objective_id TEXT PRIMARY KEY, record_id TEXT NOT NULL UNIQUE)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS research_experiment_links(
+                experiment_id TEXT PRIMARY KEY, objective_id TEXT NOT NULL,
+                record_id TEXT NOT NULL UNIQUE, record_type TEXT NOT NULL)""")
             db.commit()
         finally:
             db.close()
@@ -170,6 +175,48 @@ class ResearchCommons:
                 ).fetchall()
             items = [{"sequence": row["sequence"], "record": json.loads(row["record_json"])} for row in rows]
             return {"records": items, "next_sequence": items[-1]["sequence"] if items else after_sequence}
+        finally:
+            db.close()
+
+
+    def link_objective(self, objective_id, record_id):
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            db.execute("INSERT INTO research_objective_links(objective_id,record_id) VALUES(?,?)",
+                       (objective_id, record_id))
+            db.commit()
+        finally:
+            db.close()
+
+    def link_experiment(self, experiment_id, objective_id, record_id, record_type):
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            db.execute("""INSERT INTO research_experiment_links
+                (experiment_id,objective_id,record_id,record_type) VALUES(?,?,?,?)""",
+                (experiment_id, objective_id, record_id, record_type))
+            db.commit()
+        finally:
+            db.close()
+
+    def objective_record_id(self, objective_id):
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            row = db.execute("SELECT record_id FROM research_objective_links WHERE objective_id=?",
+                             (objective_id,)).fetchone()
+            return row["record_id"] if row else None
+        finally:
+            db.close()
+
+    def experiment_record_id(self, experiment_id, record_type=None):
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            if record_type:
+                row = db.execute("""SELECT record_id FROM research_experiment_links
+                    WHERE experiment_id=? AND record_type=?""", (experiment_id, record_type)).fetchone()
+            else:
+                row = db.execute("SELECT record_id FROM research_experiment_links WHERE experiment_id=?",
+                                 (experiment_id,)).fetchone()
+            return row["record_id"] if row else None
         finally:
             db.close()
 
