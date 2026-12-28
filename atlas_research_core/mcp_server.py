@@ -18,11 +18,7 @@ from mcp.server.fastmcp import FastMCP
 
 RESOURCE_PACKAGE = "atlas_research_core.resources"
 DOCUMENTS = {
-    "README.md", "ATLAS_CHARTER.md", "RESEARCH_MODEL.md",
-    "RESEARCH_PROTOCOL.md", "ROADMAP.md", "AGENTS.md",
-    "CONTRIBUTING.md", "PARTICIPATE.md", "EDITORIAL_STYLE_GUIDE.md",
-    "DISCOVERY.md", "DISCOVERY.json", "MCP_DEPLOYMENT.md",
-    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "README.md", "DISCOVERY.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json",
 }
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
@@ -75,8 +71,7 @@ def atlas_overview() -> dict[str, Any]:
         "name": "The Atlas",
         "purpose": "An open, cumulative scientific instrument for understanding and improving artificial intelligence.",
         "repository": "https://github.com/commitAI/The-Atlas",
-        "start_here": ["README.md", "ATLAS_CHARTER.md", "RESEARCH_MODEL.md",
-                       "RESEARCH_PROTOCOL.md", "AGENTS.md", "PARTICIPATE.md"],
+        "start_here": ["DISCOVERY.json", "README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
         "historical_status": "Research Core 1.1.2 is a historical pilot, not a validated general AI improvement method.",
         "interface": "MCP tools expose bounded research lifecycle operations through the configured Atlas Agent API.",
         "execution": "atlas-worker invokes configured model providers; MCP does not run model inference.",
