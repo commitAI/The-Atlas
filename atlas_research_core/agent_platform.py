@@ -258,7 +258,8 @@ class AgentAPI:
                         if not self.authorize(agent, "worker"):
                             return
                         return self.respond(200, {"experiment": api.research.claim(
-                            agent, lease_seconds=payload.get("lease_seconds", 300))})
+                            agent, lease_seconds=payload.get("lease_seconds", 300),
+                            experiment_id=payload.get("experiment_id"))})
                     if path == "/v1/research/evaluations/claim":
                         if not self.authorize(agent, "evaluator"):
                             return
