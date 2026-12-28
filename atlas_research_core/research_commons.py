@@ -103,6 +103,9 @@ class ResearchCommons:
         db = connect_database(self.db_path, timeout=30)
         try:
             db.execute("BEGIN" if is_postgres(self.db_path) else "BEGIN IMMEDIATE")
+            if is_postgres(self.db_path):
+                # Serialize global chain appends across API processes.
+                db.execute("SELECT pg_advisory_xact_lock(1414280019)")
             previous = db.execute(
                 "SELECT record_hash FROM research_records ORDER BY sequence DESC LIMIT 1"
             ).fetchone()
