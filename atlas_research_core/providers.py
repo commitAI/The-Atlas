@@ -7,6 +7,7 @@ as model inference.
 from __future__ import annotations
 
 import os
+from importlib.metadata import entry_points
 from typing import Any, Protocol
 
 from .adapters import demo, openai_compatible, resolve_inference_settings
@@ -38,9 +39,14 @@ def provider_from_env(name: str | None = None) -> ModelProvider:
         "openai-compatible": FunctionProvider("openai-compatible", openai_compatible),
         "demo": FunctionProvider("demo-synthetic", demo),
     }
-    try:
+    if selected in providers:
         return providers[selected]
-    except KeyError as exc:
-        raise ValueError(
-            f"unknown provider {selected!r}; available providers: {', '.join(sorted(providers))}"
-        ) from exc
+    for entry_point in entry_points(group="atlas.providers"):
+        if entry_point.name == selected:
+            factory = entry_point.load()
+            provider = factory()
+            if not callable(getattr(provider, "generate", None)):
+                raise TypeError(f"provider plugin {selected!r} must implement generate(prompt, settings)")
+            return provider
+    available = sorted(set(providers) | {ep.name for ep in entry_points(group="atlas.providers")})
+    raise ValueError(f"unknown provider {selected!r}; available providers: {', '.join(available)}")
