@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/commitAI/The-Atlas/blob/main/EVIDENCE_ASSESSMENT_SCHEMA.json",
+  "title": "Atlas Evidence Assessment",
+  "description": "A metadata gate for the evidence status of one scoped research claim. Passing validation does not authenticate evidence or establish truth.",
+  "type": "object",
+  "required": ["claim_id", "claim", "scope", "status", "assessed_by", "assessed_at", "repository_commit", "evidence", "limitations"],
+  "properties": {
+    "claim_id": {"type": "string", "minLength": 1},
+    "claim": {"type": "string", "minLength": 1},
+    "scope": {"type": "string", "minLength": 1},
+    "status": {"enum": ["documented", "inspected", "executed", "tested", "reproduced", "validated"]},
+    "assessed_by": {"type": "string", "minLength": 1},
+    "assessed_at": {"type": "string", "format": "date-time"},
+    "repository_commit": {"type": "string", "minLength": 1},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["type", "reference", "description"], "properties": {"type": {"enum": ["source", "inspection", "execution", "test", "replication", "validation"]}, "reference": {"type": "string", "minLength": 1}, "description": {"type": "string", "minLength": 1}}, "additionalProperties": true}},
+    "limitations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}
