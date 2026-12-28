@@ -99,6 +99,11 @@ class SharedResearchAPItests(unittest.TestCase):
         self.assertEqual(kinds, ["question", "protocol", "execution", "decision"])
         contributors = [item["record"]["provenance"]["contributor"] for item in corpus["records"]]
         self.assertEqual(contributors, ["agent-a", "agent-a", "agent-b", "evaluator"])
+        status, objective_state = self.request(
+            "GET", "/v1/research/objectives/" + created["objective_id"],
+            agent="reader", token="reader-secret-1234567")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(objective_state["research_records"]), 4)
         status, verified = self.request("GET", "/v1/research/records/verify", agent="reader",
                                         token="reader-secret-1234567")
         self.assertEqual(status, 200)
