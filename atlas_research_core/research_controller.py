@@ -7,7 +7,7 @@ success as an evaluation.
 from __future__ import annotations
 
 import json
-import sqlite3
+from .database import connect_database, is_postgres
 from contextlib import contextmanager
 import time
 import uuid
@@ -19,7 +19,8 @@ class ResearchController:
     def __init__(self, db_path: str | Path):
         self.db_path = str(db_path)
         with self._session() as db:
-            db.executescript("""
+            event_id = "BIGSERIAL PRIMARY KEY" if is_postgres(self.db_path) else "INTEGER PRIMARY KEY AUTOINCREMENT"
+            db.executescript(f"""
                 CREATE TABLE IF NOT EXISTS objectives(
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, objective TEXT NOT NULL,
                     status TEXT NOT NULL, max_iterations INTEGER NOT NULL,
@@ -41,16 +42,20 @@ class ResearchController:
                 CREATE INDEX IF NOT EXISTS experiments_objective
                     ON experiments(objective_id, iteration);
                 CREATE TABLE IF NOT EXISTS events(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT, objective_id TEXT NOT NULL,
+                    id {event_id}, objective_id TEXT NOT NULL,
                     experiment_id TEXT, event_type TEXT NOT NULL, payload_json TEXT NOT NULL,
                     created_at REAL NOT NULL
                 );
             """)
-            columns = {row[1] for row in db.execute("PRAGMA table_info(experiments)")}
-            if "evaluator_id" not in columns:
-                db.execute("ALTER TABLE experiments ADD COLUMN evaluator_id TEXT")
-            if "evaluation_lease_until" not in columns:
-                db.execute("ALTER TABLE experiments ADD COLUMN evaluation_lease_until REAL")
+            if is_postgres(self.db_path):
+                db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluator_id TEXT")
+                db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluation_lease_until DOUBLE PRECISION")
+            else:
+                columns = {row[1] for row in db.execute("PRAGMA table_info(experiments)")}
+                if "evaluator_id" not in columns:
+                    db.execute("ALTER TABLE experiments ADD COLUMN evaluator_id TEXT")
+                if "evaluation_lease_until" not in columns:
+                    db.execute("ALTER TABLE experiments ADD COLUMN evaluation_lease_until REAL")
             db.execute("CREATE INDEX IF NOT EXISTS experiments_evaluation_queue ON experiments(status, evaluation_lease_until, created_at)")
             db.commit()
 
@@ -63,10 +68,10 @@ class ResearchController:
             db.close()
 
     def _connect(self):
-        db = sqlite3.connect(self.db_path, timeout=30)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA journal_mode=WAL")
+        db = connect_database(self.db_path, timeout=30)
+        if not is_postgres(self.db_path):
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA journal_mode=WAL")
         return db
 
     @staticmethod
