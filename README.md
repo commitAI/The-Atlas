@@ -39,6 +39,18 @@ atlas-worker --max-jobs 1
 
 The demo provider is synthetic and performs no model inference. To use a live OpenAI-compatible endpoint, set `ATLAS_PROVIDER=openai-compatible`, `ATLAS_OPENAI_BASE_URL`, `ATLAS_OPENAI_MODEL`, and an authorized API key. Live inference can incur cost. Configure the artifact backend separately; local files are not cloud storage.
 
+### Use PostgreSQL for shared metadata
+
+SQLite remains the default for local development. For a shared coordinator database, install the optional driver and give the API and any local workers the same PostgreSQL DSN:
+
+```bash
+python -m pip install -e '.[mcp,postgres]'
+export ATLAS_METADATA_DB='postgresql://atlas_user:replace-me@db.example:5432/atlas'
+atlas-agent-api --host 0.0.0.0
+```
+
+The PostgreSQL backend stores objectives, experiment leases, evaluation leases, events, tasks, and artifact metadata. Remote workers and evaluators continue to connect through the authenticated HTTP API; they do not receive database credentials. Use a managed PostgreSQL service or a properly operated database, TLS, least-privilege credentials, backups, and network restrictions. This setting does not provision a database or deploy Atlas. S3-compatible object storage remains separately configured with `ATLAS_S3_BUCKET`.
+
 ### Run a worker on a separate machine
 
 The remote worker uses the API for claims, lease heartbeats, result submission, and artifact uploads. It does not need the coordinator's SQLite file or direct access to its filesystem.

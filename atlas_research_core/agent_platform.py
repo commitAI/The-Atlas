@@ -11,7 +11,7 @@ import json
 import os
 import re
 import secrets
-import sqlite3
+from .database import connect_database
 import time
 import uuid
 from typing import Any
@@ -26,8 +26,7 @@ TASK_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
 def connect(path: str):
-    db = sqlite3.connect(path, timeout=30)
-    db.row_factory = sqlite3.Row
+    db = connect_database(path, timeout=30)
     db.execute("PRAGMA journal_mode=WAL")
     db.execute("""CREATE TABLE IF NOT EXISTS tasks(
         id TEXT PRIMARY KEY, parent_task_id TEXT, title TEXT NOT NULL,
