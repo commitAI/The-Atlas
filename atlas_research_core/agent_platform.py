@@ -51,16 +51,32 @@ class AgentAPI:
     """Configurable HTTP API; storage and task metadata backends can be replaced."""
     def __init__(self, db_path: str, token: str | dict[str, str], artifact_store=None):
         if isinstance(token, dict):
-            if not token or any(not isinstance(k, str) or not k.strip() or
-                                not isinstance(v, str) or len(v) < 16
-                                for k, v in token.items()):
-                raise ValueError("agent token map must contain non-empty identities and secrets of at least 16 characters")
-            self.agent_tokens = dict(token)
+            if not token:
+                raise ValueError("agent credential map must not be empty")
+            self.agent_tokens = {}
+            self.agent_roles = {}
+            allowed_roles = {"coordinator", "worker", "evaluator", "reader"}
+            for identity, credential in token.items():
+                if not isinstance(identity, str) or not identity.strip():
+                    raise ValueError("agent identities must be non-empty strings")
+                if isinstance(credential, str):
+                    secret, roles = credential, None  # identity-bound compatibility mode
+                elif isinstance(credential, dict):
+                    secret, roles = credential.get("token"), credential.get("roles")
+                    if not isinstance(roles, list) or not roles or not set(roles) <= allowed_roles:
+                        raise ValueError(f"credential for {identity!r} must declare non-empty roles from {sorted(allowed_roles)}")
+                    self.agent_roles[identity] = set(roles)
+                else:
+                    raise ValueError(f"credential for {identity!r} must be a secret or credential object")
+                if not isinstance(secret, str) or len(secret) < 16:
+                    raise ValueError(f"credential for {identity!r} must contain a secret of at least 16 characters")
+                self.agent_tokens[identity] = secret
             self.shared_token = None
         else:
             if not isinstance(token, str) or len(token) < 1:
                 raise ValueError("ATLAS_AGENT_TOKEN must be set to a non-empty secret")
             self.agent_tokens = None
+            self.agent_roles = {}
             self.shared_token = token
         self.db_path = db_path
         self.artifacts = artifact_store or artifact_store_from_env()
@@ -100,6 +116,13 @@ class AgentAPI:
                 if not isinstance(value, dict):
                     raise ValueError("request body must be a JSON object")
                 return value
+
+            def authorize(self, agent, role):
+                roles = api.agent_roles.get(agent)
+                if roles is not None and role not in roles:
+                    self.respond(403, {"error": f"agent identity lacks required role: {role}"})
+                    return False
+                return True
 
             def authenticate(self):
                 supplied = self.headers.get("Authorization", "")
@@ -150,6 +173,8 @@ class AgentAPI:
                     return
                 objective_match = re.fullmatch(r"/v1/research/objectives/([0-9a-f]{32})", path.path)
                 if objective_match:
+                    if not self.authorize(agent, "reader"):
+                        return
                     try:
                         return self.respond(200, api.research.get_objective(objective_match.group(1)))
                     except KeyError:
@@ -192,24 +217,34 @@ class AgentAPI:
                     payload = self.body()
                     path = urlparse(self.path).path
                     if path == "/v1/research/objectives":
+                        if not self.authorize(agent, "coordinator"):
+                            return
                         created = api.research.create_objective(
                             payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
                             max_iterations=payload.get("max_iterations", 8),
                             max_experiments=payload.get("max_experiments", 32))
                         return self.respond(201, created)
                     if path == "/v1/research/claim":
+                        if not self.authorize(agent, "worker"):
+                            return
                         return self.respond(200, {"experiment": api.research.claim(agent)})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
+                        if not self.authorize(agent, "worker"):
+                            return
                         expiry = api.research.heartbeat(match.group(1), agent,
                             lease_seconds=payload.get("lease_seconds", 300))
                         return self.respond(200, {"lease_until": expiry})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/results", path)
                     if match:
+                        if not self.authorize(agent, "worker"):
+                            return
                         api.research.submit_result(match.group(1), agent, payload.get("result", {}))
                         return self.respond(202, {"status": "awaiting_evaluation"})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
+                        if not self.authorize(agent, "evaluator"):
+                            return
                         result = api.research.evaluate(
                             match.group(1), agent, payload.get("decision"),
                             payload.get("evidence", {}), payload.get("next_experiment"))
@@ -217,6 +252,8 @@ class AgentAPI:
                     db = connect(api.db_path)
                     try:
                         if path == "/v1/tasks":
+                            if not self.authorize(agent, "coordinator"):
+                                return
                             title = payload.get("title")
                             objective = payload.get("objective")
                             protocol = payload.get("protocol", {})
@@ -241,6 +278,8 @@ class AgentAPI:
                             db.commit()
                             return self.respond(201, {"task_id": task_id, "status": "open"})
                         if path == "/v1/tasks/claim":
+                            if not self.authorize(agent, "worker"):
+                                return
                             db.execute("BEGIN IMMEDIATE")
                             row = db.execute("SELECT id FROM tasks WHERE status='open' ORDER BY created_at LIMIT 1").fetchone()
                             if row is None:
@@ -256,6 +295,8 @@ class AgentAPI:
                             return self.respond(200, {"task": task_dict(claimed)})
                         match = re.fullmatch(r"/v1/tasks/([0-9a-f]{32})/results", path)
                         if match:
+                            if not self.authorize(agent, "worker"):
+                                return
                             task_id = match.group(1)
                             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
                             if row is None:
@@ -273,6 +314,8 @@ class AgentAPI:
                             return self.respond(201, {"task_id": task_id, "status": "completed",
                                                       "result_artifact": meta["sha256"]})
                         if path == "/v1/artifacts":
+                            if not self.authorize(agent, "worker"):
+                                return
                             encoded = payload.get("data_base64")
                             content_type = payload.get("content_type", "application/octet-stream")
                             if not isinstance(encoded, str) or len(encoded) > MAX_BODY * 2:
