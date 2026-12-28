@@ -18,7 +18,10 @@
     "independent_evaluation_transition",
     "retrieve_objective_lineage_and_events",
     "upload_content_addressed_artifact",
-    "read_research_schemas_and_documents"
+    "read_research_schemas_and_documents",
+    "renew_experiment_lease",
+    "retrieve_content_addressed_artifact",
+    "enforce_per_agent_role_scopes"
   ],
   "side_effects": "configured_network_inference_and_persistent_research_writes; no arbitrary code execution",
   "model_agnostic": true,
@@ -29,15 +32,17 @@
     "contribute"
   ],
   "software_test_command": "python -m unittest discover -s tests -v",
-  "status": "Experimental local reference implementation. Workers execute declared prompt experiments; no autonomous hypothesis generation, sandboxed code execution, cryptographic evaluator independence, sealed benchmark service, cost accounting, or public cloud deployment is provided.",
+  "status": "Experimental local reference implementation. Single-host SQLite; prompt-only worker; no public cloud deployment, sandboxed arbitrary-code execution, autonomous hypothesis generation, trusted sealed evaluator, or cost accounting.",
   "historical_note": "Research Core 1.1.2 is a historical pilot and is not evidence of general AI capability improvement.",
   "mcp_tools": [
     "atlas_capabilities",
     "atlas_create_objective",
     "atlas_claim_experiment",
+    "atlas_heartbeat_experiment",
     "atlas_submit_experiment_result",
     "atlas_evaluate_experiment",
     "atlas_get_objective",
+    "atlas_get_artifact",
     "atlas_upload_artifact",
     "atlas_record_preflight"
   ],
