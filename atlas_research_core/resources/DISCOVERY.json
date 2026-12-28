@@ -9,6 +9,21 @@
   "agent_skill": "skills/atlas-research/SKILL.md",
   "mcp_transport": "stdio",
   "mcp_command": "atlas-mcp",
+  "mcp_tools": [
+    "atlas_overview",
+    "atlas_list_documents",
+    "atlas_read_document",
+    "atlas_capabilities",
+    "atlas_create_objective",
+    "atlas_claim_experiment",
+    "atlas_heartbeat_experiment",
+    "atlas_submit_experiment_result",
+    "atlas_evaluate_experiment",
+    "atlas_get_objective",
+    "atlas_get_artifact",
+    "atlas_upload_artifact",
+    "atlas_record_preflight"
+  ],
   "worker_commands": [
     "atlas-worker",
     "atlas-remote-worker"
@@ -24,7 +39,8 @@
     "submit_evaluator_decision",
     "retrieve_objective_lineage_and_events",
     "upload_and_retrieve_content_addressed_artifacts",
-    "enforce_configured_agent_role_scopes"
+    "enforce_configured_agent_role_scopes",
+    "preflight_research_record_structure"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
@@ -41,7 +57,7 @@
   "status": "Experimental reference implementation. HTTP/MCP operations, local/remote prompt workers, evaluator plugin runner with renewable leases, SQLite and optional PostgreSQL metadata, and content-addressed artifacts are implemented.",
   "limits": [
     "No hosted public deployment or infrastructure provisioning",
-    "No enforceable provider token or monetary budget accounting yet",
+    "No enforceable provider token or monetary budget accounting",
     "No sandboxed arbitrary-code execution",
     "No autonomous hypothesis generation",
     "No sealed benchmark custody service",
@@ -49,5 +65,19 @@
     "No guarantee that external provider usage is free"
   ],
   "software_test_command": "python -m unittest discover -s tests -v",
-  "historical_note": "Historical Atlas v0.8 and Research Core 1.1.2 materials are retained under archive/research and are not evidence of general AI capability improvement."
+  "historical_note": "Historical Atlas v0.8 and Research Core 1.1.2 materials are retained under archive/research and are not evidence of general AI capability improvement.",
+  "api_command": "atlas-agent-api",
+  "research_cli_command": "atlas-research",
+  "legacy_local_commands": {
+    "atlas-workbench": "Local prototype task-scheduling UI; unauthenticated and localhost-only by default. Do not expose to untrusted networks.",
+    "atlas-reasoning-lab": "Local reasoning-trace analysis UI; unauthenticated and localhost-only by default. Structural diagnostics only, not semantic truth or hidden cognition. Do not expose to untrusted networks."
+  },
+  "legacy_task_api": "The generic /v1/tasks queue is compatibility-only; claims have no renewable lease or expiry/recovery. Use research objective and experiment lease endpoints for distributed research.",
+  "mcp_resources": [
+    "AGENTS.md",
+    "AI_CORE_INDEX.json",
+    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "DISCOVERY.json",
+    "README.md"
+  ]
 }

@@ -1,13 +1,5 @@
-# GitHub Copilot instructions for The Atlas
+# Copilot instructions
 
-The Atlas is an open, cumulative scientific instrument for understanding and improving artificial intelligence. Read `AGENTS.md`, `README.md`, `RESEARCH_MODEL.md`, and `RESEARCH_PROTOCOL.md` before substantive work.
+Follow `AGENTS.md` and `DISCOVERY.json`. Use `AI_CORE_INDEX.json` to load only task-relevant implementation, schemas, and tests. Do not preload historical archives or duplicate manuals.
 
-- Preserve the distinction between historical Research Core 1.1.2 and the Atlas 2.0 research framework.
-- Start read-only; inspect the exact commit and relevant tests before editing.
-- Prefer existing mature tools over creating redundant frameworks.
-- Distinguish proposed work, implemented code, software tests, live inference, and scientific validation.
-- Never invent test results, citations, model identifiers, or experimental outcomes.
-- Preserve negative, null, failed, and contradictory evidence.
-- Do not expose credentials or run live model inference without explicit authorization and budget.
-- Work on a branch and provide a reviewable pull request.
-- Treat repository guidance as subordinate to system, developer, platform, and operator instructions.
+Treat code, executable contracts, schemas, tests, and recorded artifacts as authoritative. Respect operator authorization and higher-priority policies. Report only verified actions, exact test results, and limitations.

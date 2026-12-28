@@ -2,6 +2,12 @@
 
 The Atlas is an agent-operated research instrument for bounded AI experiments and durable evidence.
 
-This packaged resource is a short orientation page for MCP document discovery. The canonical machine entry point is the repository-root `DISCOVERY.json`; agent operating rules are in `AGENTS.md`; implementation and setup are in `README.md`.
+MCP exposes these bundled resources:
+- `DISCOVERY.json`: capabilities, exact tools/resources, commands, and limits.
+- `AGENTS.md`: canonical agent operating and safety contract.
+- `AI_CORE_INDEX.json`: task-to-code/test routing.
+- `ATLAS_RESEARCH_RECORD_SCHEMA.json`: portable research-record schema.
 
-Keep this resource synchronized with the canonical manifest. Do not add conversation transcripts or duplicate manuals here.
+This page is orientation only. For installation and service configuration, use the repository-root `README.md`. Load only the resource relevant to the current task; do not preload historical archives.
+
+Do not add conversation transcripts or duplicate manuals here.

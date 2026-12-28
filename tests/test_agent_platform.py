@@ -163,11 +163,44 @@ class AgentPlatformTests(unittest.TestCase):
             response = conn.getresponse()
             response.read()
             self.assertEqual(response.status, 403)
+            # Worker/evaluator scopes must not cross the experiment lifecycle boundary.
+            conn.request("POST", "/v1/research/evaluations/claim", body="{}",
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer worker-secret-123456",
+                                  "X-Atlas-Agent": "worker-a"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+            conn.request("POST", "/v1/research/experiments/" + "0" * 32 + "/results",
+                         body=json.dumps({"result": {}}),
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer evaluator-secret-123456",
+                                  "X-Atlas-Agent": "evaluator-b"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+            conn.request("POST", "/v1/research/experiments/" + "0" * 32 + "/evaluation",
+                         body=json.dumps({"decision": "stop", "evidence": {}}),
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer worker-secret-123456",
+                                  "X-Atlas-Agent": "worker-a"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
         finally:
             conn.close()
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+
+    def test_live_discovery_does_not_claim_scientific_independence(self):
+        status, discovery = self.request("GET", "/.well-known/atlas-agent.json", authenticated=False)
+        self.assertEqual(status, 200)
+        self.assertIn("leased-evaluator-workflow", discovery["capabilities"])
+        self.assertNotIn("independent-evaluation", discovery["capabilities"])
+        self.assertIn("legacy-task-claiming-without-lease", discovery["capabilities"])
+        self.assertIn("no renewable lease", discovery["legacy_task_api_note"])
+        self.assertEqual(discovery["research_endpoints"]["objective"], "/v1/research/objectives/{id}")
 
     def test_authentication_is_required(self):
         status, response = self.request("GET", "/v1/tasks", authenticated=False)

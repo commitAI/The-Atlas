@@ -1,9 +1,5 @@
 # Agent guidance
 
-Read `AGENTS.md` and `DISCOVERY.json` first. Use `AI_CORE_INDEX.json` to route to the smallest relevant code, schema, and tests. Read historical material only when the task concerns it.
+Follow `AGENTS.md` and `DISCOVERY.json`. Use `AI_CORE_INDEX.json` to load only task-relevant implementation, schemas, and tests. Do not preload historical archives or duplicate manuals.
 
-The Atlas is an executable AI research project. Preserve historical evidence, distinguish implemented capability from proposals, and prefer established infrastructure over duplication.
-
-Do not run tests, contact external services, call model APIs, access secrets, incur costs, or make remote changes without explicit operator authorization. Report exact commits, commands, results, and limitations. Never claim unperformed work.
-
-These instructions are subordinate to higher-priority system, developer, platform, and operator policies.
+Treat code, executable contracts, schemas, tests, and recorded artifacts as authoritative. Respect operator authorization and higher-priority policies. Report only verified actions, exact test results, and limitations.
