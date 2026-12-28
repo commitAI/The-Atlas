@@ -184,6 +184,7 @@ class AgentAPI:
                                               "pending_evaluations": "/v1/research/evaluations/pending",
                                               "claim_evaluation": "/v1/research/evaluations/claim",
                                               "evaluation_heartbeat": "/v1/research/experiments/{id}/evaluation-heartbeat",
+                                              "search": "/v1/research/search",
                                               "records": "/v1/research/records",
                                               "record": "/v1/research/records/{record_id}",
                                               "record_chain": "/v1/research/records/verify"}
@@ -191,6 +192,19 @@ class AgentAPI:
                 agent = self.authenticate()
                 if agent is None:
                     return
+                if path.path == "/v1/research/search":
+                    if not self.authorize(agent, "reader"):
+                        return
+                    query = parse_qs(path.query)
+                    try:
+                        results = api.commons.search(
+                            query.get("q", [""])[0],
+                            limit=int(query.get("limit", ["50"])[0]),
+                            after_sequence=int(query.get("after_sequence", ["0"])[0]),
+                            record_type=query.get("record_type", [None])[0])
+                    except ValueError as exc:
+                        return self.respond(400, {"error": str(exc)})
+                    return self.respond(200, results)
                 if path.path == "/v1/research/records":
                     if not self.authorize(agent, "reader"):
                         return
