@@ -126,6 +126,16 @@ python -m atlas_research_core.cli verify-ledger --path atlas_research.jsonl
 
 See [RESEARCH_CORE_2_RUN_EXPORT.md](RESEARCH_CORE_2_RUN_EXPORT.md) for the record mapping and limitations. The protocol record is reconstructed after the run; it is not evidence of prospective preregistration. This is an integration bridge, not a claim that Research Core 2.0 is complete or scientifically validated.
 
+## Classify evidence for an individual claim
+
+The evidence assessment validator checks whether a claim's declared evidence supports its requested status. It distinguishes `documented`, `inspected`, `executed`, `tested`, `reproduced`, and `validated`. Start with [EVIDENCE_ASSESSMENT_SCHEMA.json](EVIDENCE_ASSESSMENT_SCHEMA.json) and [EVIDENCE_ASSESSMENT_EXAMPLE.json](EVIDENCE_ASSESSMENT_EXAMPLE.json), then run:
+
+```bash
+python -m atlas_research_core.cli validate-evidence --path EVIDENCE_ASSESSMENT_EXAMPLE.json
+```
+
+The validator rejects status upgrades without the corresponding evidence metadata. A passing result is a metadata check only: it does not authenticate the cited artifacts, establish reviewer independence, or prove that a claim is true.
+
 ## Principles that must not be compromised
 
 - **Evidence over assertion.** Confidence, fluency, consensus, and model identity are not substitutes for evidence.
