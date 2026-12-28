@@ -60,7 +60,7 @@ class AgentPlatformTests(unittest.TestCase):
 
         status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(artifact)["outcome"], "inconclusive")
+        self.assertEqual(artifact["outcome"], "inconclusive")
 
     def test_autonomous_research_iteration_is_created_by_evaluation(self):
         status, created = self.request("POST", "/v1/research/objectives", {
@@ -116,7 +116,7 @@ class AgentPlatformTests(unittest.TestCase):
         digest = claimed["experiments"][0]["result"]["artifact_refs"][1]
         status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(artifact)["response"]["answer"], "verified")
+        self.assertEqual(artifact["response"]["answer"], "verified")
 
     def test_per_agent_tokens_bind_identity_to_credential(self):
         from atlas_research_core.agent_platform import AgentAPI
