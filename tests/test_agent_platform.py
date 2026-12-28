@@ -121,7 +121,7 @@ class AgentPlatformTests(unittest.TestCase):
     def test_per_agent_tokens_bind_identity_to_credential(self):
         from atlas_research_core.agent_platform import AgentAPI
         api = AgentAPI(self.temp.name + "/scoped.sqlite", {
-            "worker-a": {"token": "worker-secret-123456", "roles": ["worker"]},
+            "worker-a": {"token": "worker-secret-123456", "roles": ["worker", "reader"]},
             "evaluator-b": {"token": "evaluator-secret-123456", "roles": ["evaluator", "reader"]},
         }, self.store)
         server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
@@ -136,13 +136,20 @@ class AgentPlatformTests(unittest.TestCase):
             response = conn.getresponse()
             response.read()
             self.assertEqual(response.status, 401)
-            conn.request("GET", "/v1/tasks", headers={
-                "Authorization": "Bearer worker-secret-123456",
-                "X-Atlas-Agent": "worker-a",
-            })
+            conn.request("POST", "/v1/research/claim", body="{}",
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer worker-secret-123456",
+                                  "X-Atlas-Agent": "worker-a"})
             response = conn.getresponse()
             response.read()
             self.assertEqual(response.status, 200)
+            conn.request("POST", "/v1/research/claim", body="{}",
+                         headers={"Content-Type": "application/json",
+                                  "Authorization": "Bearer evaluator-secret-123456",
+                                  "X-Atlas-Agent": "evaluator-b"})
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
             conn.request("POST", "/v1/research/objectives", body=json.dumps({
                 "title": "forbidden", "objective": "must not be created by worker",
                 "baseline_spec": {"prompt": "test"},
