@@ -5,7 +5,6 @@ configured Atlas Agent API. Model inference runs in workers, not this MCP server
 """
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
@@ -34,10 +33,18 @@ mcp = FastMCP("The Atlas Research Core")
 
 def _api_request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
     base = os.getenv("ATLAS_AGENT_API_URL", "http://127.0.0.1:8787").rstrip("/")
-    token = os.getenv("ATLAS_AGENT_TOKEN", "")
     agent = os.getenv("ATLAS_AGENT_ID", "atlas-mcp-agent")
+    token = os.getenv("ATLAS_AGENT_TOKEN", "")
+    if not token and os.getenv("ATLAS_AGENT_TOKENS"):
+        try:
+            token_map = json.loads(os.environ["ATLAS_AGENT_TOKENS"])
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("ATLAS_AGENT_TOKENS must be a JSON object") from exc
+        if not isinstance(token_map, dict):
+            raise RuntimeError("ATLAS_AGENT_TOKENS must be a JSON object")
+        token = token_map.get(agent, "")
     if not token:
-        raise RuntimeError("ATLAS_AGENT_TOKEN is required for research operations")
+        raise RuntimeError("A credential for ATLAS_AGENT_ID is required via ATLAS_AGENT_TOKEN or ATLAS_AGENT_TOKENS")
     body = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         base + path, data=body, method=method,
