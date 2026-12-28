@@ -10,7 +10,7 @@ import argparse
 import json
 import os
 import socket
-import sqlite3
+from .database import connect_database
 import time
 from typing import Any
 
@@ -21,7 +21,8 @@ from .research_controller import ResearchController
 
 def _index_artifact(controller: ResearchController, metadata: dict[str, str], worker_id: str) -> None:
     """Make worker-written objects discoverable through the authenticated API."""
-    with sqlite3.connect(controller.db_path, timeout=30) as db:
+    db = connect_database(controller.db_path, timeout=30)
+    try:
         db.execute("""CREATE TABLE IF NOT EXISTS artifacts(
             sha256 TEXT PRIMARY KEY, uri TEXT NOT NULL, content_type TEXT NOT NULL,
             size INTEGER NOT NULL, created_by TEXT NOT NULL, created_at REAL NOT NULL)""")
