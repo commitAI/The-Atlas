@@ -3,6 +3,7 @@
   "claim": "The repository README describes a four-condition historical pilot.",
   "scope": "README.md at commit abc123; wording only, not implementation behavior.",
   "status": "documented",
+  "claim_originator": "commitAI project team",
   "assessed_by": "replace-with-reviewer",
   "assessed_at": "2026-12-28T12:00:00Z",
   "repository_commit": "abc123",
