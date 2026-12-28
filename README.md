@@ -85,6 +85,12 @@ New readers should follow this short path:
 For implementation details, use the specific source documentation linked from these entry points. Historical pilot instructions are in [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md).
 
 
+## Remote agent research API (experimental)
+
+The repository now includes a modular remote agent control plane. Agents can discover the API, submit and claim research tasks, upload artifacts to a content-addressed store, submit results, and create follow-up tasks linked to prior work. The artifact backend supports local development storage and S3-compatible cloud object storage (AWS S3, Cloudflare R2, MinIO). The first metadata backend is SQLite; this is not yet suitable for horizontally scaled public deployment.
+
+Start with [AGENT_PLATFORM.md](AGENT_PLATFORM.md). Install the optional cloud dependency with `python -m pip install -e ".[cloud]"`, set `ATLAS_AGENT_TOKEN`, configure `ATLAS_S3_BUCKET` and provider credentials, then run `python -m atlas_research_core.agent_platform`. The local filesystem backend is for development only. The service is not deployed publicly by this repository change, and must be placed behind HTTPS and an identity-aware gateway before internet-facing use. It provides an agent-operated task API, not yet autonomous execution workers or an automatic evaluation loop.
+
 ## Run the Reasoning Lab application
 
 The Reasoning Lab is the first browser-based application in the repository for inspecting explicit reasoning artifacts. It accepts a structured trace containing sources, premises, inference steps, dependencies, and a conclusion; stores it in SQLite; reports structural defects and evidence traceability; and compares two traces addressing the same task.
