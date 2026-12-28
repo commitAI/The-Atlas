@@ -284,8 +284,8 @@ class ResearchController:
                        ("accepted" if decision == "accept" else "rejected" if decision == "stop" else "evaluated",
                         json.dumps(evaluation, sort_keys=True), now, experiment_id))
             created_id = None
-            count = db.execute("SELECT COUNT(*) FROM experiments WHERE objective_id=?",
-                               (row["objective_id"],)).fetchone()[0]
+            count = db.execute("SELECT COUNT(*) AS experiment_count FROM experiments WHERE objective_id=?",
+                               (row["objective_id"],)).fetchone()["experiment_count"]
             next_iteration = row["iteration"] + 1
             can_continue = next_iteration < objective["max_iterations"] and count < objective["max_experiments"]
             if decision == "iterate" and can_continue and objective["status"] == "active":
