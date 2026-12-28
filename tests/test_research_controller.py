@@ -57,7 +57,7 @@ class ResearchControllerTests(unittest.TestCase):
         result = self.controller.evaluate(job["id"], "evaluator", "accept",
                                            {"held_out_score": 0.9})
         self.assertEqual(result["objective_status"], "completed")
-        self.assertIsNone(limited.claim("worker-b"))
+        self.assertIsNone(self.controller.claim("worker-b"))
 
     def test_iteration_limit_stops_automatic_queueing(self):
         limited = ResearchController(self.temp.name + "/limited.sqlite")
@@ -70,7 +70,7 @@ class ResearchControllerTests(unittest.TestCase):
         result = limited.evaluate(job["id"], "evaluator", "iterate",
                                   {"score": 0.2}, {"kind": "revision"})
         self.assertEqual(result["objective_status"], "limit_reached")
-        self.assertIsNone(self.controller.claim("worker-b"))
+        self.assertIsNone(limited.claim("worker-b"))
 
 
 if __name__ == "__main__":
