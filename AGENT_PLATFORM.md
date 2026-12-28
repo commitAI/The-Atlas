@@ -27,7 +27,7 @@ Configure the MCP process with the coordinator identity and its credential, then
 
 ```bash
 export ATLAS_AGENT_ID=coordinator
-export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-secret-at-least-16-chars","evaluator":"different-secret-at-least-16-chars"}'
+export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"replace-with-secret-at-least-16-chars","roles":["coordinator","reader"]},"worker":{"token":"different-secret-at-least-16-chars","roles":["worker","reader"]},"evaluator":{"token":"third-secret-at-least-16-chars","roles":["evaluator","reader"]}}'
 export ATLAS_AGENT_API_URL=http://127.0.0.1:8787
 atlas-mcp
 ```
