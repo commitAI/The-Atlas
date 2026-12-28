@@ -303,7 +303,7 @@ class AgentAPI:
                         api.commons.link_objective(created["objective_id"], question["record"]["record_id"])
                         protocol = api.commons.append(agent, {
                             "record_type": "protocol",
-                            "title": "Initial protocol: " + (created_title or "Untitled objective"),
+                            "title": ("Initial protocol: " + (created_title or "Untitled objective"))[:240],
                             "summary": "Initial executable experiment specification queued for this objective.",
                             "content": {"objective_id": created["objective_id"],
                                         "experiment_id": created["initial_experiment_id"],
@@ -356,7 +356,10 @@ class AgentAPI:
                             relations.append({"relation": "depends_on", "target_record_id": question_id})
                         if protocol_id:
                             relations.append({"relation": "depends_on", "target_record_id": protocol_id})
-                        artifact_hashes = [item for item in submitted_result.get("artifact_refs", [])
+                        raw_artifacts = submitted_result.get("artifact_refs", [])
+                        if not isinstance(raw_artifacts, list):
+                            raw_artifacts = []
+                        artifact_hashes = [item for item in raw_artifacts
                                            if isinstance(item, str) and re.fullmatch(r"[0-9a-fA-F]{64}", item)]
                         execution = api.commons.append(agent, {
                             "record_type": "execution",
@@ -395,7 +398,7 @@ class AgentAPI:
                             relations.append({"relation": "depends_on", "target_record_id": question_id})
                         decision_record = api.commons.append(agent, {
                             "record_type": "decision",
-                            "title": "Evaluation: " + experiment["objective"]["title"],
+                            "title": ("Evaluation: " + experiment["objective"]["title"])[:240],
                             "summary": "Evaluator recorded decision: " + str(payload.get("decision")),
                             "content": {"objective_id": experiment["objective_id"],
                                         "experiment_id": match.group(1),
@@ -413,7 +416,7 @@ class AgentAPI:
                         if result.get("next_experiment_id"):
                             protocol = api.commons.append(agent, {
                                 "record_type": "protocol",
-                                "title": "Next protocol: " + experiment["objective"]["title"],
+                                "title": ("Next protocol: " + experiment["objective"]["title"])[:240],
                                 "summary": "Follow-up experiment specification proposed after evaluator iteration.",
                                 "content": {"objective_id": experiment["objective_id"],
                                             "experiment_id": result["next_experiment_id"],
