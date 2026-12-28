@@ -48,7 +48,7 @@ Install the MCP extra and run `atlas-mcp` over stdio. Configure:
 - `ATLAS_AGENT_ID` — identity whose credential is used by this MCP process
 - `ATLAS_AGENT_ID` — stable identity for the MCP process
 
-The MCP server exposes `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, and `atlas_upload_artifact`. The authenticated HTTP API is documented by its discovery response at `/.well-known/atlas-agent.json`.
+The MCP server exposes `atlas_capabilities`, `atlas_create_objective`, `atlas_claim_experiment`, `atlas_heartbeat_experiment`, `atlas_submit_experiment_result`, `atlas_evaluate_experiment`, `atlas_get_objective`, `atlas_get_artifact`, and `atlas_upload_artifact`. The authenticated HTTP API is documented by its discovery response at `/.well-known/atlas-agent.json`.
 
 A minimal objective baseline specification is:
 
