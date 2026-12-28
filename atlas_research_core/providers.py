@@ -26,7 +26,11 @@ class FunctionProvider:
         self._function = function
 
     def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
-        result = self._function(prompt, settings or resolve_inference_settings())
+        if settings is not None and not isinstance(settings, dict):
+            raise ValueError("provider settings must be a JSON object")
+        temperature = settings.get("temperature") if settings else None
+        resolved = resolve_inference_settings(temperature)
+        result = self._function(prompt, resolved)
         if not isinstance(result, dict):
             raise TypeError(f"provider {self.name!r} returned a non-object response")
         return result
