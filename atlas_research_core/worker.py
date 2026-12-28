@@ -10,12 +10,26 @@ import argparse
 import json
 import os
 import socket
+import sqlite3
 import time
 from typing import Any
 
 from .artifact_store import ArtifactStore, artifact_store_from_env
 from .providers import ModelProvider, provider_from_env
 from .research_controller import ResearchController
+
+
+def _index_artifact(controller: ResearchController, metadata: dict[str, str], worker_id: str) -> None:
+    """Make worker-written objects discoverable through the authenticated API."""
+    with sqlite3.connect(controller.db_path, timeout=30) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS artifacts(
+            sha256 TEXT PRIMARY KEY, uri TEXT NOT NULL, content_type TEXT NOT NULL,
+            size INTEGER NOT NULL, created_by TEXT NOT NULL, created_at REAL NOT NULL)""")
+        db.execute(
+            "INSERT OR IGNORE INTO artifacts VALUES(?,?,?,?,?,?)",
+            (metadata["sha256"], metadata["uri"], metadata["content_type"],
+             int(metadata["size"]), worker_id, time.time()),
+        )
 
 
 def run_once(controller: ResearchController, provider: ModelProvider,
@@ -35,6 +49,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
         "provider": provider.name,
     }, sort_keys=True, ensure_ascii=False).encode("utf-8")
     request_artifact = artifacts.put(request_bytes, content_type="application/json")
+    _index_artifact(controller, request_artifact, worker_id)
 
     started = time.time()
     try:
@@ -64,6 +79,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
     }
     encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
     result_artifact = artifacts.put(encoded, content_type="application/json")
+    _index_artifact(controller, result_artifact, worker_id)
     result_payload["artifact_refs"] = [request_artifact["sha256"], result_artifact["sha256"]]
     controller.submit_result(experiment["id"], worker_id, result_payload)
     return {
