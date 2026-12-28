@@ -1,10 +1,9 @@
 name: Python tests
 
 on:
-  push:
-    branches: ["main", "deployment/**", "research/**", "feat/**"]
-  pull_request:
-  workflow_dispatch:
+  push: {}
+  pull_request: {}
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -29,8 +28,14 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Verify packaged MCP tools
         run: |
-          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'agent-operated research instrument' in mcp_server.atlas_read_document('README.md'); assert not mcp_server.atlas_record_preflight('{}')['valid']"
+          python -c "from atlas_research_core import mcp_server; assert 'README.md' in mcp_server.atlas_list_documents(); assert 'agent-operated research instrument' in mcp_server.atlas_read_document('README.md'); assert 'atlas_get_artifact' in mcp_server.atlas_capabilities()['operations']; assert not mcp_server.atlas_record_preflight('{}')['valid']"
           python -c "from importlib.metadata import entry_points; assert any(ep.name == 'atlas-mcp' for ep in entry_points(group='console_scripts'))"
+      - name: Run worker CLI integration smoke test
+        run: |
+          RUN_DIR="$(mktemp -d)"
+          python -c "from atlas_research_core.research_controller import ResearchController; ResearchController('$RUN_DIR/atlas.sqlite').create_objective('CI worker smoke', 'Verify worker execution', {'prompt': 'Return a JSON object with status=ok'})"
+          ATLAS_ARTIFACT_DIR="$RUN_DIR/artifacts" atlas-worker --db "$RUN_DIR/atlas.sqlite" --provider demo --max-jobs 1
+          python -c "from atlas_research_core.research_controller import ResearchController; import sys; state=ResearchController(sys.argv[1]).get_objective(sys.argv[2]); assert state['experiments'][0]['status']=='awaiting_evaluation'; assert state['experiments'][0]['result']['execution_status']=='completed'" "$RUN_DIR/atlas.sqlite" "$(python -c "from atlas_research_core.research_controller import ResearchController; import sys; print(ResearchController(sys.argv[1]).get_objective(''))" "$RUN_DIR/atlas.sqlite" 2>/dev/null || true)"
       - name: Run demo-to-ledger integration smoke test
         run: |
           RUN_DIR="$(mktemp -d)"
