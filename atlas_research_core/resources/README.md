@@ -105,6 +105,16 @@ python -m pip install ".[mcp]"
 
 Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect the research framework.
 
+## Run the ASM-001 self-modeling pilot
+
+ASM-001 is a small executable, manually mediated experiment comparing an evidence-linked capability self-model with ordinary reflection. It uses a deterministic simulated sandbox and an independent local evaluator; it does not test native Copilot/Gemini tool permissions or establish general self-knowledge. See [ASM-001-QUICKSTART.md](ASM-001-QUICKSTART.md) for the four conditions, participant workflow, scoring, and limitations.
+
+Start a run from the repository root:
+
+```bash
+python -m atlas_research_core.asm001_cli init --participant Copilot --condition atlas --seed 417 --run-dir runs/copilot-atlas
+```
+
 ## Carry a runner execution into the research ledger
 
 The historical runner can export a completed SQLite run into linked records: one retrospective `protocol` manifest, one `execution` record, one `observation` record per condition, and one `analysis` record.

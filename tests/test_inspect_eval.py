@@ -4,7 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from atlas_research_core.inspect_eval import (\n    parse_verdict, build_inspect_task, run_inspect,\n)\n
+from atlas_research_core.inspect_eval import (
+    parse_verdict, build_inspect_task, run_inspect,
+)
+
 
 class InspectEvalParsingTests(unittest.TestCase):
     def test_accepts_only_the_three_atlas_verdicts(self):
