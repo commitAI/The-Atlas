@@ -241,7 +241,8 @@ class AgentAPI:
                     if path == "/v1/research/claim":
                         if not self.authorize(agent, "worker"):
                             return
-                        return self.respond(200, {"experiment": api.research.claim(agent)})
+                        return self.respond(200, {"experiment": api.research.claim(
+                            agent, lease_seconds=payload.get("lease_seconds", 300))})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
                         if not self.authorize(agent, "worker"):
