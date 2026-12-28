@@ -12,7 +12,7 @@ Configure the API and agent credential in the MCP process environment:
 
 - `ATLAS_AGENT_API_URL` — API base URL; default `http://127.0.0.1:8787`.
 - `ATLAS_AGENT_ID` — stable identity used by this MCP process.
-- `ATLAS_AGENT_TOKEN` — bearer secret for this identity, or `ATLAS_AGENT_TOKENS` — JSON mapping of identities to distinct secrets.
+- `ATLAS_AGENT_TOKEN` — bearer secret for this identity, or `ATLAS_AGENT_TOKENS` — JSON mapping of identities to credential objects with distinct secrets and roles. Example: `{"evaluator":{"token":"...","roles":["evaluator","reader"]}}`.
 
 Start the API separately. See [AGENT_PLATFORM.md](AGENT_PLATFORM.md) for database, storage, and provider configuration.
 
@@ -61,7 +61,7 @@ MCP tools create and operate research records through the API. Actual provider c
 
 ## Security and scientific limits
 
-- Use distinct bearer secrets for coordinator, worker, and evaluator identities.
+- Use distinct bearer secrets and least-privilege roles for coordinator, worker, and evaluator identities. The API enforces role checks on create, claim, result, evaluation, and read operations.
 - Shared-token compatibility mode is weaker and should not be used for untrusted agents.
 - The API does not yet implement role scopes, tenant isolation, quotas, or a production identity service.
 - A different identity and token do not by themselves establish scientific independence; evaluator control and access to held-out data must also be independent.
