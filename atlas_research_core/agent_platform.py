@@ -283,9 +283,13 @@ class AgentAPI:
                         return self.respond(404, {"error": "route not found"})
                     finally:
                         db.close()
+                except PermissionError as exc:
+                    return self.respond(403, {"error": str(exc)})
+                except KeyError as exc:
+                    return self.respond(404, {"error": str(exc).strip("'")})
                 except ValueError as exc:
                     return self.respond(400, {"error": str(exc)})
-                except Exception as exc:
+                except Exception:
                     return self.respond(500, {"error": "internal server error"})
 
             def log_message(self, *_args):
