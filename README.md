@@ -23,7 +23,7 @@ Python 3.10+:
 
 ```bash
 python -m pip install -e '.[mcp]'
-export ATLAS_AGENT_TOKENS='{"coordinator":"replace-with-a-secret-of-at-least-16-chars","evaluator":"use-a-different-secret-of-at-least-16-chars"}'
+export ATLAS_AGENT_TOKENS='{"coordinator":{"token":"replace-with-secret-at-least-16-chars","roles":["coordinator","reader"]},"worker":{"token":"different-secret-at-least-16-chars","roles":["worker","reader"]},"evaluator":{"token":"third-secret-at-least-16-chars","roles":["evaluator","reader"]}}'
 export ATLAS_AGENT_ID="coordinator"
 python -m atlas_research_core.agent_platform --db atlas-platform.sqlite
 ```
