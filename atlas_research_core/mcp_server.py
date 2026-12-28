@@ -5,6 +5,7 @@ configured Atlas Agent API. Model inference runs in workers, not this MCP server
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -55,7 +56,10 @@ def _api_request(method: str, path: str, payload: dict[str, Any] | None = None) 
         with urllib.request.urlopen(request, timeout=60) as response:
             raw = response.read()
             content_type = response.headers.get("Content-Type", "")
-            return raw.decode("utf-8") if "application/json" not in content_type else json.loads(raw)
+            if "application/json" in content_type:
+                return json.loads(raw)
+            return {"content_type": content_type,
+                    "data_base64": base64.b64encode(raw).decode("ascii")}
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:2000]
         raise RuntimeError(f"Atlas API returned HTTP {exc.code}: {detail}") from exc
@@ -158,6 +162,12 @@ def atlas_evaluate_experiment(experiment_id: str, decision: str, evidence_json: 
 def atlas_get_objective(objective_id: str) -> dict[str, Any]:
     """Retrieve experiment lineage, results, evaluations, and lifecycle events."""
     return _api_request("GET", f"/v1/research/objectives/{objective_id}")
+
+
+@mcp.tool()
+def atlas_get_artifact(sha256: str) -> dict[str, Any]:
+    """Retrieve an artifact by its content digest; binary content is returned as base64."""
+    return _api_request("GET", f"/v1/artifacts/{sha256}")
 
 
 @mcp.tool()
