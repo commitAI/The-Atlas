@@ -1,0 +1,86 @@
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+from atlas_research_core.agent_platform import AgentAPI
+from atlas_research_core.artifact_store import FileArtifactStore
+
+
+class AgentPlatformTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = FileArtifactStore(self.temp.name + "/objects")
+        api = AgentAPI(self.temp.name + "/metadata.sqlite", "test-secret", self.store)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port)
+
+    def tearDown(self):
+        self.conn.close()
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temp.cleanup()
+
+    def request(self, method, path, payload=None, authenticated=True):
+        headers = {"Content-Type": "application/json"}
+        if authenticated:
+            headers.update({"Authorization": "Bearer test-secret", "X-Atlas-Agent": "test-agent"})
+        body = json.dumps(payload) if payload is not None else None
+        self.conn.request(method, path, body=body, headers=headers)
+        response = self.conn.getresponse()
+        raw = response.read()
+        return response.status, json.loads(raw) if response.getheader("Content-Type", "").startswith("application/json") else raw
+
+    def test_task_claim_result_and_cloud_artifact_roundtrip(self):
+        status, created = self.request("POST", "/v1/tasks", {
+            "title": "Test inference hypothesis",
+            "objective": "Check whether the inference is supported.",
+            "protocol": {"dataset": "public-test-v1", "max_iterations": 3},
+        })
+        self.assertEqual(status, 201)
+        task_id = created["task_id"]
+
+        status, claimed = self.request("POST", "/v1/tasks/claim", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(claimed["task"]["id"], task_id)
+        self.assertEqual(claimed["task"]["protocol"]["max_iterations"], 3)
+
+        status, completed = self.request("POST", f"/v1/tasks/{task_id}/results", {
+            "outcome": "inconclusive", "observations": ["test completed"],
+        })
+        self.assertEqual(status, 201)
+        digest = completed["result_artifact"]
+
+        status, artifact = self.request("GET", f"/v1/artifacts/{digest}")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(artifact)["outcome"], "inconclusive")
+
+    def test_authentication_is_required(self):
+        status, response = self.request("GET", "/v1/tasks", authenticated=False)
+        self.assertEqual(status, 401)
+        self.assertIn("error", response)
+
+    def test_agents_cannot_complete_another_agents_claim(self):
+        _, created = self.request("POST", "/v1/tasks", {
+            "title": "Ownership test", "objective": "Test claim ownership",
+        })
+        _, claimed = self.request("POST", "/v1/tasks/claim", {})
+        self.assertEqual(claimed["task"]["id"], created["task_id"])
+        # Change agent identity while retaining the valid service token.
+        self.conn.request("POST", f"/v1/tasks/{created['task_id']}/results",
+            body=json.dumps({"outcome": "done"}),
+            headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret",
+                     "X-Atlas-Agent": "different-agent"})
+        response = self.conn.getresponse()
+        body = json.loads(response.read())
+        self.assertEqual(response.status, 409)
+        self.assertIn("claimed by this agent", body["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()
