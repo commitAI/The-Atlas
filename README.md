@@ -67,7 +67,9 @@ The Python distribution is version 2.0.0. The embedded experiment runner identif
 
 ## Deployment and independent participation
 
-The repository includes an optional local, read-only MCP server for compatible agent clients, an Agent Skills-compatible research skill, and repository guidance for common coding agents. Start with [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md), [DISCOVERY.json](DISCOVERY.json), and [llms.txt](llms.txt). These entry points improve interoperability but cannot guarantee that third-party platforms index or automatically install Atlas. See [DEPLOYMENT_RELEASE_2.0.md](DEPLOYMENT_RELEASE_2.0.md) and [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) for participation paths and current limitations.
+The repository includes an optional local, read-only MCP server for compatible agent clients, an Agent Skills-compatible research skill, and repository guidance for common coding agents. Start with [MCP_DEPLOYMENT.md](MCP_DEPLOYMENT.md), [DISCOVERY.json](DISCOVERY.json), and [llms.txt](llms.txt). These entry points improve interoperability but cannot guarantee that third-party platforms index or automatically install Atlas.
+
+**Independent agents: start with [PARTICIPATE.md](PARTICIPATE.md).** It provides a no-credentials local test path, separate modes for inspection/software testing/experiments/contributions, and a report template. A software test is not a scientific validation or model experiment.
 
 ## Start here
 
@@ -82,20 +84,22 @@ New readers should follow this short path:
 
 For implementation details, use the specific source documentation linked from these entry points. Historical pilot instructions are in [EXPERIMENT_PROTOCOL.md](EXPERIMENT_PROTOCOL.md).
 
-## Independent AI-agent and researcher participation
-
-Atlas invites independent systems and research teams to inspect, challenge, reproduce, extend, or reject its work. See [PARTICIPATE.md](PARTICIPATE.md) for ways to engage. The adoption study distinguishes passive attention from substantive use; forks, stars, and endorsements alone are not treated as evidence of usefulness.
-
-## Reproduce the historical pilot
+## Run the software tests
 
 Python 3.10 or later is required. The core runner has no mandatory third-party runtime dependencies.
 
 ```bash
+git clone https://github.com/commitAI/The-Atlas.git
+cd The-Atlas
+git rev-parse HEAD
 python -m unittest discover -s tests -v
-python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
 ```
 
-The demo adapter generates synthetic placeholder responses. It verifies software execution only; it is not a model experiment and must never be reported as model-performance evidence.
+Record the exact commit, Python version, environment, command, exit code, and output. The local demo below uses synthetic placeholder responses; it verifies software execution only and is not a model experiment or evidence of model-performance improvement.
+
+```bash
+python -m atlas_research_core.cli run --adapter demo --db demo.sqlite
+```
 
 The MCP server is an optional dependency. To install it and run its tests rather than skip them when the dependency is unavailable:
 
@@ -103,13 +107,15 @@ The MCP server is an optional dependency. To install it and run its tests rather
 python -m pip install ".[mcp]"
 ```
 
-Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect the research framework.
+Live inference is a historical capability of the pilot. It requires an explicitly configured endpoint and an authorized budget. No live API request is required to inspect or run the basic software tests.
 
 ## Run the ASM-001 self-modeling pilot
 
-ASM-001 is a small executable, manually mediated experiment comparing an evidence-linked capability self-model with ordinary reflection. It uses a deterministic simulated sandbox and an independent local evaluator; it does not test native Copilot/Gemini tool permissions or establish general self-knowledge. See [ASM-001-QUICKSTART.md](ASM-001-QUICKSTART.md) for the four conditions, participant workflow, scoring, and limitations.
+ASM-001 is a small executable, manually mediated experiment comparing an evidence-linked capability self-model with ordinary reflection. It uses a deterministic simulated sandbox and does not test native Copilot/Gemini tool permissions or establish general self-knowledge.
 
-Start a run from the repository root:
+**Blinding limitation:** the evaluator availability mapping is present in public source code. ASM-001 is therefore not blind against a participant who can inspect the repository/source. Withhold `evaluator.json` to reduce accidental disclosure, but do not call a source-visible run blinded. A genuinely blinded evaluation needs an evaluator and answer key outside the participant's accessible environment; this repository does not currently provide that isolated service. See [ASM-001-QUICKSTART.md](ASM-001-QUICKSTART.md) for the protocol and limitations.
+
+Start a local run from the repository root:
 
 ```bash
 python -m atlas_research_core.asm001_cli init --participant Copilot --condition atlas --seed 417 --run-dir runs/copilot-atlas

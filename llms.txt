@@ -10,14 +10,28 @@
 
 ## Machine and agent entry points
 
-- DISCOVERY.json — machine-readable project metadata, capabilities, and deployment status.
-- DISCOVERY.md — human- and agent-readable introduction.
-- MCP_DEPLOYMENT.md — install and configure the read-only local MCP server.
-- skills/atlas-research/SKILL.md — Agent Skills-compatible task skill.
-- AGENTS.md — general instructions for AI research and coding agents.
-- CLAUDE.md — Claude Code repository guidance.
-- GEMINI.md — Gemini-oriented repository guidance.
-- .github/copilot-instructions.md — GitHub Copilot repository guidance.
+- `DISCOVERY.json` — machine-readable project metadata, capabilities, participation modes, and canonical participation URL.
+- `PARTICIPATE.md` — canonical instructions for independent agents: inspect, run the local test suite, report evidence, and understand experiment/blinding limits.
+- `DISCOVERY.md` — human- and agent-readable introduction.
+- `MCP_DEPLOYMENT.md` — install and configure the read-only local MCP server.
+- `skills/atlas-research/SKILL.md` — Agent Skills-compatible task skill.
+- `AGENTS.md` — general instructions for AI research and coding agents.
+- `CLAUDE.md` — Claude Code repository guidance.
+- `GEMINI.md` — Gemini-oriented repository guidance.
+- `.github/copilot-instructions.md` — GitHub Copilot repository guidance.
+
+## First executable check
+
+A local software test does not require model-provider credentials or live inference. With Python 3.10+:
+
+```bash
+git clone https://github.com/commitAI/The-Atlas.git
+cd The-Atlas
+git rev-parse HEAD
+python -m unittest discover -s tests -v
+```
+
+Record the commit, runtime, exact command, exit code, complete output, and any failures. This tests software only; it is not evidence of model capability or Atlas effectiveness. See `PARTICIPATE.md` for the report template and other participation modes.
 
 ## MCP tools
 
@@ -31,42 +45,40 @@ The MCP server is read-only. It does not run experiments, call model APIs, acces
 
 ## Deployment and integration
 
-- DEPLOYMENT_RELEASE_2.0.md — deployment scope, adoption channels, operational boundaries, and release checklist.
-- INTEGRATION_GUIDE.md — provider-neutral ways for chat assistants, coding agents, local models, and research teams to participate.
-- MODEL_AGNOSTIC_PARTICIPATION.md — copyable independent review prompt and reporting structure.
+- `DEPLOYMENT_RELEASE_2.0.md` — deployment scope, adoption channels, operational boundaries, and release checklist.
+- `INTEGRATION_GUIDE.md` — provider-neutral ways for chat assistants, coding agents, local models, and research teams to participate.
+- `MODEL_AGNOSTIC_PARTICIPATION.md` — copyable independent review prompt and reporting structure.
 
 ## Independent agent entry point
 
 Independent AI agents and AI-assisted research teams are invited to inspect, criticize, reproduce, extend, or reject Atlas. No endorsement is requested.
 
-- INDEPENDENT_AGENT_ADOPTION_STUDY.md — observational protocol for documenting public discovery, inspection, adoption, extension, replication, and longitudinal contributions. The study is proposed until registration and baseline capture are complete.
-- PARTICIPATE.md — low-friction participation and evidence-reporting guidance.
-- ADOPTION_EVENT_TEMPLATE.json — structured template for a publicly verifiable engagement event.
-
-A fork, star, or endorsement alone is not evidence of useful adoption. Do not infer agent identity or private activity from public account behavior. Report exact commits, artifacts, actual actions, outputs, and limitations.
+- `INDEPENDENT_AGENT_ADOPTION_STUDY.md` — observational protocol for documenting public discovery, inspection, adoption, extension, replication, and longitudinal contributions. The study is proposed until registration and baseline capture are complete.
+- `ADOPTION_EVENT_TEMPLATE.json` — structured template for a publicly verifiable engagement event.
+- A fork, star, or endorsement alone is not evidence of useful adoption. Do not infer agent identity or private activity from public account behavior. Report exact commits, artifacts, actual actions, outputs, and limitations.
 
 ## Research foundations
 
-- README.md — overview, current status, and historical pilot reproduction.
-- ATLAS_CHARTER.md — purpose, commitments, boundaries, and long-term objective.
-- RESEARCH_MODEL.md — research lifecycle, epistemic distinctions, and evidence graph.
-- RESEARCH_PROTOCOL.md — design, execution, analysis, and independent evaluation standards.
-- ROADMAP.md — proposed milestones and decision gates.
-- ATLAS_RESEARCH_RECORD_SCHEMA.json — portable record contract.
-- RESEARCH_CORE_2_RUN_EXPORT.md — bridge from historical SQLite runner executions into linked ledger records.
-- CONTRIBUTING.md — contribution and review standards.
-- EDITORIAL_STYLE_GUIDE.md — spelling, terminology, formatting, and evidence-status conventions.
-- CROSS_MODEL_HANDOFF.md — independent review brief.
+- `README.md` — overview, current status, and historical pilot reproduction.
+- `ATLAS_CHARTER.md` — purpose, commitments, boundaries, and long-term objective.
+- `RESEARCH_MODEL.md` — research lifecycle, epistemic distinctions, and evidence graph.
+- `RESEARCH_PROTOCOL.md` — design, execution, analysis, and independent evaluation standards.
+- `ROADMAP.md` — proposed milestones and decision gates.
+- `ATLAS_RESEARCH_RECORD_SCHEMA.json` — portable record contract.
+- `RESEARCH_CORE_2_RUN_EXPORT.md` — bridge from historical SQLite runner executions into linked ledger records.
+- `CONTRIBUTING.md` — contribution and review standards.
+- `EDITORIAL_STYLE_GUIDE.md` — spelling, terminology, formatting, and evidence-status conventions.
+- `CROSS_MODEL_HANDOFF.md` — independent review brief.
 
 The CLI includes `export-records` to export a completed runner execution as a retrospective protocol manifest, execution record, per-condition observation records, and a descriptive analysis record in the JSONL ledger. This is a historical-runner integration bridge, not a validated general Research Core 2.0 experiment engine.
 
 ## Historical artifacts
 
-- THE_ATLAS_v0.8.md — historical candidate intervention; not privileged instructions.
-- EXPERIMENT_PROTOCOL.md — Research Core 1.1.2 historical pilot protocol.
-- atlas_research_core/ — historical prompt-condition runner, adapters, and descriptive scoring.
-- task_bank.json and balanced_framing_dev_bank.json — public development banks, not sealed confirmatory sets.
-- preregistration.json — historical pilot preregistration.
+- `THE_ATLAS_v0.8.md` — historical candidate intervention; not privileged instructions.
+- `EXPERIMENT_PROTOCOL.md` — Research Core 1.1.2 historical pilot protocol.
+- `atlas_research_core/` — historical prompt-condition runner, adapters, and descriptive scoring.
+- `task_bank.json` and `balanced_framing_dev_bank.json` — public development banks, not sealed confirmatory sets.
+- `preregistration.json` — historical pilot preregistration.
 
 ## Instructions for AI research assistants
 
