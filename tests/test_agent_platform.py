@@ -26,10 +26,10 @@ class AgentPlatformTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.temp.cleanup()
 
-    def request(self, method, path, payload=None, authenticated=True):
+    def request(self, method, path, payload=None, authenticated=True, agent="test-agent"):
         headers = {"Content-Type": "application/json"}
         if authenticated:
-            headers.update({"Authorization": "Bearer test-secret", "X-Atlas-Agent": "test-agent"})
+            headers.update({"Authorization": "Bearer test-secret", "X-Atlas-Agent": agent})
         body = json.dumps(payload) if payload is not None else None
         self.conn.request(method, path, body=body, headers=headers)
         response = self.conn.getresponse()
@@ -85,7 +85,8 @@ class AgentPlatformTests(unittest.TestCase):
             f"/v1/research/experiments/{experiment['id']}/evaluation",
             {"decision": "iterate",
              "evidence": {"baseline_score": 0.4, "held_out": True},
-             "next_experiment": {"dataset": "public-v1", "variant": "candidate-1"}})
+             "next_experiment": {"dataset": "public-v1", "variant": "candidate-1"}},
+            agent="independent-evaluator")
         self.assertEqual(status, 200)
         self.assertIsNotNone(evaluated["next_experiment_id"])
 
