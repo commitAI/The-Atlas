@@ -66,7 +66,7 @@ export ATLAS_EVALUATOR="your-installed-evaluator-plugin"
 atlas-remote-evaluator --max-jobs 1
 ```
 
-The evaluator credential must have the `evaluator` role and must be distinct from the worker credential. The pending-evaluation endpoint is evaluator-only. The runner is a plugin host, not a built-in scientific judge: the evaluator implementation determines the quality and independence of its assessment. Multiple evaluator processes may see the same pending item; the coordinator accepts only the first valid decision, so use one evaluator process per queue until evaluator leases are implemented.
+The evaluator credential must have the `evaluator` role and must be distinct from the worker credential. Evaluators atomically claim one pending experiment, renew its bounded lease while judging, and submit only while they still own a live lease. Expired leases can be reclaimed; concurrent evaluators cannot claim the same active evaluation. The runner is a plugin host, not a built-in scientific judge: the evaluator implementation determines the quality and independence of its assessment.
 
 ## Agent operations
 
