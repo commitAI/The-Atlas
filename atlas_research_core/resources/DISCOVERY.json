@@ -47,7 +47,8 @@
     "preflight_research_record_structure",
     "append_attributed_shared_research_contributions",
     "browse_and_retrieve_shared_research_records",
-    "verify_append_only_research_hash_chain"
+    "verify_append_only_research_hash_chain",
+    "automatically_record_objective_execution_and_evaluation_contributions"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
@@ -61,7 +62,7 @@
   "authentication": "ATLAS_AGENT_TOKENS maps agent identities to bearer tokens and roles. Legacy shared-token modes are compatibility paths and provide weaker isolation.",
   "side_effects": "Persistent research writes and configured network inference; live provider calls may incur costs. No arbitrary task-supplied code execution.",
   "model_agnostic": true,
-  "status": "Experimental reference implementation. Includes an append-only shared research record stream with agent attribution, hash-linked provenance, browse/retrieve APIs, and MCP contribution tools; also includes research objectives, leased workers/evaluators, and content-addressed artifacts.",
+  "status": "Experimental reference implementation. Agent contributions are persisted in a shared append-only research corpus; objective creation, worker execution, and evaluator decisions are automatically recorded with authenticated attribution and hash-linked provenance. HTTP/MCP browse, retrieve, and chain verification are available.",
   "limits": [
     "No hosted public deployment or infrastructure provisioning",
     "No enforceable provider token or monetary budget accounting",
