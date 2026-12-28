@@ -27,9 +27,6 @@ def run_once(controller: ResearchController, provider: ModelProvider,
 
     spec = experiment["spec"]
     prompt = spec.get("prompt")
-    if not isinstance(prompt, str) or not prompt.strip():
-        raise ValueError("experiment spec must contain a non-empty 'prompt' string")
-
     request_bytes = json.dumps({
         "experiment_id": experiment["id"],
         "objective_id": experiment["objective_id"],
@@ -41,6 +38,8 @@ def run_once(controller: ResearchController, provider: ModelProvider,
 
     started = time.time()
     try:
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("experiment spec must contain a non-empty 'prompt' string")
         response = provider.generate(prompt, spec.get("settings"))
         outcome = "completed"
         error = None
