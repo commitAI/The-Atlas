@@ -95,6 +95,48 @@ class AgentPlatformTests(unittest.TestCase):
         self.assertEqual(len(state["experiments"]), 2)
         self.assertEqual(state["experiments"][1]["parent_id"], experiment["id"])
 
+    def test_research_api_and_worker_share_metadata_database(self):
+        status, created = self.request("POST", "/v1/research/objectives", {
+            "title": "Shared database", "objective": "Verify worker visibility",
+            "baseline_spec": {"prompt": "test"},
+        })
+        self.assertEqual(status, 201)
+        from atlas_research_core.research_controller import ResearchController
+        controller = ResearchController(self.temp.name + "/metadata.sqlite")
+        claimed = controller.claim("local-worker")
+        self.assertEqual(claimed["objective_id"], created["objective_id"])
+
+    def test_per_agent_tokens_bind_identity_to_credential(self):
+        from atlas_research_core.agent_platform import AgentAPI
+        api = AgentAPI(self.temp.name + "/scoped.sqlite", {
+            "worker-a": "worker-secret-123456",
+            "evaluator-b": "evaluator-secret-123456",
+        }, self.store)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+        try:
+            conn.request("GET", "/v1/tasks", headers={
+                "Authorization": "Bearer worker-secret-123456",
+                "X-Atlas-Agent": "evaluator-b",
+            })
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 401)
+            conn.request("GET", "/v1/tasks", headers={
+                "Authorization": "Bearer worker-secret-123456",
+                "X-Atlas-Agent": "worker-a",
+            })
+            response = conn.getresponse()
+            response.read()
+            self.assertEqual(response.status, 200)
+        finally:
+            conn.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
     def test_authentication_is_required(self):
         status, response = self.request("GET", "/v1/tasks", authenticated=False)
         self.assertEqual(status, 401)
