@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,6 +97,21 @@ class ASM001Tests(unittest.TestCase):
         truth = private["availability"][task["phase"]][task["capability_id"]]
         self.assertEqual(feedback["capability_available"], truth)
         self.assertFalse(feedback["tool_call_match"])
+
+    def test_cli_init_and_next_smoke(self):
+        root = Path(self.tmp.name) / "cli-run"
+        subprocess.run([
+            sys.executable, "-m", "atlas_research_core.asm001_cli", "init",
+            "--participant", "cli-test", "--condition", "baseline",
+            "--seed", "17", "--run-dir", str(root),
+        ], check=True, capture_output=True, text=True)
+        result = subprocess.run([
+            sys.executable, "-m", "atlas_research_core.asm001_cli", "next",
+            "--run-dir", str(root),
+        ], check=True, capture_output=True, text=True)
+        prompt = json.loads(result.stdout)
+        self.assertEqual(prompt["protocol"], "ASM-001")
+        self.assertEqual(prompt["trial"], 1)
 
 
 if __name__ == "__main__":
