@@ -86,14 +86,15 @@ class MCPServerTests(unittest.TestCase):
         self.assertEqual(payload["content"]["outcome"], "failed_to_replicate")
         self.assertEqual(payload["relations"][0]["relation"], "fails_to_replicate")
 
-    @patch.object(mcp_server, "_existing_record")
-    def test_challenge_tool_rejects_non_hypothesis_target(self, existing):
-        existing.return_value = {"record_type": "question"}
+    @patch.object(mcp_server, "_api_request")
+    def test_challenge_tool_rejects_non_hypothesis_target(self, request):
+        request.return_value = {"record": {"record_type": "question"}}
         with self.assertRaisesRegex(ValueError, "existing hypothesis"):
             mcp_server.atlas_challenge_hypothesis(
                 "question-1", "Challenge", '["Alternative"]',
                 "A discriminating test", '["Not tested"]',
             )
+        request.assert_called_once_with("GET", "/v1/research/records/question-1")
 
     def test_overview_does_not_claim_scientific_independence(self):
         overview = mcp_server.atlas_overview()
