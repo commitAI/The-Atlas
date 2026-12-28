@@ -48,6 +48,9 @@ class ResearchControllerTests(unittest.TestCase):
         job = self.controller.claim("worker-a")
         with self.assertRaises(PermissionError):
             self.controller.submit_result(job["id"], "worker-b", {"score": 1})
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (job["id"],))
+            db.commit()
         with self.assertRaises(PermissionError):
             self.controller.submit_result(job["id"], "worker-a", {"score": 1})
 
