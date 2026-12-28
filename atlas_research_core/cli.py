@@ -4,6 +4,7 @@ from .runner import execute, summary, export_blind, export_condition_key
 from .adapters import demo, openai_compatible
 from .ledger import verify_ledger
 from .records import export_run_records
+from .evidence import validate_file
 
 
 def main():
@@ -38,6 +39,8 @@ def main():
     key.add_argument("--output", default="condition_key.csv")
     ledger = commands.add_parser("verify-ledger", help="verify an Atlas JSONL research ledger")
     ledger.add_argument("--path", default="atlas_research.jsonl")
+    evidence = commands.add_parser("validate-evidence", help="validate the evidence status declared for one claim")
+    evidence.add_argument("--path", required=True, help="path to an evidence assessment JSON file")
     export_records = commands.add_parser(
         "export-records", help="export a completed runner execution to linked Atlas research records"
     )
@@ -89,6 +92,11 @@ def main():
         print("Wrote " + args.output)
     elif args.action == "verify-ledger":
         print(json.dumps(verify_ledger(args.path), indent=2))
+    elif args.action == "validate-evidence":
+        result = validate_file(args.path)
+        print(json.dumps(result, indent=2))
+        if not result["valid"]:
+            raise SystemExit(1)
     else:
         exported = export_run_records(args.db, args.run_id, args.ledger)
         print(json.dumps({"ledger": args.ledger, "exported_records": exported}, indent=2))
