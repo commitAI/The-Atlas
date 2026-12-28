@@ -134,6 +134,9 @@ class AgentAPI:
 
             def authenticate(self):
                 supplied = self.headers.get("Authorization", "")
+                if not supplied:
+                    self.respond(401, {"error": "valid bearer token required"})
+                    return None
                 agent = self.headers.get("X-Atlas-Agent", "").strip()
                 if not agent or len(agent) > 128:
                     self.respond(400, {"error": "X-Atlas-Agent header (1-128 chars) required"})
