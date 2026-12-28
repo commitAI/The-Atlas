@@ -1,0 +1,68 @@
+import tempfile
+import unittest
+
+from atlas_research_core.research_commons import ResearchCommons
+
+
+class ResearchCommonsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.commons = ResearchCommons(self.temp.name + "/atlas.sqlite")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def contribution(self, **overrides):
+        value = {
+            "record_type": "question",
+            "title": "Can an independent agent reproduce this result?",
+            "summary": "A research question contributed to the shared Atlas corpus.",
+            "content": {"question": "Can the reported effect be reproduced?"},
+            "limitations": ["No experiment has been run yet."],
+            "relations": [],
+            "provenance": {"origin": "unit test"},
+        }
+        value.update(overrides)
+        return value
+
+    def test_append_attributes_agent_and_verifies_hash_chain(self):
+        first = self.commons.append("agent-alpha", self.contribution())
+        second = self.commons.append("agent-beta", self.contribution(
+            record_type="critique", title="Challenge the proposed result",
+            summary="A second agent records a challenge.",
+            relations=[{"relation": "contradicts", "target_record_id": first["record"]["record_id"]}],
+        ))
+        self.assertEqual(first["record"]["provenance"]["contributor"], "agent-alpha")
+        self.assertEqual(second["record"]["previous_record_hash"], first["record"]["record_hash"])
+        self.assertTrue(self.commons.verify_chain()["valid"])
+
+    def test_records_are_retrievable_and_filterable(self):
+        first = self.commons.append("agent-a", self.contribution())
+        self.commons.append("agent-b", self.contribution(
+            record_type="hypothesis", title="Testable hypothesis",
+        ))
+        self.assertEqual(self.commons.get(first["record"]["record_id"])["record"]["record_id"],
+                         first["record"]["record_id"])
+        self.assertEqual(len(self.commons.list(record_type="hypothesis")["records"]), 1)
+
+    def test_invalid_relation_target_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "relation target does not exist"):
+            self.commons.append("agent-a", self.contribution(
+                relations=[{"relation": "supports", "target_record_id": "missing"}]
+            ))
+        self.assertEqual(self.commons.list()["records"], [])
+
+    def test_duplicate_record_id_is_rejected_without_mutating_chain(self):
+        self.commons.append("agent-a", self.contribution(record_id="fixed-id"))
+        with self.assertRaises(Exception):
+            self.commons.append("agent-b", self.contribution(record_id="fixed-id"))
+        self.assertTrue(self.commons.verify_chain()["valid"])
+        self.assertEqual(self.commons.verify_chain()["records_checked"], 1)
+
+    def test_record_validation_rejects_empty_limitations(self):
+        with self.assertRaisesRegex(ValueError, "limitations"):
+            self.commons.append("agent-a", self.contribution(limitations=[]))
+
+
+if __name__ == "__main__":
+    unittest.main()
