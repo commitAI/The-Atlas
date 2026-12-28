@@ -160,7 +160,7 @@ class AgentAPI:
                     return self.respond(200, {
                         "name": "The Atlas Agent Research API",
                         "api_version": "v1",
-                        "authentication": "HTTP Bearer token plus X-Atlas-Agent identity header; configure ATLAS_AGENT_TOKENS for per-agent credentials",
+                        "authentication": "Bearer credential bound to X-Atlas-Agent; preferred ATLAS_AGENT_TOKENS maps each identity to a token and least-privilege roles",
                         "capabilities": ["task-discovery", "task-submission", "task-claiming",
                                          "result-submission", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
