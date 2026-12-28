@@ -222,6 +222,39 @@ class ResearchCommons:
             db.close()
 
 
+
+    def search(self, query, *, limit=50, after_sequence=0, record_type=None):
+        if not isinstance(query, str) or not query.strip() or len(query) > 200:
+            raise ValueError("query must be 1-200 characters")
+        import re
+        terms = re.findall(r"[a-z0-9_-]+", query.lower())
+        if not terms or len(terms) > 8:
+            raise ValueError("query must contain 1-8 searchable terms")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise ValueError("limit must be 1-100")
+        if not isinstance(after_sequence, int) or isinstance(after_sequence, bool) or after_sequence < 0:
+            raise ValueError("after_sequence must be a non-negative integer")
+        if record_type is not None and record_type not in RECORD_TYPES:
+            raise ValueError("unknown record_type")
+        clauses = ["sequence>?"] + ["lower(record_json) LIKE ?" for _ in terms]
+        parameters = [after_sequence] + ["%" + term + "%" for term in terms]
+        if record_type:
+            clauses.append("record_type=?")
+            parameters.append(record_type)
+        parameters.append(limit)
+        db = connect_database(self.db_path, timeout=30)
+        try:
+            rows = db.execute(
+                "SELECT sequence,record_json FROM research_records WHERE " +
+                " AND ".join(clauses) + " ORDER BY sequence LIMIT ?",
+                parameters,
+            ).fetchall()
+            items = [{"sequence": row["sequence"], "record": json.loads(row["record_json"])} for row in rows]
+            return {"records": items, "next_sequence": items[-1]["sequence"] if items else after_sequence,
+                    "search_mode": "case-insensitive AND keyword matching; not semantic search"}
+        finally:
+            db.close()
+
     def list_for_objective(self, objective_id):
         db = connect_database(self.db_path, timeout=30)
         try:
