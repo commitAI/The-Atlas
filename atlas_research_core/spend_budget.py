@@ -213,8 +213,9 @@ class SpendBudget:
         now = time.time()
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
+            lock = " FOR UPDATE" if is_postgres(self.db_path) else ""
             row = db.execute(
-                "SELECT * FROM experiment_spend_reservations WHERE experiment_id=?",
+                "SELECT * FROM experiment_spend_reservations WHERE experiment_id=?" + lock,
                 (experiment_id,),
             ).fetchone()
             if row is None:
