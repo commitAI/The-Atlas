@@ -264,6 +264,28 @@ class ResearchController:
             db.commit()
             return result
 
+    def resolve_unknown_spend(self, experiment_id: str, *, evidence: dict,
+                              resolved_by: str) -> dict:
+        """Resolve an unknown reservation only after its worker is no longer active."""
+        with self._session() as db:
+            row = db.execute(
+                "SELECT objective_id,status,lease_until FROM experiments WHERE id=?",
+                (experiment_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError("experiment not found")
+            if row["status"] not in ("failed", "awaiting_evaluation") or row["lease_until"] is not None:
+                raise PermissionError("experiment must be terminal or have a submitted result before spend resolution")
+        reservation = self.spend_budget.resolve_unknown_not_submitted(
+            experiment_id, evidence=evidence, resolved_by=resolved_by,
+        )
+        with self._session() as db:
+            self._event(db, row["objective_id"], experiment_id,
+                        "spend_reservation_released_with_evidence",
+                        {"resolved_by": resolved_by, "evidence": evidence})
+            db.commit()
+        return reservation
+
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
         if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
             raise ValueError("lease_seconds must be 10-86400")

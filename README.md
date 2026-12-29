@@ -68,7 +68,7 @@ The authenticated HTTP API publishes its discovery response at `/.well-known/atl
 
 ## Current limits
 
-Atlas is experimental reference software, not a hosted public service. It does not currently provide enforceable provider cost/token budgets, sandboxed arbitrary-code execution, autonomous hypothesis generation, a sealed benchmark custody service, or a trusted independent scientific evaluator. Distinct worker/evaluator credentials and leases are operational controls, not proof of scientific independence.
+Atlas is experimental reference software, not a hosted public service. It does not currently provide sandboxed arbitrary-code execution, autonomous hypothesis generation, a sealed benchmark custody service, or a trusted independent scientific evaluator. Transactional objective spend reservations and provider reconciliation are implemented, but unattended paid execution still requires deployment-specific credentials, provider support, and operational validation. Distinct worker/evaluator credentials and leases are operational controls, not proof of scientific independence.
 
 Live inference and external services can incur costs. Use only explicitly authorized credentials and infrastructure.
 
@@ -104,7 +104,7 @@ The routing setting accepts OpenRouter provider preferences as a JSON object. If
 
 Optional attribution headers can be set with `OPENROUTER_HTTP_REFERER` and `OPENROUTER_APP_TITLE`. The response artifact preserves the requested and returned model identifiers, OpenRouter generation ID, request ID, provider-routing preferences, finish reason, and returned usage data (including cost when supplied by OpenRouter). The generation ID can be used to audit the serving provider and final billing in OpenRouter's generation history.
 
-Atlas records usage metadata but does not yet enforce an objective-level monetary budget. Set account/key limits in OpenRouter and keep experiments bounded until Atlas's transactional budget enforcement is implemented. Model and provider availability, pricing, and data handling are determined by OpenRouter and the selected upstream endpoint; review them before running research involving sensitive data.
+Atlas enforces configured objective-level monetary budgets through transactional worst-case reservations and authoritative settlement. Unknown provider outcomes retain their full reservation until reconciled. Keep independent account/key limits in OpenRouter as a separate safety layer. Model and provider availability, pricing, and data handling are determined by OpenRouter and the selected upstream endpoint; review them before running research involving sensitive data.
 
 
 ### Per-experiment OpenRouter request ceilings
@@ -127,7 +127,7 @@ Experiment specifications may include provider request controls under `settings`
 
 `max_tokens` caps generated output tokens for a request. `max_price` is passed to OpenRouter's provider routing preferences as a per-unit price ceiling for the supported `prompt`, `completion`, `request`, and `image` fields. Values must be finite and non-negative. If an environment-level `ATLAS_OPENROUTER_PROVIDER_ROUTING` already sets a ceiling, an experiment may tighten it but cannot loosen it. Invalid controls fail before the network request.
 
-These controls constrain an individual request and provider selection; they do **not** enforce a cumulative objective budget or guarantee a fixed total request cost. Objective-level transactional reservations and authoritative settlement remain separate work tracked in [issue #51](https://github.com/commitAI/The-Atlas/issues/51). Keep provider/account spend limits in place until that coordinator-level control is implemented.
+These controls constrain an individual request and provider selection; they do **not** replace the objective-level transactional budget. Atlas reserves the configured maximum request amount before granting a worker lease and settles only from authoritative provider cost metadata. Unknown or interrupted requests remain reserved until reconciliation.
 
 
 ### OpenRouter model discovery
@@ -154,7 +154,24 @@ selection and policy code. It deliberately does not choose a model, create a
 key, read credentials, or make inference calls.
 
 
-### Transactional spend ledger foundation
+### Transactional experiment spend budgets
+
+Objective creation accepts both `max_cost_usd` and `max_request_cost_usd`.
+The coordinator reserves the maximum request amount in the same transaction as
+the worker lease, then settles from authoritative provider metadata. Unknown
+outcomes remain reserved; expired leases are not blindly retried.
+
+A coordinator can release an unknown reservation only with explicit,
+auditable evidence that the transport failed before any provider request bytes
+could be written. A provider lookup returning no generation is **not** proof
+that no request was submitted. The authenticated API endpoint is
+`POST /v1/research/experiments/{experiment_id}/resolve-not-submitted`.
+Its evidence object must contain kind `transport_failure_before_request_write`,
+a trace/log `reference`, and a specific `detail`. Only coordinator credentials
+may invoke the endpoint, and only after the experiment is no longer running; resolver identity and evidence are persisted in both the reservation and the coordinator event log.
+
+The Python test workflow provisions PostgreSQL 16 and enables spend-ledger
+concurrency tests with `ATLAS_TEST_POSTGRES_URL`.
 
 The spend ledger stores USD values as integer micro-USD and supports atomic
 objective budgets, idempotent experiment reservations, authoritative settlement,
