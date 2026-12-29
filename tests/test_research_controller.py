@@ -41,7 +41,9 @@ class ResearchControllerTests(unittest.TestCase):
         budget.set_budget(self.objective_id, "1.00")
         with self.controller._connect() as db:
             db.execute("UPDATE experiments SET spec_json=? WHERE id=?",
-                       ('{"prompt":"bounded","max_request_cost_usd":"0.40"}', self.baseline_id))
+                       ('{"prompt":"bounded"}', self.baseline_id))
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
             db.commit()
         job = self.controller.claim("worker-budgeted")
         self.assertEqual(job["spend_reservation"]["reserved_cost_usd"], "0.400000")
