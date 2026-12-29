@@ -109,13 +109,21 @@ class AgentAPI:
                 item.get("target_record_id") for item in relations
                 if isinstance(item, dict) and item.get("relation") == "contradicts"
             )
+            provenance = payload.get("provenance")
+            if provenance is None:
+                provenance = {}
+                payload["provenance"] = provenance
+            if not isinstance(provenance, dict):
+                raise ValueError("challenge provenance must be an object")
             for target_id in set(targets):
+                if not isinstance(target_id, str) or not target_id:
+                    raise ValueError("challenge target_hypothesis_record_id must be a non-empty record ID")
                 target = self.commons.get(target_id)["record"]
                 if target.get("record_type") == "hypothesis":
                     author = target.get("provenance", {}).get("contributor")
                     if author == agent:
                         raise ValueError("an agent cannot challenge its own hypothesis; use a different authenticated identity")
-                    payload.setdefault("provenance", {})["independence_status"] = (
+                    provenance["independence_status"] = (
                         "Distinct authenticated identity from hypothesis author; scientific independence is not established."
                     )
 
@@ -124,9 +132,9 @@ class AgentAPI:
 
         hypothesis_id = content.get("target_hypothesis_record_id")
         execution_id = content.get("execution_record_id")
-        if not isinstance(hypothesis_id, str) or not hypothesis_id:
-            raise ValueError("replication requires target_hypothesis_record_id")
-        if not isinstance(execution_id, str) or not execution_id:
+        if not isinstance(hypothesis_id, str) or not hypothesis_id or len(hypothesis_id) > 128:
+            raise ValueError("replication requires a valid target_hypothesis_record_id")
+        if not isinstance(execution_id, str) or not execution_id or len(execution_id) > 128:
             raise ValueError("replication requires execution_record_id linked to a completed Atlas execution")
 
         hypothesis_entry = self.commons.get(hypothesis_id)
@@ -157,6 +165,8 @@ class AgentAPI:
         artifact_refs = result.get("artifact_refs")
         if not isinstance(artifact_refs, list) or not artifact_refs:
             raise ValueError("replication requires a linked execution with preserved evidence artifacts")
+        if execution.get("provenance", {}).get("artifact_hashes") != artifact_refs:
+            raise ValueError("execution artifact references do not match its recorded provenance")
         verify_artifacts(self.artifacts, result)
 
         provenance = payload.setdefault("provenance", {})
