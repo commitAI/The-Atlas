@@ -1,7 +1,6 @@
-"""Typed contribution builders for hypothesis, challenge, and replication records.
+"""Typed builders for hypothesis, challenge, and evidence-linked replication records.
 
-These helpers standardize the shape of agent-to-agent research contributions.
-They do not assess scientific quality or establish that a claim is true.
+These builders standardize contributions. They do not determine scientific truth.
 """
 from __future__ import annotations
 
@@ -69,7 +68,7 @@ def build_challenge(
     alternative_explanations: list[str], discriminating_test: str,
     limitations: list[str],
 ) -> dict[str, Any]:
-    """Build a critique explicitly linked to the hypothesis it challenges."""
+    """Build a challenge; API validation enforces a different authenticated identity."""
     hypothesis_record_id = _text(hypothesis_record_id, "hypothesis_record_id", 128)
     challenge = _text(challenge, "challenge", 4000)
     alternatives = _strings(alternative_explanations, "alternative_explanations")
@@ -86,16 +85,21 @@ def build_challenge(
         },
         "limitations": _limitations(limitations),
         "relations": [{"relation": "contradicts", "target_record_id": hypothesis_record_id}],
-        "provenance": {"origin": "Structured Atlas independent challenge"},
+        "provenance": {
+            "origin": "Structured Atlas challenge contribution",
+            "independence_status": "Not established; distinct authenticated identity is checked by the API.",
+        },
     }
 
 
 def build_replication(
-    *, hypothesis_record_id: str, outcome: str, protocol: dict[str, Any],
-    evidence: dict[str, Any], deviations: list[str], limitations: list[str],
+    *, hypothesis_record_id: str, execution_record_id: str, outcome: str,
+    protocol: dict[str, Any], evidence: dict[str, Any],
+    deviations: list[str], limitations: list[str],
 ) -> dict[str, Any]:
-    """Build a replication record while preserving failed and inconclusive outcomes."""
+    """Build an agent-reported replication claim linked to an actual Atlas execution."""
     hypothesis_record_id = _text(hypothesis_record_id, "hypothesis_record_id", 128)
+    execution_record_id = _text(execution_record_id, "execution_record_id", 128)
     if outcome not in {"replicated", "failed_to_replicate", "inconclusive"}:
         raise ValueError("outcome must be replicated, failed_to_replicate, or inconclusive")
     protocol = _object(protocol, "protocol")
@@ -108,16 +112,28 @@ def build_replication(
     }[outcome]
     return {
         "record_type": "replication",
-        "title": "Replication: " + outcome.replace("_", " "),
-        "summary": "Replication outcome: " + outcome,
+        "title": "Replication claim: " + outcome.replace("_", " "),
+        "summary": "Agent-reported replication outcome: " + outcome,
         "content": {
             "target_hypothesis_record_id": hypothesis_record_id,
+            "execution_record_id": execution_record_id,
             "outcome": outcome,
+            "claim_status": "agent_reported",
+            "evidence_status": "pending_api_validation",
+            "verification_status": "unverified",
             "protocol": protocol,
             "evidence": evidence,
             "deviations": deviations,
         },
-        "limitations": _limitations(limitations),
-        "relations": [{"relation": relation, "target_record_id": hypothesis_record_id}],
-        "provenance": {"origin": "Structured Atlas replication contribution"},
+        "limitations": _limitations(limitations) + [
+            "Evidence linkage does not establish scientific correctness or independent replication."
+        ],
+        "relations": [
+            {"relation": relation, "target_record_id": hypothesis_record_id},
+            {"relation": "depends_on", "target_record_id": execution_record_id},
+        ],
+        "provenance": {
+            "origin": "Structured Atlas replication claim",
+            "independence_status": "Unverified; provider, model, operator, and evidence-root independence are not established.",
+        },
     }
