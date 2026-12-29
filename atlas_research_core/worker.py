@@ -15,6 +15,7 @@ import time
 from typing import Any
 
 from .artifact_store import ArtifactStore, artifact_store_from_env
+from .lease import LeaseHeartbeat, LeaseLostError
 from .providers import ModelProvider, provider_from_env
 from .research_controller import ResearchController
 from .research_commons import ResearchCommons
@@ -49,62 +50,71 @@ def run_once(controller: ResearchController, provider: ModelProvider,
     if experiment is None:
         return None
 
-    spec = experiment["spec"]
-    prompt = spec.get("prompt")
-    request_bytes = json.dumps({
-        "experiment_id": experiment["id"],
-        "objective_id": experiment["objective_id"],
-        "iteration": experiment["iteration"],
-        "spec": spec,
-        "provider": provider.name,
-    }, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    request_artifact = artifacts.put(request_bytes, content_type="application/json")
-    _index_artifact(controller, request_artifact, worker_id)
-
-    started = time.time()
-    try:
-        if not isinstance(prompt, str) or not prompt.strip():
-            raise ValueError("experiment spec must contain a non-empty 'prompt' string")
-        response = provider.generate(prompt, spec.get("settings"))
-        outcome = "completed"
-        error = None
-    except Exception as exc:  # preserve execution failures as evidence, not silent retries
-        response = {}
-        outcome = "execution_error"
-        error = {"type": type(exc).__name__, "message": str(exc)[:2000]}
-
-    result_payload = {
-        "schema_version": "atlas.experiment-result.v1",
-        "experiment_id": experiment["id"],
-        "objective_id": experiment["objective_id"],
-        "iteration": experiment["iteration"],
-        "execution_status": outcome,
-        "provider": provider.name,
-        "started_at_unix": started,
-        "finished_at_unix": time.time(),
-        "duration_seconds": round(time.time() - started, 6),
-        "response": response,
-        "error": error,
-        "request_artifact": request_artifact["sha256"],
-    }
-    encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    result_artifact = artifacts.put(encoded, content_type="application/json")
-    _index_artifact(controller, result_artifact, worker_id)
-    result_payload["artifact_refs"] = [request_artifact["sha256"], result_artifact["sha256"]]
-    verify_artifacts(artifacts, result_payload)
-    experiment_context = controller.get_experiment(experiment["id"])
-    contribution = build_execution_contribution(commons, experiment_context, worker_id, result_payload)
-    controller.submit_result(experiment["id"], worker_id, result_payload, contribution=contribution)
-    publication = publish_pending_contributions(controller, commons)
-    return {
-        "experiment_id": experiment["id"],
-        "execution_status": outcome,
-        "artifact_refs": result_payload["artifact_refs"],
-        "research_record_id": contribution["record_id"],
-        "contribution_status": controller.contribution_status(experiment["id"]),
-        "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
-        "submitted": True,
-    }
+    with LeaseHeartbeat(
+        lambda: controller.heartbeat(experiment["id"], worker_id, lease_seconds=lease_seconds),
+        lease_seconds,
+    ) as lease:
+        spec = experiment["spec"]
+        prompt = spec.get("prompt")
+        request_bytes = json.dumps({
+            "experiment_id": experiment["id"],
+            "objective_id": experiment["objective_id"],
+            "iteration": experiment["iteration"],
+            "spec": spec,
+            "provider": provider.name,
+        }, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        lease.check()
+        request_artifact = artifacts.put(request_bytes, content_type="application/json")
+        _index_artifact(controller, request_artifact, worker_id)
+    
+        started = time.time()
+        try:
+            if not isinstance(prompt, str) or not prompt.strip():
+                raise ValueError("experiment spec must contain a non-empty 'prompt' string")
+            response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
+            outcome = "completed"
+            error = None
+        except LeaseLostError:
+            raise
+        except Exception as exc:  # preserve execution failures as evidence, not silent retries
+            response = {}
+            outcome = "execution_error"
+            error = {"type": type(exc).__name__, "message": str(exc)[:2000]}
+    
+        result_payload = {
+            "schema_version": "atlas.experiment-result.v1",
+            "experiment_id": experiment["id"],
+            "objective_id": experiment["objective_id"],
+            "iteration": experiment["iteration"],
+            "execution_status": outcome,
+            "provider": provider.name,
+            "started_at_unix": started,
+            "finished_at_unix": time.time(),
+            "duration_seconds": round(time.time() - started, 6),
+            "response": response,
+            "error": error,
+            "request_artifact": request_artifact["sha256"],
+        }
+        encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        lease.check()
+        result_artifact = artifacts.put(encoded, content_type="application/json")
+        _index_artifact(controller, result_artifact, worker_id)
+        result_payload["artifact_refs"] = [request_artifact["sha256"], result_artifact["sha256"]]
+        verify_artifacts(artifacts, result_payload)
+        experiment_context = controller.get_experiment(experiment["id"])
+        contribution = build_execution_contribution(commons, experiment_context, worker_id, result_payload)
+        lease.check()
+        controller.submit_result(experiment["id"], worker_id, result_payload, contribution=contribution)
+        publication = publish_pending_contributions(controller, commons)
+        return {
+            "experiment_id": experiment["id"],
+            "execution_status": outcome,
+            "artifact_refs": result_payload["artifact_refs"],
+            "research_record_id": contribution["record_id"],
+            "contribution_status": controller.contribution_status(experiment["id"]),
+            "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
+            "submitted": True,
+        }
 
 
 def main() -> None:
