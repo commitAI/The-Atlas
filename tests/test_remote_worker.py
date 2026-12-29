@@ -61,6 +61,37 @@ class RemoteWorkerTests(unittest.TestCase):
         self.assertEqual(result_artifact["response"]["text"], "remote answer")
         self.assertEqual(result_artifact["worker_id"], "remote-worker-a")
 
+    def test_budgeted_remote_worker_marks_dispatch_before_provider_call(self):
+        db_path = str(Path(self.temp.name) / "metadata.sqlite")
+        controller = ResearchController(db_path)
+        created = controller.create_objective(
+            "Remote budgeted execution", "Mark dispatch before remote inference",
+            {"prompt": "bounded request"},
+            max_cost_usd="1.00", max_request_cost_usd="0.40",
+        )
+
+        class BoundaryCheckingProvider:
+            name = "remote-test-provider"
+            calls = 0
+
+            def generate(inner_self, prompt, settings=None):
+                inner_self.calls += 1
+                experiment = controller.get_objective(created["objective_id"])["experiments"][0]
+                reservation = controller.spend_budget.reservation(experiment["id"])
+                self.assertEqual(reservation["status"], "unknown")
+                return {"text": "remote answer", "prompt_seen": prompt}
+
+        provider = BoundaryCheckingProvider()
+        result = run_once(self.client, provider, "remote-worker-a", lease_seconds=30)
+        self.assertTrue(result["submitted"])
+        self.assertEqual(provider.calls, 1)
+        state = controller.get_objective(created["objective_id"])
+        experiment = state["experiments"][0]
+        self.assertEqual(experiment["result"]["dispatch"]["status"], "dispatch_marked")
+        self.assertEqual(controller.spend_budget.reservation(experiment["id"])["status"], "unknown")
+        self.assertEqual(controller.spend_budget.status(created["objective_id"])["reserved_cost_usd"],
+                         "0.400000")
+
     def test_remote_worker_discards_result_after_heartbeat_failure(self):
         import time
 

@@ -69,6 +69,10 @@ class AtlasHTTPClient:
         self.request("POST", f"/v1/research/experiments/{experiment_id}/heartbeat",
                      {"lease_seconds": lease_seconds})
 
+    def dispatch(self, experiment_id: str) -> dict:
+        """Durably mark the provider boundary before a remote worker sends inference."""
+        return self.request("POST", f"/v1/research/experiments/{experiment_id}/dispatch", {})
+
     def put_artifact(self, data: bytes, content_type: str = "application/json") -> dict:
         if len(data) > MAX_ARTIFACT_BYTES:
             raise ValueError(f"artifact exceeds remote worker limit of {MAX_ARTIFACT_BYTES} bytes")
@@ -104,10 +108,14 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
         request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
         request_meta = lease.run(lambda: client.put_artifact(request_data))
+        dispatch = None
         try:
             prompt = spec.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
                 raise ValueError("experiment spec must contain a non-empty 'prompt' string")
+            # The coordinator must durably record the potentially billable boundary
+            # before this remote process is allowed to contact its model provider.
+            dispatch = lease.run(lambda: client.dispatch(experiment["id"]))
             response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
             outcome, error = "completed", None
         except LeaseLostError:
@@ -132,6 +140,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "response": response,
             "error": error,
             "request_artifact": request_meta["sha256"],
+            "dispatch": dispatch,
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
