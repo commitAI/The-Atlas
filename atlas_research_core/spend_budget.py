@@ -123,34 +123,63 @@ class SpendBudget:
         now = time.time()
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
-            lock = " FOR UPDATE" if is_postgres(self.db_path) else ""
-            budget_row = db.execute(
-                "SELECT budget_microusd FROM experiment_spend_budgets WHERE objective_id=?" + lock,
-                (objective_id,),
-            ).fetchone()
-            if budget_row is None:
-                raise ValueError("objective has no configured spend budget")
-            existing = db.execute(
-                "SELECT * FROM experiment_spend_reservations WHERE experiment_id=?",
-                (experiment_id,),
-            ).fetchone()
-            if existing is not None:
-                if existing["objective_id"] != objective_id or int(existing["reserved_microusd"]) != amount:
-                    raise ValueError("experiment already has a different spend reservation")
-                db.commit()
-                return self.reservation(experiment_id)
-            totals = self._totals(db, objective_id)
-            committed = totals["settled_microusd"] + totals["reserved_microusd"]
-            if committed + amount > int(budget_row["budget_microusd"]):
-                raise ValueError("objective spend budget would be exceeded")
-            db.execute("""
-                INSERT INTO experiment_spend_reservations
-                (experiment_id,objective_id,reserved_microusd,actual_microusd,status,
-                 provider,request_id,cost_source,created_at,updated_at)
-                VALUES(?,?,?,NULL,'reserved',?,NULL,NULL,?,?)
-            """, (experiment_id, objective_id, amount, provider, now, now))
+            self.reserve_in_transaction(db, objective_id, experiment_id, amount,
+                                        provider=provider, amount_is_microusd=True, now=now)
             db.commit()
         return self.reservation(experiment_id)
+
+    def reserve_in_transaction(self, db, objective_id: str, experiment_id: str,
+                               amount, *, provider: str | None = None,
+                               amount_is_microusd: bool = False, now: float | None = None) -> dict:
+        """Reserve using a caller-owned transaction (e.g. atomic coordinator claim)."""
+        if not isinstance(objective_id, str) or not objective_id.strip():
+            raise ValueError("objective_id is required")
+        if not isinstance(experiment_id, str) or not experiment_id.strip():
+            raise ValueError("experiment_id is required")
+        amount = int(amount) if amount_is_microusd else _microusd(amount, "max_request_cost_usd")
+        if amount < 0:
+            raise ValueError("reservation must be non-negative")
+        now = time.time() if now is None else now
+        lock = " FOR UPDATE" if is_postgres(self.db_path) else ""
+        budget_row = db.execute(
+            "SELECT budget_microusd FROM experiment_spend_budgets WHERE objective_id=?" + lock,
+            (objective_id,),
+        ).fetchone()
+        if budget_row is None:
+            raise ValueError("objective has no configured spend budget")
+        existing = db.execute(
+            "SELECT * FROM experiment_spend_reservations WHERE experiment_id=?",
+            (experiment_id,),
+        ).fetchone()
+        if existing is not None:
+            if existing["objective_id"] != objective_id or int(existing["reserved_microusd"]) != amount:
+                raise ValueError("experiment already has a different spend reservation")
+            return dict(existing)
+        totals = self._totals(db, objective_id)
+        committed = totals["settled_microusd"] + totals["reserved_microusd"]
+        if committed + amount > int(budget_row["budget_microusd"]):
+            raise ValueError("objective spend budget would be exceeded")
+        db.execute("""
+            INSERT INTO experiment_spend_reservations
+            (experiment_id,objective_id,reserved_microusd,actual_microusd,status,
+             provider,request_id,cost_source,created_at,updated_at)
+            VALUES(?,?,?,NULL,'reserved',?,NULL,NULL,?,?)
+        """, (experiment_id, objective_id, amount, provider, now, now))
+        return self.reservation_in_transaction(db, experiment_id)
+
+    @staticmethod
+    def reservation_in_transaction(db, experiment_id: str) -> dict:
+        row = db.execute(
+            "SELECT * FROM experiment_spend_reservations WHERE experiment_id=?",
+            (experiment_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError("spend reservation not found")
+        item = dict(row)
+        item["reserved_cost_usd"] = _usd(int(item.pop("reserved_microusd")))
+        actual = item.pop("actual_microusd")
+        item["actual_cost_usd"] = None if actual is None else _usd(int(actual))
+        return item
 
     def mark_unknown(self, experiment_id: str, *, request_id: str | None = None) -> dict:
         """Keep the full reservation held when provider outcome/cost is unknown."""

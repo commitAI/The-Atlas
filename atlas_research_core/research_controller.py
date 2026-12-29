@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from .database import connect_database, is_postgres
+from .spend_budget import SpendBudget, _microusd
 from contextlib import contextmanager
 import time
 import uuid
@@ -63,6 +64,7 @@ class ResearchController:
                     db.execute("ALTER TABLE experiments ADD COLUMN evaluation_lease_until REAL")
             db.execute("CREATE INDEX IF NOT EXISTS experiments_evaluation_queue ON experiments(status, evaluation_lease_until, created_at)")
             db.commit()
+        self.spend_budget = SpendBudget(self.db_path)
 
     @contextmanager
     def _session(self):
@@ -156,6 +158,27 @@ class ResearchController:
                         AND e.status IN ('queued','running','awaiting_evaluation'))""", (now,))
                 db.commit()
                 return None
+            # A configured objective budget is enforced before a lease is granted.
+            # The experiment ID is stable across retries, making recovery idempotent.
+            budget_row = db.execute(
+                "SELECT budget_microusd FROM experiment_spend_budgets WHERE objective_id=?",
+                (row["objective_id"],),
+            ).fetchone()
+            reservation = None
+            if budget_row is not None:
+                spec = json.loads(row["spec_json"])
+                request_cap = spec.get("max_request_cost_usd")
+                if request_cap is None:
+                    raise ValueError(
+                        "budgeted experiments require spec.max_request_cost_usd before claim"
+                    )
+                amount = _microusd(request_cap, "max_request_cost_usd")
+                reservation = self.spend_budget.reserve_in_transaction(
+                    db, row["objective_id"], row["id"], amount,
+                    provider=spec.get("provider"),
+                    amount_is_microusd=True,
+                    now=now,
+                )
             changed = db.execute("""UPDATE experiments SET status='running',worker_id=?,
                 lease_until=?,attempts=attempts+1,updated_at=? WHERE id=? AND status='queued'""",
                 (worker_id, now + lease_seconds, now, row["id"])).rowcount
@@ -166,7 +189,10 @@ class ResearchController:
                         {"worker_id": worker_id, "lease_until": now + lease_seconds})
             claimed = db.execute("SELECT * FROM experiments WHERE id=?", (row["id"],)).fetchone()
             db.commit()
-            return self._experiment(claimed)
+            item = self._experiment(claimed)
+            if reservation is not None:
+                item["spend_reservation"] = reservation
+            return item
 
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
         if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
