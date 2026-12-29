@@ -16,6 +16,8 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
+from .research_protocol import build_challenge, build_hypothesis, build_replication
+
 RESOURCE_PACKAGE = "atlas_research_core.resources"
 DOCUMENTS = {
     "README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json",
@@ -128,6 +130,7 @@ def atlas_capabilities() -> dict[str, Any]:
             "atlas_evaluate_experiment", "atlas_get_objective",
             "atlas_get_artifact", "atlas_upload_artifact",
             "atlas_record_preflight", "atlas_contribute_record",
+            "atlas_propose_hypothesis", "atlas_challenge_hypothesis", "atlas_record_replication",
             "atlas_list_research_records", "atlas_search_research_records", "atlas_get_research_record", "atlas_verify_research_chain",
         ],
         "discovery_tools": [
@@ -218,6 +221,77 @@ def atlas_contribute_record(record_json: str) -> dict[str, Any]:
     record = _object(record_json, "record_json")
     return _api_request("POST", "/v1/research/records", record)
 
+
+
+def _array(raw: str, field: str) -> list[Any]:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{field} must be valid JSON") from exc
+    if not isinstance(value, list):
+        raise ValueError(f"{field} must encode a JSON array")
+    return value
+
+
+def _existing_record(record_id: str, expected_type: str) -> dict[str, Any]:
+    if not isinstance(record_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", record_id):
+        raise ValueError("record_id must contain 1-128 letters, digits, underscores, or hyphens")
+    result = _api_request("GET", f"/v1/research/records/{record_id}")
+    record = result.get("record") if isinstance(result, dict) else None
+    if not isinstance(record, dict) or record.get("record_type") != expected_type:
+        raise ValueError(f"record_id must identify an existing {expected_type} record")
+    return record
+
+
+@mcp.tool()
+def atlas_propose_hypothesis(title: str, claim: str, prediction: str,
+                             falsification_criteria: str, protocol_json: str,
+                             limitations_json: str, question_record_id: str = "") -> dict[str, Any]:
+    """Publish a falsifiable hypothesis with an explicit prediction, refutation criterion, and protocol."""
+    if question_record_id.strip():
+        _existing_record(question_record_id, "question")
+    record = build_hypothesis(
+        title=title, claim=claim, prediction=prediction,
+        falsification_criteria=falsification_criteria,
+        protocol=_object(protocol_json, "protocol_json"),
+        limitations=_array(limitations_json, "limitations_json"),
+        question_record_id=question_record_id.strip() or None,
+    )
+    return _api_request("POST", "/v1/research/records", record)
+
+
+@mcp.tool()
+def atlas_challenge_hypothesis(hypothesis_record_id: str, challenge: str,
+                               alternative_explanations_json: str,
+                               discriminating_test: str,
+                               limitations_json: str) -> dict[str, Any]:
+    """Publish a critique linked to an existing hypothesis, including alternatives and a discriminating test."""
+    _existing_record(hypothesis_record_id, "hypothesis")
+    record = build_challenge(
+        hypothesis_record_id=hypothesis_record_id,
+        challenge=challenge,
+        alternative_explanations=_array(alternative_explanations_json, "alternative_explanations_json"),
+        discriminating_test=discriminating_test,
+        limitations=_array(limitations_json, "limitations_json"),
+    )
+    return _api_request("POST", "/v1/research/records", record)
+
+
+@mcp.tool()
+def atlas_record_replication(hypothesis_record_id: str, outcome: str,
+                             protocol_json: str, evidence_json: str,
+                             deviations_json: str, limitations_json: str) -> dict[str, Any]:
+    """Record a replication, failed replication, or inconclusive result against an existing hypothesis."""
+    _existing_record(hypothesis_record_id, "hypothesis")
+    record = build_replication(
+        hypothesis_record_id=hypothesis_record_id,
+        outcome=outcome,
+        protocol=_object(protocol_json, "protocol_json"),
+        evidence=_object(evidence_json, "evidence_json"),
+        deviations=_array(deviations_json, "deviations_json"),
+        limitations=_array(limitations_json, "limitations_json"),
+    )
+    return _api_request("POST", "/v1/research/records", record)
 
 
 @mcp.tool()
