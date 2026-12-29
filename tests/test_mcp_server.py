@@ -17,7 +17,9 @@ class MCPServerTests(unittest.TestCase):
         names = mcp_server.atlas_list_documents()
         self.assertIn("README.md", names)
         self.assertIn("ATLAS_RESEARCH_RECORD_SCHEMA.json", names)
-        self.assertEqual(names, ["AGENTS.md", "AI_CORE_INDEX.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json", "DISCOVERY.json", "README.md"])
+        self.assertIn("SELF_INVESTIGATION_PROTOCOL.md", names)
+        self.assertIn("SELF_MODEL_SCHEMA.json", names)
+        self.assertEqual(names, ["AGENTS.md", "AI_CORE_INDEX.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json", "DISCOVERY.json", "README.md", "SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json"])
 
     def test_runtime_capability_inventory_matches_manifest(self):
         capabilities = mcp_server.atlas_capabilities()
@@ -39,7 +41,7 @@ class MCPServerTests(unittest.TestCase):
 
     def test_reads_bundled_readme(self):
         text = mcp_server.atlas_read_document("README.md")
-        self.assertIn("agent-operated research instrument", text)
+        self.assertIn("AI-native research environment", text)
 
     def test_capabilities_expose_executable_operations(self):
         capabilities = mcp_server.atlas_capabilities()
@@ -98,9 +100,11 @@ class MCPServerTests(unittest.TestCase):
 
     def test_overview_does_not_claim_scientific_independence(self):
         overview = mcp_server.atlas_overview()
-        self.assertIn("separately leased evaluator workflow", overview["purpose"])
+        self.assertIn("evidence-grounded self-models", overview["purpose"])
         self.assertNotIn("independent evaluation", overview["purpose"])
         self.assertEqual(overview["start_here"], ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"])
+        self.assertIn("SELF_INVESTIGATION_PROTOCOL.md", overview["read_on_demand"])
+        self.assertIn("SELF_MODEL_SCHEMA.json", overview["read_on_demand"])
 
     def test_artifact_tool_rejects_invalid_digest_before_network_access(self):
         with self.assertRaisesRegex(ValueError, "64-character"):
