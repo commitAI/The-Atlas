@@ -105,7 +105,7 @@ def openrouter(prompt, settings=None):
         if not isinstance(routing, dict):
             raise ValueError("ATLAS_OPENROUTER_PROVIDER_ROUTING must be a JSON object")
     else:
-        routing = {"allow_fallbacks": False}
+        routing = {"allow_fallbacks": False, "require_parameters": True}
 
     allowed_routing_keys = {
         "order", "only", "ignore", "allow_fallbacks", "require_parameters",
