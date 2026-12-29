@@ -19,3 +19,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Synthetic pipeline smoke test
         run: python -m atlas_research_core.cli run --adapter demo --db /tmp/atlas-demo.sqlite --replicates 1 --seed 417
+      - name: Complete reference research cycle smoke test
+        run: python -m atlas_research_core.cli reference-cycle --db /tmp/atlas-reference.sqlite --artifacts /tmp/atlas-reference-artifacts --run-id ci-reference-cycle

@@ -27,6 +27,19 @@ python -m pip install -e '.[mcp]'
 python -m unittest discover -s tests -v
 ```
 
+Run the complete provider-free research-cycle demonstration:
+
+```bash
+atlas-research reference-cycle --db atlas-reference.sqlite --artifacts atlas-reference-artifacts
+```
+
+The command records a question, hypothesis, challenge, protocol, execution,
+observation, analysis, synthesis, and decision. It preserves a content-addressed
+synthetic evidence artifact, attributes contributions to demonstration agents,
+and verifies persistence and the research-record hash chain. It makes no model
+calls and produces no scientific finding; it validates the software workflow
+only. Reusing a `--run-id` makes the same demonstration idempotent.
+
 Start the API:
 
 ```bash

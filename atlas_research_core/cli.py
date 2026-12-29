@@ -47,6 +47,12 @@ def main():
     export_records.add_argument("--db", default="atlas_rc11.sqlite")
     export_records.add_argument("--run-id", required=True)
     export_records.add_argument("--ledger", default="atlas_research.jsonl")
+    reference = commands.add_parser(
+        "reference-cycle", help="run a synthetic end-to-end research cycle without model calls"
+    )
+    reference.add_argument("--db", default="atlas-reference.sqlite")
+    reference.add_argument("--artifacts", default="atlas-reference-artifacts")
+    reference.add_argument("--run-id", default=None)
     inspect_run = commands.add_parser("inspect-run", help="run the four-condition schedule with Inspect AI")
     inspect_run.add_argument("--model", required=True)
     inspect_run.add_argument("--atlas-file", default="archive/research/THE_ATLAS_v0.8.md")
@@ -97,6 +103,10 @@ def main():
         print(json.dumps(result, indent=2))
         if not result["valid"]:
             raise SystemExit(1)
+    elif args.action == "reference-cycle":
+        from .reference_cycle import run_reference_cycle
+        result = run_reference_cycle(args.db, args.artifacts, run_id=args.run_id)
+        print(json.dumps(result, indent=2))
     else:
         exported = export_run_records(args.db, args.run_id, args.ledger)
         print(json.dumps({"ledger": args.ledger, "exported_records": exported}, indent=2))
