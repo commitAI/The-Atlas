@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from .database import connect_database, is_postgres
+from .spend_budget import SpendBudget, _microusd
 from contextlib import contextmanager
 import time
 import uuid
@@ -24,7 +25,7 @@ class ResearchController:
                 CREATE TABLE IF NOT EXISTS objectives(
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, objective TEXT NOT NULL,
                     status TEXT NOT NULL, max_iterations INTEGER NOT NULL,
-                    max_experiments INTEGER NOT NULL, created_at REAL NOT NULL,
+                    max_experiments INTEGER NOT NULL, max_request_cost_microusd BIGINT, created_at REAL NOT NULL,
                     completed_at REAL
                 );
                 CREATE TABLE IF NOT EXISTS experiments(
@@ -53,9 +54,13 @@ class ResearchController:
                 );
             """)
             if is_postgres(self.db_path):
+                db.execute("ALTER TABLE objectives ADD COLUMN IF NOT EXISTS max_request_cost_microusd BIGINT")
                 db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluator_id TEXT")
                 db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluation_lease_until DOUBLE PRECISION")
             else:
+                objective_columns = {row[1] for row in db.execute("PRAGMA table_info(objectives)")}
+                if "max_request_cost_microusd" not in objective_columns:
+                    db.execute("ALTER TABLE objectives ADD COLUMN max_request_cost_microusd INTEGER")
                 columns = {row[1] for row in db.execute("PRAGMA table_info(experiments)")}
                 if "evaluator_id" not in columns:
                     db.execute("ALTER TABLE experiments ADD COLUMN evaluator_id TEXT")
@@ -63,6 +68,7 @@ class ResearchController:
                     db.execute("ALTER TABLE experiments ADD COLUMN evaluation_lease_until REAL")
             db.execute("CREATE INDEX IF NOT EXISTS experiments_evaluation_queue ON experiments(status, evaluation_lease_until, created_at)")
             db.commit()
+        self.spend_budget = SpendBudget(self.db_path)
 
     @contextmanager
     def _session(self):
@@ -99,7 +105,8 @@ class ResearchController:
         return item
 
     def create_objective(self, title: str, objective: str, baseline_spec: dict[str, Any],
-                         *, max_iterations: int = 8, max_experiments: int = 32) -> dict:
+                         *, max_iterations: int = 8, max_experiments: int = 32,
+                         max_cost_usd=None, max_request_cost_usd=None) -> dict:
         if not isinstance(title, str) or not title.strip() or len(title) > 240:
             raise ValueError("title must be 1-240 characters")
         if not isinstance(objective, str) or not objective.strip() or len(objective) > 12000:
@@ -110,11 +117,25 @@ class ResearchController:
                 not isinstance(max_experiments, int) or isinstance(max_experiments, bool) or
                 not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000):
             raise ValueError("limits must be max_iterations 1-100 and max_experiments 1-1000")
+        if (max_cost_usd is None) != (max_request_cost_usd is None):
+            raise ValueError("max_cost_usd and max_request_cost_usd must be configured together")
+        budget_microusd = None if max_cost_usd is None else _microusd(max_cost_usd, "max_cost_usd")
+        request_microusd = None if max_request_cost_usd is None else _microusd(max_request_cost_usd, "max_request_cost_usd")
+        if request_microusd is not None and request_microusd <= 0:
+            raise ValueError("max_request_cost_usd must be positive")
+        if request_microusd is not None and request_microusd > budget_microusd:
+            raise ValueError("max_request_cost_usd cannot exceed max_cost_usd")
         now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("INSERT INTO objectives VALUES(?,?,?,'active',?,?,?,NULL)",
-                       (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments, now))
+            db.execute("""INSERT INTO objectives
+                (id,title,objective,status,max_iterations,max_experiments,max_request_cost_microusd,created_at,completed_at)
+                VALUES(?,?,?,'active',?,?,?,?,NULL)""",
+                       (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments,
+                        request_microusd, now))
+            if budget_microusd is not None:
+                db.execute("INSERT INTO experiment_spend_budgets VALUES(?,?,?)",
+                           (objective_id, budget_microusd, now))
             db.execute("""INSERT INTO experiments
                 (id,objective_id,parent_id,iteration,kind,spec_json,status,created_at,updated_at)
                 VALUES(?,?,NULL,0,'baseline',?,'queued',?,?)""",
@@ -133,9 +154,29 @@ class ResearchController:
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             # Recover abandoned work, but cap retries so broken jobs cannot loop forever.
-            expired = db.execute("""SELECT id,objective_id,attempts FROM experiments
-                WHERE status='running' AND lease_until < ?""", (now,)).fetchall()
+            expired_sql = """SELECT id,objective_id,attempts FROM experiments
+                WHERE status='running' AND lease_until < ?"""
+            if is_postgres(self.db_path):
+                expired_sql += " FOR UPDATE SKIP LOCKED"
+            expired = db.execute(expired_sql, (now,)).fetchall()
             for item in expired:
+                # An expired budgeted lease may have crossed the provider boundary.
+                # Never assume an interrupted request was free or blindly retry it.
+                reservation = db.execute(
+                    "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
+                    (item["id"],),
+                ).fetchone()
+                if reservation is not None:
+                    if reservation["status"] in ("reserved", "unknown"):
+                        db.execute("""UPDATE experiment_spend_reservations
+                            SET status='unknown',updated_at=? WHERE experiment_id=?""",
+                            (now, item["id"]))
+                    db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
+                        lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
+                    self._event(db, item["objective_id"], item["id"],
+                                "lease_expired_spend_reconciliation_required",
+                                {"attempts": item["attempts"], "reservation_status": "unknown"})
+                    continue
                 if item["attempts"] >= 3:
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
                         lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
@@ -146,9 +187,13 @@ class ResearchController:
                     event_type = "lease_expired_requeued"
                 self._event(db, item["objective_id"], item["id"], event_type,
                             {"attempts": item["attempts"], "retry_limit": 3})
-            row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
+            claim_sql = """SELECT e.*,o.max_request_cost_microusd FROM experiments e
+                JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='queued' AND o.status='active'
-                ORDER BY e.created_at,e.iteration LIMIT 1""").fetchone()
+                ORDER BY e.created_at,e.iteration LIMIT 1"""
+            if is_postgres(self.db_path):
+                claim_sql += " FOR UPDATE OF e SKIP LOCKED"
+            row = db.execute(claim_sql).fetchone()
             if row is None:
                 db.execute("""UPDATE objectives SET status='stalled',completed_at=?
                     WHERE status='active' AND NOT EXISTS (
@@ -156,6 +201,23 @@ class ResearchController:
                         AND e.status IN ('queued','running','awaiting_evaluation'))""", (now,))
                 db.commit()
                 return None
+            # A configured objective budget is enforced before a lease is granted.
+            # The experiment ID is stable across retries, making recovery idempotent.
+            budget_row = db.execute(
+                "SELECT budget_microusd FROM experiment_spend_budgets WHERE objective_id=?",
+                (row["objective_id"],),
+            ).fetchone()
+            reservation = None
+            if budget_row is not None:
+                amount = row["max_request_cost_microusd"]
+                if amount is None:
+                    raise ValueError("budgeted objective has no per-request reservation ceiling")
+                reservation = self.spend_budget.reserve_in_transaction(
+                    db, row["objective_id"], row["id"], amount,
+                    provider="provider-selected-by-worker",
+                    amount_is_microusd=True,
+                    now=now,
+                )
             changed = db.execute("""UPDATE experiments SET status='running',worker_id=?,
                 lease_until=?,attempts=attempts+1,updated_at=? WHERE id=? AND status='queued'""",
                 (worker_id, now + lease_seconds, now, row["id"])).rowcount
@@ -166,7 +228,41 @@ class ResearchController:
                         {"worker_id": worker_id, "lease_until": now + lease_seconds})
             claimed = db.execute("SELECT * FROM experiments WHERE id=?", (row["id"],)).fetchone()
             db.commit()
-            return self._experiment(claimed)
+            item = self._experiment(claimed)
+            if reservation is not None:
+                item["spend_reservation"] = reservation
+            return item
+
+    def mark_dispatched(self, experiment_id: str, worker_id: str,
+                        *, request_id: str | None = None) -> dict | None:
+        """Atomically verify the lease and mark its spend reservation as possibly submitted."""
+        now = time.time()
+        with self._session() as db:
+            db.execute("BEGIN IMMEDIATE")
+            experiment = db.execute(
+                "SELECT objective_id,status,worker_id,lease_until FROM experiments WHERE id=?",
+                (experiment_id,),
+            ).fetchone()
+            if experiment is None:
+                raise KeyError("experiment not found")
+            if (experiment["status"] != "running" or experiment["worker_id"] != worker_id
+                    or (experiment["lease_until"] or 0) < now):
+                raise PermissionError("experiment is not actively leased to this worker")
+            reservation = db.execute(
+                "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
+                (experiment_id,),
+            ).fetchone()
+            if reservation is None:
+                db.commit()
+                return None
+            if reservation["status"] in ("settled", "released"):
+                raise ValueError("finalized reservation cannot authorize provider dispatch")
+            db.execute("""UPDATE experiment_spend_reservations
+                SET status='unknown',request_id=COALESCE(?,request_id),updated_at=?
+                WHERE experiment_id=?""", (request_id, now, experiment_id))
+            result = SpendBudget.reservation_in_transaction(db, experiment_id)
+            db.commit()
+            return result
 
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
         if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:
@@ -415,6 +511,13 @@ class ResearchController:
                                      (objective_id,)).fetchall()
             events = db.execute("SELECT * FROM events WHERE objective_id=? ORDER BY id",
                                 (objective_id,)).fetchall()
-            return {"objective": dict(objective),
-                    "experiments": [self._experiment(r) for r in experiments],
-                    "events": [{**dict(e), "payload": json.loads(e["payload_json"])} for e in events]}
+            budgeted = db.execute(
+                "SELECT 1 FROM experiment_spend_budgets WHERE objective_id=?",
+                (objective_id,),
+            ).fetchone() is not None
+            result = {"objective": dict(objective),
+                      "experiments": [self._experiment(r) for r in experiments],
+                      "events": [{**dict(e), "payload": json.loads(e["payload_json"])} for e in events]}
+        if budgeted:
+            result["spend_budget"] = self.spend_budget.status(objective_id)
+        return result

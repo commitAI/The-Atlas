@@ -35,6 +35,103 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(next_job["parent_id"], self.baseline_id)
         self.assertEqual(next_job["iteration"], 1)
 
+    def test_objective_creation_configures_budget_and_exposes_status(self):
+        controller = ResearchController(self.temp.name + "/created-budget.sqlite")
+        created = controller.create_objective(
+            "bounded objective", "stay within declared spend",
+            {"prompt": "bounded"},
+            max_cost_usd="2.00", max_request_cost_usd="0.50",
+        )
+        job = controller.claim("worker-a")
+        self.assertEqual(job["spend_reservation"]["reserved_cost_usd"], "0.500000")
+        state = controller.get_objective(created["objective_id"])
+        self.assertEqual(state["spend_budget"]["max_cost_usd"], "2.000000")
+        self.assertEqual(state["spend_budget"]["reserved_cost_usd"], "0.500000")
+
+    def test_objective_budget_requires_both_total_and_request_limits(self):
+        with self.assertRaisesRegex(ValueError, "configured together"):
+            self.controller.create_objective(
+                "invalid budget", "missing request limit", {"prompt": "x"},
+                max_cost_usd="1.00",
+            )
+
+    def test_budgeted_claim_reserves_before_granting_lease(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET spec_json=? WHERE id=?",
+                       ('{"prompt":"bounded"}', self.baseline_id))
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
+            db.commit()
+        job = self.controller.claim("worker-budgeted")
+        self.assertEqual(job["spend_reservation"]["reserved_cost_usd"], "0.400000")
+        state = budget.status(self.objective_id)
+        self.assertEqual(state["reserved_cost_usd"], "0.400000")
+        self.assertEqual(state["remaining_cost_usd"], "0.600000")
+
+    def test_budgeted_claim_fails_closed_without_request_reservation(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.assertRaisesRegex(ValueError, "per-request reservation ceiling"):
+            self.controller.claim("worker-budgeted")
+        state = self.controller.get_objective(self.objective_id)
+        self.assertEqual(state["experiments"][0]["status"], "queued")
+        self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.000000")
+
+    def test_dispatch_marker_requires_active_worker_lease(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.controller._connect() as db:
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
+            db.commit()
+        job = self.controller.claim("worker-a")
+        marked = self.controller.mark_dispatched(job["id"], "worker-a")
+        self.assertEqual(marked["status"], "unknown")
+        with self.assertRaises(PermissionError):
+            self.controller.mark_dispatched(job["id"], "worker-b")
+        self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
+
+    def test_dispatched_budgeted_lease_cannot_be_reclaimed_blindly(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.controller._connect() as db:
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
+            db.commit()
+        first = self.controller.claim("worker-a", lease_seconds=10)
+        budget.mark_unknown(first["id"], request_id="possibly-submitted")
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (first["id"],))
+            db.commit()
+        self.assertIsNone(self.controller.claim("worker-b", lease_seconds=10))
+        self.assertEqual(budget.reservation(first["id"])["status"], "unknown")
+        self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
+
+    def test_expired_budgeted_lease_is_held_unknown_not_retried(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET spec_json=? WHERE id=?",
+                       ('{"prompt":"bounded"}', self.baseline_id))
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
+            db.commit()
+        first = self.controller.claim("worker-a", lease_seconds=10)
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (first["id"],))
+            db.commit()
+        self.assertIsNone(self.controller.claim("worker-b", lease_seconds=10))
+        self.assertEqual(self.controller.get_objective(self.objective_id)["experiments"][0]["status"], "failed")
+        self.assertEqual(budget.reservation(first["id"])["status"], "unknown")
+        self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
+
     def test_expired_lease_is_recoverable(self):
         job = self.controller.claim("worker-a", lease_seconds=10)
         with self.controller._connect() as db:

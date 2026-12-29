@@ -17,6 +17,7 @@ from typing import Any
 from .artifact_store import ArtifactStore, artifact_store_from_env
 from .lease import LeaseHeartbeat, LeaseLostError
 from .providers import ModelProvider, provider_from_env
+from .adapters import openrouter_generation_metadata
 from .research_controller import ResearchController
 from .research_commons import ResearchCommons
 from .research_contributions import (
@@ -62,6 +63,8 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "iteration": experiment["iteration"],
             "spec": spec,
             "provider": provider.name,
+            "spend_reservation": experiment.get("spend_reservation"),
+            "request_policy": spec.get("settings", {}),
         }, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
         request_artifact = lease.run(lambda: artifacts.put(request_bytes, content_type="application/json"))
@@ -71,6 +74,10 @@ def run_once(controller: ResearchController, provider: ModelProvider,
         try:
             if not isinstance(prompt, str) or not prompt.strip():
                 raise ValueError("experiment spec must contain a non-empty 'prompt' string")
+            if experiment.get("spend_reservation") is not None:
+                # Mark dispatch as potentially submitted before crossing the provider boundary.
+                # A crash or timeout after this point must never authorize a blind retry.
+                controller.mark_dispatched(experiment["id"], worker_id)
             response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
             outcome = "completed"
             error = None
@@ -81,6 +88,41 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             outcome = "execution_error"
             error = {"type": type(exc).__name__, "message": str(exc)[:2000]}
     
+        billing_reconciliation = None
+        reservation = experiment.get("spend_reservation")
+        if reservation is not None:
+            try:
+                generation_id = response.get("generation_id") if isinstance(response, dict) else None
+                if provider.name != "openrouter" or not generation_id:
+                    raise ValueError("provider outcome has no reconcilable OpenRouter generation ID")
+                generation = openrouter_generation_metadata(generation_id)
+                settled = controller.spend_budget.settle(
+                    experiment["id"], generation["total_cost"],
+                    cost_source="openrouter_generation_api.total_cost",
+                    authoritative=True,
+                    request_id=generation.get("request_id") or response.get("request_id"),
+                )
+                billing_reconciliation = {
+                    "status": "settled",
+                    "source": "openrouter_generation_api",
+                    "generation": generation,
+                    "reservation": settled,
+                }
+            except Exception as reconciliation_error:
+                unknown = controller.spend_budget.mark_unknown(
+                    experiment["id"],
+                    request_id=(response.get("request_id") if isinstance(response, dict) else None),
+                )
+                billing_reconciliation = {
+                    "status": "unknown",
+                    "error": str(reconciliation_error)[:1000],
+                    "reservation": unknown,
+                }
+
+        final_reservation = (
+            controller.spend_budget.reservation(experiment["id"])
+            if reservation is not None else None
+        )
         result_payload = {
             "schema_version": "atlas.experiment-result.v1",
             "experiment_id": experiment["id"],
@@ -94,6 +136,18 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "response": response,
             "error": error,
             "request_artifact": request_artifact["sha256"],
+            "spend_reservation": final_reservation,
+            "billing_reconciliation": billing_reconciliation,
+            "provider_provenance": ({
+                "provider": response.get("provider", provider.name),
+                "requested_model": response.get("requested_model"),
+                "returned_model": response.get("model"),
+                "request_id": response.get("request_id"),
+                "generation_id": response.get("generation_id"),
+                "usage": response.get("usage"),
+                "request_policy": response.get("request_policy"),
+                "provider_routing": response.get("provider_routing"),
+            } if isinstance(response, dict) else None),
         }
         encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()

@@ -152,3 +152,84 @@ The discovery module is also available as
 `atlas_research_core.openrouter_catalog.list_models()` for agent-side model
 selection and policy code. It deliberately does not choose a model, create a
 key, read credentials, or make inference calls.
+
+
+### Transactional spend ledger foundation
+
+The spend ledger stores USD values as integer micro-USD and supports atomic
+objective budgets, idempotent experiment reservations, authoritative settlement,
+and conservative handling of unknown provider outcomes:
+
+```python
+from atlas_research_core.spend_budget import SpendBudget
+
+budget = SpendBudget("atlas-platform.sqlite")
+budget.set_budget(objective_id, "5.00")
+budget.reserve(objective_id, experiment_id, "0.75", provider="openrouter")
+# If the provider outcome is ambiguous, retain the reservation:
+budget.mark_unknown(experiment_id, request_id="provider-request-id")
+# Settle only after authoritative cost reconciliation:
+budget.settle(
+    experiment_id, "0.42", cost_source="provider billing metadata",
+    authoritative=True,
+)
+print(budget.status(objective_id))
+```
+
+A reservation is not a provider-side hard cap. Unknown outcomes retain the
+full reservation; release is permitted only with positive confirmation that
+no provider request was submitted.
+
+Budgeted objectives can now be created through the coordinator (and the
+authenticated research objective API) with both an objective ceiling and a
+per-request worst-case reservation:
+
+```python
+objective = controller.create_objective(
+    "Compare reasoning strategies",
+    "Measure the pre-registered benchmark outcome.",
+    {"prompt": "Run the baseline."},
+    max_cost_usd="5.00",
+    max_request_cost_usd="0.75",
+)
+```
+
+The coordinator creates the objective budget in the same transaction as the
+objective. Before granting any worker lease, it reserves the configured
+per-request amount in the same transaction as the claim. If the budget cannot
+cover that reservation, or a budgeted objective has no request ceiling, the
+claim fails closed. The same experiment ID is reused after lease recovery only while the
+reservation is still known not to have been dispatched. Immediately before a
+worker crosses the provider boundary, it marks the reservation as potentially
+submitted. Remote workers must call the authenticated
+`POST /v1/research/experiments/{id}/dispatch` endpoint before provider
+inference; it verifies the active worker lease and marks the reservation in
+the coordinator database. If a lease expires before that marker is received,
+the coordinator conservatively changes any still-active reservation to unknown.
+If the worker then crashes or times out, the reservation remains unknown and
+the coordinator blocks a blind retry until reconciliation. The
+remote objective creation endpoint accepts the same `max_cost_usd` and
+`max_request_cost_usd` fields.
+
+This is an initial enforcement slice, not yet the complete spend lifecycle:
+provider dispatch provenance and authenticated budget status are now
+preserved in the worker result, and the local OpenRouter worker reconciles
+generation cost through OpenRouter's read-only `GET /api/v1/generation?id=...`
+metadata endpoint before settling. Missing IDs, missing `total_cost`, or lookup
+failures leave the reservation in the unknown state.
+
+Remote workers submit their provider generation ID and request ID as
+provenance only; the API does not trust a worker-supplied cost. A coordinator
+can call the authenticated
+`POST /v1/research/experiments/{id}/reconcile` endpoint. The coordinator
+queries OpenRouter itself using its server-side `OPENROUTER_API_KEY`, verifies
+that the provider's request ID matches the submitted request provenance, and
+then settles from the provider's `total_cost`. If the coordinator cannot
+access that generation or the IDs do not match, the reservation remains held.
+This requires the coordinator's key to have access to the same OpenRouter
+account/generation.
+
+Still outstanding: safe release after confirmed pre-dispatch failures,
+verified PostgreSQL integration tests, and the broader failure and
+concurrent-settlement test matrix. Do not treat this as permission to enable
+unattended paid execution.

@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from atlas_research_core.artifact_store import FileArtifactStore
@@ -46,6 +47,49 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(executions[0]["provenance"]["contributor"], "worker-a")
             self.assertEqual(len(executions[0]["provenance"]["artifact_hashes"]), 2)
             self.assertEqual(controller.contribution_status(experiment["id"]), "published")
+
+    @patch("atlas_research_core.worker.openrouter_generation_metadata")
+    def test_worker_preserves_reservation_and_provider_provenance(self, generation_metadata):
+        generation_metadata.return_value = {
+            "id": "generation-123", "total_cost": "0.0002",
+            "request_id": "provider-request-123",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = ResearchController(root / "research.sqlite")
+            objective = controller.create_objective(
+                "budgeted", "preserve spend provenance",
+                {"prompt": "bounded request"},
+                max_cost_usd="1.00", max_request_cost_usd="0.40",
+            )
+
+            class ProvenanceProvider:
+                name = "openrouter"
+                def generate(self, prompt, settings=None):
+                    return {
+                        "text": "answer", "provider": "openrouter",
+                        "requested_model": "vendor/model",
+                        "model": "vendor/model:route-a",
+                        "request_id": "request-123",
+                        "generation_id": "generation-123",
+                        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+                        "request_policy": {"max_tokens": 64},
+                    }
+
+            result = run_once(controller, ProvenanceProvider(),
+                              FileArtifactStore(root / "artifacts"), "worker-a")
+            state = controller.get_objective(objective["objective_id"])
+            experiment = state["experiments"][0]
+            payload = experiment["result"]
+            self.assertEqual(payload["spend_reservation"]["reserved_cost_usd"], "0.400000")
+            self.assertEqual(payload["provider_provenance"]["generation_id"], "generation-123")
+            self.assertEqual(payload["provider_provenance"]["usage"]["prompt_tokens"], 10)
+            self.assertEqual(payload["billing_reconciliation"]["status"], "settled")
+            self.assertEqual(payload["spend_reservation"]["status"], "settled")
+            self.assertEqual(controller.spend_budget.status(objective["objective_id"])["settled_cost_usd"],
+                             "0.000200")
+            self.assertEqual(controller.spend_budget.status(objective["objective_id"])["reserved_cost_usd"],
+                             "0.000000")
 
     def test_local_worker_discards_result_after_heartbeat_failure(self):
         import time

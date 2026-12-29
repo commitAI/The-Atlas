@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
+from .adapters import openrouter_generation_metadata
 from .research_commons import ResearchCommons
 from .research_contributions import (
     build_execution_contribution, publish_pending_contributions as publish_outbox,
@@ -263,7 +264,7 @@ class AgentAPI:
                         "authentication": "Bearer credential bound to X-Atlas-Agent; preferred ATLAS_AGENT_TOKENS maps each identity to a token and least-privilege roles",
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
-                                         "research-objectives", "experiment-leasing",
+                                         "research-objectives", "experiment-leasing", "pre-dispatch-budget-marking",
                                          "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification", "structured-hypotheses", "identity-separated-challenges", "execution-linked-replication-claims-with-artifact-checks"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
@@ -275,7 +276,9 @@ class AgentAPI:
                                               "objective": "/v1/research/objectives/{id}",
                                               "claim": "/v1/research/claim",
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
+                                              "dispatch": "/v1/research/experiments/{id}/dispatch",
                                               "results": "/v1/research/experiments/{id}/results",
+                                              "reconcile_spend": "/v1/research/experiments/{id}/reconcile",
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
                                               "pending_evaluations": "/v1/research/evaluations/pending",
                                               "claim_evaluation": "/v1/research/evaluations/claim",
@@ -403,7 +406,9 @@ class AgentAPI:
                         created = api.research.create_objective(
                             payload.get("title"), payload.get("objective"), payload.get("baseline_spec", {}),
                             max_iterations=payload.get("max_iterations", 8),
-                            max_experiments=payload.get("max_experiments", 32))
+                            max_experiments=payload.get("max_experiments", 32),
+                            max_cost_usd=payload.get("max_cost_usd"),
+                            max_request_cost_usd=payload.get("max_request_cost_usd"))
                         created_title = str(payload.get("title", "")).strip()
                         question = api.commons.append(agent, {
                             "record_type": "question",
@@ -451,6 +456,18 @@ class AgentAPI:
                         expiry = api.research.heartbeat_evaluation(match.group(1), agent,
                             lease_seconds=payload.get("lease_seconds", 300))
                         return self.respond(200, {"lease_until": expiry})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/dispatch", path)
+                    if match:
+                        if not self.authorize(agent, "worker"):
+                            return
+                        try:
+                            reservation = api.research.mark_dispatched(match.group(1), agent)
+                        except (KeyError, PermissionError, ValueError) as exc:
+                            return self.respond(409, {"error": str(exc)})
+                        return self.respond(200, {
+                            "status": "dispatch_marked" if reservation else "unbudgeted",
+                            "reservation": reservation,
+                        })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
                         if not self.authorize(agent, "worker"):
@@ -467,6 +484,21 @@ class AgentAPI:
                             return self.respond(400, {"error": "result must be an object"})
                         experiment = api.research.get_experiment(match.group(1))
                         verify_artifacts(api.artifacts, submitted_result)
+                        # A remote worker's billing claim is not authoritative.
+                        # Keep any reservation held until the coordinator can reconcile it.
+                        try:
+                            reservation = api.research.spend_budget.reservation(match.group(1))
+                            if reservation["status"] in ("reserved", "unknown"):
+                                provider_request_id = (
+                                    submitted_result.get("provider_provenance", {}).get("request_id")
+                                    if isinstance(submitted_result.get("provider_provenance"), dict)
+                                    else None
+                                )
+                                api.research.spend_budget.mark_unknown(
+                                    match.group(1), request_id=provider_request_id
+                                )
+                        except KeyError:
+                            pass
                         contribution = build_execution_contribution(api.commons, experiment, agent, submitted_result)
                         api.research.submit_result(match.group(1), agent, submitted_result,
                                                    contribution=contribution)
@@ -476,6 +508,52 @@ class AgentAPI:
                             "research_record_id": contribution["record_id"],
                             "contribution_status": api.research.contribution_status(match.group(1)),
                             "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
+                        })
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/reconcile", path)
+                    if match:
+                        if not self.authorize(agent, "coordinator"):
+                            return
+                        experiment_id = match.group(1)
+                        try:
+                            experiment = api.research.get_experiment(experiment_id)
+                            reservation = api.research.spend_budget.reservation(experiment_id)
+                        except KeyError:
+                            return self.respond(404, {"error": "budgeted experiment or reservation not found"})
+                        if reservation["status"] == "settled":
+                            return self.respond(200, {"status": "settled", "reservation": reservation})
+                        if reservation["status"] == "released":
+                            return self.respond(409, {"error": "released reservation cannot be reconciled"})
+                        result = experiment.get("result") or {}
+                        provenance = result.get("provider_provenance")
+                        if not isinstance(provenance, dict):
+                            return self.respond(409, {"error": "provider provenance is unavailable"})
+                        generation_id = provenance.get("generation_id")
+                        expected_request_id = provenance.get("request_id")
+                        if not isinstance(generation_id, str) or not isinstance(expected_request_id, str):
+                            return self.respond(409, {"error": "generation and request IDs are required"})
+                        try:
+                            generation = openrouter_generation_metadata(generation_id)
+                        except Exception as exc:
+                            api.research.spend_budget.mark_unknown(
+                                experiment_id, request_id=expected_request_id
+                            )
+                            return self.respond(502, {
+                                "error": "provider generation could not be authoritatively reconciled",
+                                "detail": str(exc)[:500],
+                                "reservation": api.research.spend_budget.reservation(experiment_id),
+                            })
+                        if generation.get("request_id") != expected_request_id:
+                            return self.respond(409, {
+                                "error": "provider request ID does not match the submitted generation provenance"
+                            })
+                        settled = api.research.spend_budget.settle(
+                            experiment_id, generation["total_cost"],
+                            cost_source="openrouter_generation_api.total_cost",
+                            authoritative=True, request_id=expected_request_id,
+                        )
+                        return self.respond(200, {
+                            "status": "settled", "generation": generation,
+                            "reservation": settled,
                         })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:

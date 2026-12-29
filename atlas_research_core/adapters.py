@@ -3,6 +3,10 @@ import math
 import os
 import urllib.request
 import urllib.error
+from urllib.parse import urlencode
+from decimal import Decimal, InvalidOperation
+import re
+import re
 
 def resolve_inference_settings(temperature=None, max_tokens=None, max_price=None):
     """Resolve and validate request settings once for recording and execution."""
@@ -236,3 +240,44 @@ def openrouter(prompt, settings=None):
         "max_price": routing.get("max_price"),
     }
     return parsed
+
+
+def openrouter_generation_metadata(generation_id: str) -> dict:
+    """Fetch provider-side generation metadata for authoritative cost reconciliation."""
+    if not isinstance(generation_id, str) or not re.fullmatch(
+        r"gen-[0-9A-Za-z-]{1,123}", generation_id
+    ):
+        raise ValueError("a valid OpenRouter generation ID is required")
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("OPENROUTER_API_KEY is required for generation reconciliation")
+    base = os.environ.get(
+        "ATLAS_OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
+    ).rstrip("/")
+    url = base + "/generation?" + urlencode({"id": generation_id})
+    request = urllib.request.Request(
+        url, headers={"Authorization": "Bearer " + key, "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as result:
+            payload = json.loads(result.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")[:500]
+        raise RuntimeError(f"OpenRouter generation lookup HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"OpenRouter generation lookup failed: {exc.reason}") from exc
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict) or data.get("id") != generation_id:
+        raise ValueError("OpenRouter generation lookup returned mismatched or incomplete metadata")
+    raw_cost = data.get("total_cost")
+    if isinstance(raw_cost, bool) or raw_cost is None:
+        raise ValueError("OpenRouter generation metadata has no authoritative total_cost")
+    try:
+        cost = Decimal(str(raw_cost))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValueError("OpenRouter generation total_cost is malformed") from exc
+    if not cost.is_finite() or cost < 0:
+        raise ValueError("OpenRouter generation total_cost must be finite and non-negative")
+    data["total_cost"] = format(cost, "f")
+    return data
