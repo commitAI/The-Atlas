@@ -20,7 +20,8 @@ from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
-from .adapters import openrouter_generation_metadata
+from .providers import provider_from_env
+from .billing import validate_cost_evidence
 from .research_commons import ResearchCommons
 from .research_contributions import (
     build_execution_contribution, publish_pending_contributions as publish_outbox,
@@ -537,53 +538,44 @@ class AgentAPI:
                         provenance = result.get("provider_provenance")
                         provenance = provenance if isinstance(provenance, dict) else {}
                         attempt = api.research.get_provider_attempt(experiment_id)
-                        if not attempt or attempt.get("provider") != "openrouter":
-                            return self.respond(409, {"error": "a persisted OpenRouter provider attempt is required"})
-                        generation_id = payload.get("generation_id") or provenance.get("generation_id")
-                        expected_request_id = provenance.get("request_id")
-                        operator_supplied_id = bool(payload.get("generation_id"))
-                        if not isinstance(generation_id, str) or not generation_id:
-                            return self.respond(409, {
-                                "error": "generation_id is required; supply the ID from OpenRouter Logs when the response was lost"
-                            })
+                        if not attempt:
+                            return self.respond(409, {"error": "a persisted provider attempt is required"})
+                        operator_reference = payload.get("generation_id")
+                        if operator_reference is not None and (
+                            not isinstance(operator_reference, str) or not operator_reference.strip()
+                        ):
+                            return self.respond(400, {"error": "generation_id must be a non-empty string"})
                         try:
-                            generation = openrouter_generation_metadata(generation_id)
+                            provider = provider_from_env(attempt["provider"])
+                            reconciler = getattr(provider, "reconcile_cost", None)
+                            if not callable(reconciler):
+                                return self.respond(409, {
+                                    "error": f"provider {attempt['provider']!r} does not expose authoritative cost reconciliation"
+                                })
+                            evidence = validate_cost_evidence(
+                                reconciler(provenance, attempt, operator_reference),
+                                provider=attempt["provider"],
+                                attempt=attempt,
+                                expected_request_id=provenance.get("request_id"),
+                                operator_reference=operator_reference,
+                            )
                         except Exception as exc:
                             api.research.spend_budget.mark_unknown(
-                                experiment_id, request_id=expected_request_id
+                                experiment_id, request_id=provenance.get("request_id")
                             )
                             return self.respond(502, {
-                                "error": "provider generation could not be authoritatively reconciled",
+                                "error": "provider cost could not be authoritatively reconciled",
                                 "detail": str(exc)[:500],
                                 "reservation": api.research.spend_budget.reservation(experiment_id),
                             })
-                        saved_metadata = generation.get("metadata")
-                        saved_attempt_id = (
-                            saved_metadata.get("atlas_attempt_id")
-                            if isinstance(saved_metadata, dict) else None
-                        )
-                        if saved_attempt_id and saved_attempt_id != attempt["attempt_id"]:
-                            return self.respond(409, {
-                                "error": "generation metadata does not match this Atlas provider attempt"
-                            })
-                        if operator_supplied_id and saved_attempt_id != attempt["attempt_id"]:
-                            return self.respond(409, {
-                                "error": "operator-supplied generation ID requires matching persisted Atlas metadata; "
-                                         "enable OpenRouter Save request metadata before dispatch"
-                            })
-                        if expected_request_id and generation.get("request_id") != expected_request_id:
-                            return self.respond(409, {
-                                "error": "provider request ID does not match the submitted generation provenance"
-                            })
-                        authoritative_request_id = generation.get("request_id") or expected_request_id
                         settled = api.research.spend_budget.settle(
-                            experiment_id, generation["total_cost"],
-                            cost_source="openrouter_generation_api.total_cost",
-                            authoritative=True, request_id=authoritative_request_id,
+                            experiment_id, evidence["cost_usd"],
+                            cost_source=evidence["cost_source"],
+                            authoritative=True, request_id=evidence.get("request_id"),
                         )
                         api.research.mark_provider_attempt_reconciled(attempt["attempt_id"])
                         return self.respond(200, {
-                            "status": "settled", "generation": generation,
+                            "status": "settled", "evidence": evidence,
                             "reservation": settled,
                         })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/resolve-not-submitted", path)
