@@ -273,6 +273,16 @@ settling. OpenRouter has no generation-list endpoint, and metadata saving is
 off by default; without saved matching metadata, the reservation remains
 unknown. Atlas does not infer zero cost or retry the attempt.
 
+Provider integrations may optionally expose a `reconcile_cost` capability.
+The shared contract requires an explicit authoritative evidence object containing
+the provider identity, exact decimal cost, evidence source, and provider-side
+reference. Atlas validates provider identity, saved request correlation where
+available, and durable attempt binding for operator-supplied references before
+settlement. Providers without this capability remain generation-only: their
+budgeted attempts stay unknown until another trusted reconciliation path is
+implemented. The same contract is used by local workers and the coordinator;
+OpenRouter is the first adapter.
+
 The implementation is still deliberately conservative, not a provider-side
 hard spending cap. The reservation bounds Atlas-authorized concurrent work;
 actual upstream billing and account-level limits remain controlled by the
