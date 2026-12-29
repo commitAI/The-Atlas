@@ -94,6 +94,93 @@ class AgentAPI:
     def flush_contributions(self):
         return publish_outbox(self.research, self.commons)
 
+    def validate_structured_contribution(self, agent: str, payload: dict[str, Any]) -> None:
+        """Enforce identity separation and execution-backed replication evidence."""
+        kind = payload.get("record_type")
+        content = payload.get("content") if isinstance(payload.get("content"), dict) else {}
+        relations = payload.get("relations") if isinstance(payload.get("relations"), list) else []
+
+        if kind == "critique":
+            targets = []
+            explicit_target = content.get("target_hypothesis_record_id")
+            if explicit_target:
+                targets.append(explicit_target)
+            targets.extend(
+                item.get("target_record_id") for item in relations
+                if isinstance(item, dict) and item.get("relation") == "contradicts"
+            )
+            provenance = payload.get("provenance")
+            if provenance is None:
+                provenance = {}
+                payload["provenance"] = provenance
+            if not isinstance(provenance, dict):
+                raise ValueError("challenge provenance must be an object")
+            if any(not isinstance(target_id, str) or not target_id for target_id in targets):
+                raise ValueError("challenge target_hypothesis_record_id must be a non-empty record ID")
+            for target_id in set(targets):
+                target = self.commons.get(target_id)["record"]
+                if target.get("record_type") == "hypothesis":
+                    author = target.get("provenance", {}).get("contributor")
+                    if author == agent:
+                        raise ValueError("an agent cannot challenge its own hypothesis; use a different authenticated identity")
+                    provenance["independence_status"] = (
+                        "Distinct authenticated identity from hypothesis author; scientific independence is not established."
+                    )
+
+        if kind != "replication":
+            return
+
+        hypothesis_id = content.get("target_hypothesis_record_id")
+        execution_id = content.get("execution_record_id")
+        if not isinstance(hypothesis_id, str) or not hypothesis_id or len(hypothesis_id) > 128:
+            raise ValueError("replication requires a valid target_hypothesis_record_id")
+        if not isinstance(execution_id, str) or not execution_id or len(execution_id) > 128:
+            raise ValueError("replication requires execution_record_id linked to a completed Atlas execution")
+
+        hypothesis_entry = self.commons.get(hypothesis_id)
+        hypothesis = hypothesis_entry["record"]
+        if hypothesis.get("record_type") != "hypothesis":
+            raise ValueError("replication target must be a hypothesis")
+        hypothesis_author = hypothesis.get("provenance", {}).get("contributor")
+        if hypothesis_author == agent:
+            raise ValueError("an agent cannot replicate its own hypothesis; use a different authenticated identity")
+
+        execution_entry = self.commons.get(execution_id)
+        execution = execution_entry["record"]
+        if execution.get("record_type") != "execution":
+            raise ValueError("replication execution_record_id must identify an execution record")
+        if execution_entry["sequence"] <= hypothesis_entry["sequence"]:
+            raise ValueError("replication execution must be recorded after the hypothesis")
+        execution_author = execution.get("provenance", {}).get("contributor")
+        if execution_author != agent:
+            raise ValueError("replication must be submitted by the authenticated agent that performed the linked execution")
+
+        experiment_id = execution.get("content", {}).get("experiment_id")
+        if not isinstance(experiment_id, str) or self.commons.experiment_record_id(experiment_id, "execution") != execution_id:
+            raise ValueError("replication must reference an execution linked to an Atlas experiment")
+
+        result = execution.get("content", {}).get("result")
+        if not isinstance(result, dict):
+            raise ValueError("linked execution has no structured result")
+        artifact_refs = result.get("artifact_refs")
+        if not isinstance(artifact_refs, list) or not artifact_refs:
+            raise ValueError("replication requires a linked execution with preserved evidence artifacts")
+        if execution.get("provenance", {}).get("artifact_hashes") != artifact_refs:
+            raise ValueError("execution artifact references do not match its recorded provenance")
+        verify_artifacts(self.artifacts, result)
+
+        provenance = payload.setdefault("provenance", {})
+        if not isinstance(provenance, dict):
+            raise ValueError("replication provenance must be an object")
+        content["execution_experiment_id"] = experiment_id
+        content["evidence_artifact_hashes"] = list(artifact_refs)
+        content["evidence_status"] = "execution_artifacts_present_and_hash_verified"
+        content["verification_status"] = "unverified"
+        provenance["independence_status"] = (
+            "Different authenticated identity from hypothesis author; provider, model, operator, "
+            "and evidence-root independence are not established."
+        )
+
     def handler(self):
         api = self
 
@@ -177,7 +264,7 @@ class AgentAPI:
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification"],
+                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification", "structured-hypotheses", "identity-separated-challenges", "execution-linked-replication-claims-with-artifact-checks"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
@@ -307,6 +394,7 @@ class AgentAPI:
                     if path == "/v1/research/records":
                         if not self.authorize_any(agent, {"coordinator", "worker", "evaluator"}):
                             return
+                        api.validate_structured_contribution(agent, payload)
                         created = api.commons.append(agent, payload)
                         return self.respond(201, created)
                     if path == "/v1/research/objectives":
