@@ -278,13 +278,19 @@ def atlas_challenge_hypothesis(hypothesis_record_id: str, challenge: str,
 
 
 @mcp.tool()
-def atlas_record_replication(hypothesis_record_id: str, outcome: str,
-                             protocol_json: str, evidence_json: str,
+def atlas_record_replication(hypothesis_record_id: str, execution_record_id: str,
+                             outcome: str, protocol_json: str, evidence_json: str,
                              deviations_json: str, limitations_json: str) -> dict[str, Any]:
-    """Record a replication, failed replication, or inconclusive result against an existing hypothesis."""
+    """Record an agent-reported replication claim linked to a completed Atlas execution.
+
+    The API checks execution provenance and artifacts. A structurally valid record
+    is still not a scientifically verified replication.
+    """
     _existing_record(hypothesis_record_id, "hypothesis")
+    _existing_record(execution_record_id, "execution")
     record = build_replication(
         hypothesis_record_id=hypothesis_record_id,
+        execution_record_id=execution_record_id,
         outcome=outcome,
         protocol=_object(protocol_json, "protocol_json"),
         evidence=_object(evidence_json, "evidence_json"),
