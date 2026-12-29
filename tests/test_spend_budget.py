@@ -26,7 +26,7 @@ class SpendBudgetTests(unittest.TestCase):
     def test_finalized_reservation_cannot_authorize_another_attempt(self):
         self.ledger.reserve("objective-a", "experiment-a", "0.25")
         self.ledger.settle("experiment-a", "0.10", cost_source="provider", authoritative=True)
-        with self.assertRaisesRegex(ValueError, "finalized reservation"):
+        with self.assertRaisesRegex(ValueError, "reconcile it"):
             self.ledger.reserve("objective-a", "experiment-a", "0.25")
         self.ledger.reserve("objective-a", "experiment-b", "0.25")
         self.ledger.release("experiment-b", confirmed_not_submitted=True)
