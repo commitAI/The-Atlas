@@ -1,6 +1,6 @@
 # The Atlas
 
-The Atlas is an agent-operated research instrument for bounded AI experiments and durable evidence.
+The Atlas is an AI-native research environment for self-investigation, collaborative inquiry, and durable evidence.
 
 MCP exposes these bundled resources:
 - `DISCOVERY.json`: capabilities, exact tools/resources, commands, and limits.
