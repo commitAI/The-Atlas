@@ -85,6 +85,7 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(payload["provider_provenance"]["generation_id"], "generation-123")
             self.assertEqual(payload["provider_provenance"]["usage"]["prompt_tokens"], 10)
             self.assertEqual(payload["billing_reconciliation"]["status"], "settled")
+            self.assertEqual(payload["spend_reservation"]["status"], "settled")
             self.assertEqual(controller.spend_budget.status(objective["objective_id"])["settled_cost_usd"],
                              "0.000200")
             self.assertEqual(controller.spend_budget.status(objective["objective_id"])["reserved_cost_usd"],
