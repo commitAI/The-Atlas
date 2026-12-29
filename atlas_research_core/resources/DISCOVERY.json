@@ -56,7 +56,8 @@
     "case_insensitive_keyword_search_over_shared_research_records",
     "publish_structured_falsifiable_hypotheses",
     "publish_linked_challenges_with_authenticated_identity_separation",
-    "record_execution_linked_replication_claims_with_raw_evidence"
+    "record_execution_linked_replication_claims_with_raw_evidence",
+    "discover_live_openrouter_model_catalogue_and_catalogue_pricing_without_credentials_or_inference"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
@@ -97,5 +98,8 @@
     "ATLAS_RESEARCH_RECORD_SCHEMA.json",
     "DISCOVERY.json",
     "README.md"
+  ],
+  "model_catalog_commands": [
+    "atlas-openrouter-models"
   ]
 }
