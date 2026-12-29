@@ -18,7 +18,7 @@ from typing import Any
 from .artifact_store import ArtifactStore, artifact_store_from_env
 from .lease import LeaseHeartbeat, LeaseLostError
 from .providers import ModelProvider, provider_from_env
-from .adapters import openrouter_generation_metadata
+from .billing import validate_cost_evidence
 from .research_controller import ResearchController
 from .research_commons import ResearchCommons
 from .research_contributions import (
@@ -99,20 +99,25 @@ def run_once(controller: ResearchController, provider: ModelProvider,
         reservation = experiment.get("spend_reservation")
         if reservation is not None:
             try:
-                generation_id = response.get("generation_id") if isinstance(response, dict) else None
-                if provider.name != "openrouter" or not generation_id:
-                    raise ValueError("provider outcome has no reconcilable OpenRouter generation ID")
-                generation = openrouter_generation_metadata(generation_id)
+                reconciler = getattr(provider, "reconcile_cost", None)
+                if not callable(reconciler):
+                    raise ValueError(f"provider {provider.name!r} does not expose authoritative cost reconciliation")
+                evidence = validate_cost_evidence(
+                    reconciler(response, experiment["provider_attempt"]),
+                    provider=provider.name,
+                    attempt=experiment["provider_attempt"],
+                    expected_request_id=(response.get("request_id") if isinstance(response, dict) else None),
+                )
                 settled = controller.spend_budget.settle(
-                    experiment["id"], generation["total_cost"],
-                    cost_source="openrouter_generation_api.total_cost",
+                    experiment["id"], evidence["cost_usd"],
+                    cost_source=evidence["cost_source"],
                     authoritative=True,
-                    request_id=generation.get("request_id") or response.get("request_id"),
+                    request_id=evidence.get("request_id"),
                 )
                 billing_reconciliation = {
                     "status": "settled",
-                    "source": "openrouter_generation_api",
-                    "generation": generation,
+                    "source": evidence["cost_source"],
+                    "evidence": evidence,
                     "reservation": settled,
                 }
             except Exception as reconciliation_error:
