@@ -79,7 +79,7 @@ class RemoteWorkerTests(unittest.TestCase):
             name = "slow-remote-provider"
 
             def generate(self, prompt, settings=None):
-                time.sleep(2)
+                time.sleep(4)
                 return {"text": "late result"}
 
         with self.assertRaises(LeaseLostError):
