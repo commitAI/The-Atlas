@@ -89,6 +89,47 @@ class OpenRouterProviderTests(unittest.TestCase):
         self.assertEqual(body["provider"]["order"], ["example-provider"])
         self.assertFalse(body["provider"]["allow_fallbacks"])
 
+    @patch("atlas_research_core.adapters.urllib.request.urlopen")
+    def test_sends_output_token_and_provider_price_ceilings(self, urlopen):
+        urlopen.return_value = FakeResponse({
+            "id": "gen-limited",
+            "choices": [{"message": {"content": '{\"verdict\":\"unknown\"}'}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 8, "completion_tokens": 2, "cost": 0.00001},
+        })
+        result = provider_from_env("openrouter").generate("test", {
+            "max_tokens": 64,
+            "max_price": {"prompt": 1.5, "completion": 3.0},
+        })
+        body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(body["max_tokens"], 64)
+        self.assertEqual(body["provider"]["max_price"], {"prompt": 1.5, "completion": 3.0})
+        self.assertEqual(result["generation_id"], "gen-limited")
+
+    @patch("atlas_research_core.adapters.urllib.request.urlopen")
+    def test_request_price_ceiling_cannot_weaken_environment_ceiling(self, urlopen):
+        os.environ["ATLAS_OPENROUTER_PROVIDER_ROUTING"] = json.dumps({
+            "max_price": {"prompt": 0.5, "completion": 2.0},
+        })
+        urlopen.return_value = FakeResponse({
+            "choices": [{"message": {"content": '{\"verdict\":\"unknown\"}'}, "finish_reason": "stop"}],
+            "usage": {},
+        })
+        provider_from_env("openrouter").generate("test", {
+            "max_price": {"prompt": 1.0, "completion": 1.0, "image": 0.2},
+        })
+        body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(body["provider"]["max_price"], {"prompt": 0.5, "completion": 1.0, "image": 0.2})
+
+    def test_rejects_invalid_request_ceilings_before_network_call(self):
+        with patch("atlas_research_core.adapters.urllib.request.urlopen") as urlopen:
+            with self.assertRaisesRegex(ValueError, "max_tokens"):
+                provider_from_env("openrouter").generate("test", {"max_tokens": 0})
+            with self.assertRaisesRegex(ValueError, "max_price"):
+                provider_from_env("openrouter").generate("test", {"max_price": {"prompt": -1}})
+            with self.assertRaisesRegex(ValueError, "max_price"):
+                provider_from_env("openrouter").generate("test", {"max_price": {"unknown": 1}})
+            urlopen.assert_not_called()
+
     def test_requires_api_key(self):
         os.environ.pop("OPENROUTER_API_KEY", None)
         with self.assertRaisesRegex(RuntimeError, "OPENROUTER_API_KEY"):
