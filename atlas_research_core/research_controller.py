@@ -25,7 +25,7 @@ class ResearchController:
                 CREATE TABLE IF NOT EXISTS objectives(
                     id TEXT PRIMARY KEY, title TEXT NOT NULL, objective TEXT NOT NULL,
                     status TEXT NOT NULL, max_iterations INTEGER NOT NULL,
-                    max_experiments INTEGER NOT NULL, created_at REAL NOT NULL,
+                    max_experiments INTEGER NOT NULL, max_request_cost_microusd BIGINT, created_at REAL NOT NULL,
                     completed_at REAL
                 );
                 CREATE TABLE IF NOT EXISTS experiments(
@@ -54,9 +54,13 @@ class ResearchController:
                 );
             """)
             if is_postgres(self.db_path):
+                db.execute("ALTER TABLE objectives ADD COLUMN IF NOT EXISTS max_request_cost_microusd BIGINT")
                 db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluator_id TEXT")
                 db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluation_lease_until DOUBLE PRECISION")
             else:
+                objective_columns = {row[1] for row in db.execute("PRAGMA table_info(objectives)")}
+                if "max_request_cost_microusd" not in objective_columns:
+                    db.execute("ALTER TABLE objectives ADD COLUMN max_request_cost_microusd INTEGER")
                 columns = {row[1] for row in db.execute("PRAGMA table_info(experiments)")}
                 if "evaluator_id" not in columns:
                     db.execute("ALTER TABLE experiments ADD COLUMN evaluator_id TEXT")
@@ -101,7 +105,8 @@ class ResearchController:
         return item
 
     def create_objective(self, title: str, objective: str, baseline_spec: dict[str, Any],
-                         *, max_iterations: int = 8, max_experiments: int = 32) -> dict:
+                         *, max_iterations: int = 8, max_experiments: int = 32,
+                         max_cost_usd=None, max_request_cost_usd=None) -> dict:
         if not isinstance(title, str) or not title.strip() or len(title) > 240:
             raise ValueError("title must be 1-240 characters")
         if not isinstance(objective, str) or not objective.strip() or len(objective) > 12000:
@@ -112,11 +117,23 @@ class ResearchController:
                 not isinstance(max_experiments, int) or isinstance(max_experiments, bool) or
                 not 1 <= max_iterations <= 100 or not 1 <= max_experiments <= 1000):
             raise ValueError("limits must be max_iterations 1-100 and max_experiments 1-1000")
+        if (max_cost_usd is None) != (max_request_cost_usd is None):
+            raise ValueError("max_cost_usd and max_request_cost_usd must be configured together")
+        budget_microusd = None if max_cost_usd is None else _microusd(max_cost_usd, "max_cost_usd")
+        request_microusd = None if max_request_cost_usd is None else _microusd(max_request_cost_usd, "max_request_cost_usd")
+        if request_microusd is not None and request_microusd > budget_microusd:
+            raise ValueError("max_request_cost_usd cannot exceed max_cost_usd")
         now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("INSERT INTO objectives VALUES(?,?,?,'active',?,?,?,NULL)",
-                       (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments, now))
+            db.execute("""INSERT INTO objectives
+                (id,title,objective,status,max_iterations,max_experiments,max_request_cost_microusd,created_at,completed_at)
+                VALUES(?,?,?,'active',?,?,?,?,NULL)""",
+                       (objective_id, title.strip(), objective.strip(), max_iterations, max_experiments,
+                        request_microusd, now))
+            if budget_microusd is not None:
+                db.execute("INSERT INTO experiment_spend_budgets VALUES(?,?,?)",
+                           (objective_id, budget_microusd, now))
             db.execute("""INSERT INTO experiments
                 (id,objective_id,parent_id,iteration,kind,spec_json,status,created_at,updated_at)
                 VALUES(?,?,NULL,0,'baseline',?,'queued',?,?)""",
@@ -135,8 +152,11 @@ class ResearchController:
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
             # Recover abandoned work, but cap retries so broken jobs cannot loop forever.
-            expired = db.execute("""SELECT id,objective_id,attempts FROM experiments
-                WHERE status='running' AND lease_until < ?""", (now,)).fetchall()
+            expired_sql = """SELECT id,objective_id,attempts FROM experiments
+                WHERE status='running' AND lease_until < ?"""
+            if is_postgres(self.db_path):
+                expired_sql += " FOR UPDATE SKIP LOCKED"
+            expired = db.execute(expired_sql, (now,)).fetchall()
             for item in expired:
                 if item["attempts"] >= 3:
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
@@ -148,9 +168,13 @@ class ResearchController:
                     event_type = "lease_expired_requeued"
                 self._event(db, item["objective_id"], item["id"], event_type,
                             {"attempts": item["attempts"], "retry_limit": 3})
-            row = db.execute("""SELECT e.* FROM experiments e JOIN objectives o ON o.id=e.objective_id
+            claim_sql = """SELECT e.*,o.max_request_cost_microusd FROM experiments e
+                JOIN objectives o ON o.id=e.objective_id
                 WHERE e.status='queued' AND o.status='active'
-                ORDER BY e.created_at,e.iteration LIMIT 1""").fetchone()
+                ORDER BY e.created_at,e.iteration LIMIT 1"""
+            if is_postgres(self.db_path):
+                claim_sql += " FOR UPDATE OF e SKIP LOCKED"
+            row = db.execute(claim_sql).fetchone()
             if row is None:
                 db.execute("""UPDATE objectives SET status='stalled',completed_at=?
                     WHERE status='active' AND NOT EXISTS (
@@ -166,16 +190,12 @@ class ResearchController:
             ).fetchone()
             reservation = None
             if budget_row is not None:
-                spec = json.loads(row["spec_json"])
-                request_cap = spec.get("max_request_cost_usd")
-                if request_cap is None:
-                    raise ValueError(
-                        "budgeted experiments require spec.max_request_cost_usd before claim"
-                    )
-                amount = _microusd(request_cap, "max_request_cost_usd")
+                amount = row["max_request_cost_microusd"]
+                if amount is None:
+                    raise ValueError("budgeted objective has no per-request reservation ceiling")
                 reservation = self.spend_budget.reserve_in_transaction(
                     db, row["objective_id"], row["id"], amount,
-                    provider=spec.get("provider"),
+                    provider="provider-selected-by-worker",
                     amount_is_microusd=True,
                     now=now,
                 )
