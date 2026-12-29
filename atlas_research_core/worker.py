@@ -77,7 +77,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             if experiment.get("spend_reservation") is not None:
                 # Mark dispatch as potentially submitted before crossing the provider boundary.
                 # A crash or timeout after this point must never authorize a blind retry.
-                controller.spend_budget.mark_unknown(experiment["id"])
+                controller.mark_dispatched(experiment["id"], worker_id)
             response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
             outcome = "completed"
             error = None

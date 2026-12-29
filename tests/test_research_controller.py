@@ -81,6 +81,21 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(state["experiments"][0]["status"], "queued")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.000000")
 
+    def test_dispatch_marker_requires_active_worker_lease(self):
+        from atlas_research_core.spend_budget import SpendBudget
+        budget = SpendBudget(self.temp.name + "/research.sqlite")
+        budget.set_budget(self.objective_id, "1.00")
+        with self.controller._connect() as db:
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
+            db.commit()
+        job = self.controller.claim("worker-a")
+        marked = self.controller.mark_dispatched(job["id"], "worker-a")
+        self.assertEqual(marked["status"], "unknown")
+        with self.assertRaises(PermissionError):
+            self.controller.mark_dispatched(job["id"], "worker-b")
+        self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
+
     def test_dispatched_budgeted_lease_cannot_be_reclaimed_blindly(self):
         from atlas_research_core.spend_budget import SpendBudget
         budget = SpendBudget(self.temp.name + "/research.sqlite")
@@ -98,7 +113,7 @@ class ResearchControllerTests(unittest.TestCase):
             self.controller.claim("worker-b", lease_seconds=10)
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 
-    def test_expired_budgeted_lease_reuses_existing_reservation(self):
+    def test_expired_budgeted_lease_is_held_unknown_not_retried(self):
         from atlas_research_core.spend_budget import SpendBudget
         budget = SpendBudget(self.temp.name + "/research.sqlite")
         budget.set_budget(self.objective_id, "1.00")
@@ -112,8 +127,9 @@ class ResearchControllerTests(unittest.TestCase):
         with self.controller._connect() as db:
             db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (first["id"],))
             db.commit()
-        second = self.controller.claim("worker-b", lease_seconds=10)
-        self.assertEqual(second["id"], first["id"])
+        with self.assertRaisesRegex(ValueError, "reconcile it"):
+            self.controller.claim("worker-b", lease_seconds=10)
+        self.assertEqual(budget.reservation(first["id"])["status"], "unknown")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 
     def test_expired_lease_is_recoverable(self):

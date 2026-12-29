@@ -160,6 +160,11 @@ class ResearchController:
                 expired_sql += " FOR UPDATE SKIP LOCKED"
             expired = db.execute(expired_sql, (now,)).fetchall()
             for item in expired:
+                # An expired budgeted lease may have crossed the provider boundary.
+                # Never assume an interrupted request was free; hold its reservation.
+                db.execute("""UPDATE experiment_spend_reservations
+                    SET status='unknown',updated_at=?
+                    WHERE experiment_id=? AND status='reserved'""", (now, item["id"]))
                 if item["attempts"] >= 3:
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
                         lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
@@ -215,6 +220,37 @@ class ResearchController:
             if reservation is not None:
                 item["spend_reservation"] = reservation
             return item
+
+    def mark_dispatched(self, experiment_id: str, worker_id: str,
+                        *, request_id: str | None = None) -> dict | None:
+        """Atomically verify the lease and mark its spend reservation as possibly submitted."""
+        now = time.time()
+        with self._session() as db:
+            db.execute("BEGIN IMMEDIATE")
+            experiment = db.execute(
+                "SELECT objective_id,status,worker_id,lease_until FROM experiments WHERE id=?",
+                (experiment_id,),
+            ).fetchone()
+            if experiment is None:
+                raise KeyError("experiment not found")
+            if (experiment["status"] != "running" or experiment["worker_id"] != worker_id
+                    or (experiment["lease_until"] or 0) < now):
+                raise PermissionError("experiment is not actively leased to this worker")
+            reservation = db.execute(
+                "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
+                (experiment_id,),
+            ).fetchone()
+            if reservation is None:
+                db.commit()
+                return None
+            if reservation["status"] in ("settled", "released"):
+                raise ValueError("finalized reservation cannot authorize provider dispatch")
+            db.execute("""UPDATE experiment_spend_reservations
+                SET status='unknown',request_id=COALESCE(?,request_id),updated_at=?
+                WHERE experiment_id=?""", (request_id, now, experiment_id))
+            result = SpendBudget.reservation_in_transaction(db, experiment_id)
+            db.commit()
+            return result
 
     def heartbeat(self, experiment_id: str, worker_id: str, *, lease_seconds: int = 300) -> float:
         if not isinstance(lease_seconds, int) or isinstance(lease_seconds, bool) or not 10 <= lease_seconds <= 86400:

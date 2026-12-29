@@ -264,7 +264,7 @@ class AgentAPI:
                         "authentication": "Bearer credential bound to X-Atlas-Agent; preferred ATLAS_AGENT_TOKENS maps each identity to a token and least-privilege roles",
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
-                                         "research-objectives", "experiment-leasing",
+                                         "research-objectives", "experiment-leasing", "pre-dispatch-budget-marking",
                                          "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification", "structured-hypotheses", "identity-separated-challenges", "execution-linked-replication-claims-with-artifact-checks"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
@@ -276,6 +276,7 @@ class AgentAPI:
                                               "objective": "/v1/research/objectives/{id}",
                                               "claim": "/v1/research/claim",
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
+                                              "dispatch": "/v1/research/experiments/{id}/dispatch",
                                               "results": "/v1/research/experiments/{id}/results",
                                               "reconcile_spend": "/v1/research/experiments/{id}/reconcile",
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
@@ -455,6 +456,18 @@ class AgentAPI:
                         expiry = api.research.heartbeat_evaluation(match.group(1), agent,
                             lease_seconds=payload.get("lease_seconds", 300))
                         return self.respond(200, {"lease_until": expiry})
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/dispatch", path)
+                    if match:
+                        if not self.authorize(agent, "worker"):
+                            return
+                        try:
+                            reservation = api.research.mark_dispatched(match.group(1), agent)
+                        except (KeyError, PermissionError, ValueError) as exc:
+                            return self.respond(409, {"error": str(exc)})
+                        return self.respond(200, {
+                            "status": "dispatch_marked" if reservation else "unbudgeted",
+                            "reservation": reservation,
+                        })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
                         if not self.authorize(agent, "worker"):
