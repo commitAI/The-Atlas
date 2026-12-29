@@ -28,13 +28,24 @@ class FunctionProvider:
     def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
         if settings is not None and not isinstance(settings, dict):
             raise ValueError("provider settings must be a JSON object")
-        unsupported = set(settings or {}) - {"temperature", "max_tokens", "max_price"}
+        settings = dict(settings or {})
+        execution_context = settings.pop("_atlas_execution", None)
+        unsupported = set(settings) - {"temperature", "max_tokens", "max_price"}
         if unsupported:
             raise ValueError("unsupported provider settings: " + ", ".join(sorted(unsupported)))
-        temperature = settings.get("temperature") if settings else None
-        max_tokens = settings.get("max_tokens") if settings else None
-        max_price = settings.get("max_price") if settings else None
+        temperature = settings.get("temperature")
+        max_tokens = settings.get("max_tokens")
+        max_price = settings.get("max_price")
         resolved = resolve_inference_settings(temperature, max_tokens, max_price)
+        if execution_context is not None:
+            if not isinstance(execution_context, dict):
+                raise ValueError("_atlas_execution must be an object")
+            attempt_id = execution_context.get("attempt_id")
+            if not isinstance(attempt_id, str) or len(attempt_id) != 32 or any(
+                char not in "0123456789abcdef" for char in attempt_id
+            ):
+                raise ValueError("_atlas_execution requires a valid attempt_id")
+            resolved["atlas_execution"] = {"attempt_id": attempt_id}
         result = self._function(prompt, resolved)
         if not isinstance(result, dict):
             raise TypeError(f"provider {self.name!r} returned a non-object response")

@@ -81,6 +81,29 @@ Historical protocols, task banks, pilots, audits, and intervention specification
 A change belongs in active Atlas only when it adds executable capability, improves evidence integrity or interoperability, or enforces a scientific, security, or operational boundary. Prefer existing mature infrastructure over duplicating it.
 
 
+## Provider-attempt correlation
+
+Every claimed experiment receives a durable, opaque provider-attempt ID before
+the worker can cross the provider boundary. The coordinator records the attempt
+number, worker, selected provider, dispatch timestamp, and SHA-256 fingerprint
+of the canonical request artifact. Local and remote workers use the same
+attempt record. A dispatched attempt is never blindly retried after lease expiry,
+including for objectives without a configured spend budget.
+
+For OpenRouter, Atlas sends the attempt ID as the string request metadata field
+`atlas_attempt_id`. OpenRouter persists request metadata only when **Save request
+metadata** is enabled in workspace observability settings. This allows an
+operator to locate a generation in Logs and Activity after a response is lost.
+It does not provide automatic lookup by Atlas attempt ID: the operator must
+supply the resulting generation ID to the coordinator reconciliation endpoint.
+Atlas verifies that the generation's saved metadata matches the durable attempt
+before settling from authoritative provider cost metadata. If metadata was not
+saved, a response-lost attempt remains unknown and reserved; it is not released
+or retried.
+
+The correlation ID is not inserted into the model-visible prompt. No credentials
+or request content are stored in the metadata field.
+
 ## OpenRouter inference
 
 The built-in `openrouter` provider uses OpenRouter's OpenAI-compatible Chat Completions endpoint. No additional Python dependency is required.

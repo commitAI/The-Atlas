@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import hashlib
 import os
 import socket
 import threading
@@ -69,9 +70,14 @@ class AtlasHTTPClient:
         self.request("POST", f"/v1/research/experiments/{experiment_id}/heartbeat",
                      {"lease_seconds": lease_seconds})
 
-    def dispatch(self, experiment_id: str) -> dict:
+    def dispatch(self, experiment_id: str, *, attempt_id: str,
+                 provider: str, request_fingerprint: str) -> dict:
         """Durably mark the provider boundary before a remote worker sends inference."""
-        return self.request("POST", f"/v1/research/experiments/{experiment_id}/dispatch", {})
+        return self.request("POST", f"/v1/research/experiments/{experiment_id}/dispatch", {
+            "attempt_id": attempt_id,
+            "provider": provider,
+            "request_fingerprint": request_fingerprint,
+        })
 
     def put_artifact(self, data: bytes, content_type: str = "application/json") -> dict:
         if len(data) > MAX_ARTIFACT_BYTES:
@@ -104,6 +110,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "spec": spec,
             "provider": provider.name,
             "worker_id": worker_id,
+            "provider_attempt": experiment.get("provider_attempt"),
         }
         request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
@@ -115,8 +122,16 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
                 raise ValueError("experiment spec must contain a non-empty 'prompt' string")
             # The coordinator must durably record the potentially billable boundary
             # before this remote process is allowed to contact its model provider.
-            dispatch = lease.run(lambda: client.dispatch(experiment["id"]))
-            response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
+            attempt = experiment["provider_attempt"]
+            provider_settings = dict(spec.get("settings") or {})
+            if provider.name == "openrouter":
+                provider_settings["_atlas_execution"] = {"attempt_id": attempt["attempt_id"]}
+            request_fingerprint = hashlib.sha256(request_data).hexdigest()
+            dispatch = lease.run(lambda: client.dispatch(
+                experiment["id"], attempt_id=attempt["attempt_id"],
+                provider=provider.name, request_fingerprint=request_fingerprint,
+            ))
+            response = lease.run(lambda: provider.generate(prompt, provider_settings))
             outcome, error = "completed", None
         except LeaseLostError:
             raise
@@ -141,6 +156,16 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "error": error,
             "request_artifact": request_meta["sha256"],
             "dispatch": dispatch,
+            "provider_attempt": {
+                **experiment["provider_attempt"],
+                "provider": provider.name,
+                "status": "dispatched" if dispatch else "claimed",
+                "request_fingerprint": request_fingerprint if "request_fingerprint" in locals() else None,
+                "dispatched_at": (
+                    dispatch.get("provider_attempt", {}).get("dispatched_at")
+                    if isinstance(dispatch, dict) else None
+                ),
+            },
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
         lease.check()

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import os
 import socket
 from .database import connect_database
@@ -65,6 +66,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "provider": provider.name,
             "spend_reservation": experiment.get("spend_reservation"),
             "request_policy": spec.get("settings", {}),
+            "provider_attempt": experiment.get("provider_attempt"),
         }, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
         request_artifact = lease.run(lambda: artifacts.put(request_bytes, content_type="application/json"))
@@ -74,11 +76,16 @@ def run_once(controller: ResearchController, provider: ModelProvider,
         try:
             if not isinstance(prompt, str) or not prompt.strip():
                 raise ValueError("experiment spec must contain a non-empty 'prompt' string")
-            if experiment.get("spend_reservation") is not None:
-                # Mark dispatch as potentially submitted before crossing the provider boundary.
-                # A crash or timeout after this point must never authorize a blind retry.
-                controller.mark_dispatched(experiment["id"], worker_id)
-            response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
+            attempt = experiment["provider_attempt"]
+            provider_settings = dict(spec.get("settings") or {})
+            if provider.name == "openrouter":
+                provider_settings["_atlas_execution"] = {"attempt_id": attempt["attempt_id"]}
+            # Persist the attempt and request fingerprint before crossing the provider boundary.
+            dispatch = controller.mark_dispatched(
+                experiment["id"], worker_id, attempt_id=attempt["attempt_id"],
+                provider=provider.name, request_fingerprint=hashlib.sha256(request_bytes).hexdigest(),
+            )
+            response = lease.run(lambda: provider.generate(prompt, provider_settings))
             outcome = "completed"
             error = None
         except LeaseLostError:
@@ -136,6 +143,16 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "response": response,
             "error": error,
             "request_artifact": request_artifact["sha256"],
+            "provider_attempt": {
+                **experiment["provider_attempt"],
+                "provider": provider.name,
+                "status": "dispatched",
+                "request_fingerprint": hashlib.sha256(request_bytes).hexdigest(),
+                "dispatched_at": (
+                    dispatch.get("provider_attempt", dispatch).get("dispatched_at")
+                    if isinstance(dispatch, dict) else None
+                ),
+            },
             "spend_reservation": final_reservation,
             "billing_reconciliation": billing_reconciliation,
             "provider_provenance": ({
