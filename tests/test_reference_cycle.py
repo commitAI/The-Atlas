@@ -31,7 +31,7 @@ class ReferenceResearchCycleTests(unittest.TestCase):
             self.assertEqual({item["record_type"] for item in cycle},
                              {"question", "hypothesis", "critique", "protocol",
                               "execution", "observation", "analysis", "synthesis", "decision"})
-            self.assertEqual(len({item["provenance"]["contributor"] for item in cycle}), 4)
+            self.assertEqual(len({item["provenance"]["contributor"] for item in cycle}), 5)
             self.assertTrue(any(item["record_type"] == "critique" for item in cycle))
             self.assertTrue(any(item["record_type"] == "observation"
                                 and item["content"]["difference"] == 0.0 for item in cycle))
