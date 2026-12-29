@@ -115,9 +115,9 @@ class AgentAPI:
                 payload["provenance"] = provenance
             if not isinstance(provenance, dict):
                 raise ValueError("challenge provenance must be an object")
+            if any(not isinstance(target_id, str) or not target_id for target_id in targets):
+                raise ValueError("challenge target_hypothesis_record_id must be a non-empty record ID")
             for target_id in set(targets):
-                if not isinstance(target_id, str) or not target_id:
-                    raise ValueError("challenge target_hypothesis_record_id must be a non-empty record ID")
                 target = self.commons.get(target_id)["record"]
                 if target.get("record_type") == "hypothesis":
                     author = target.get("provenance", {}).get("contributor")
@@ -172,6 +172,8 @@ class AgentAPI:
         provenance = payload.setdefault("provenance", {})
         if not isinstance(provenance, dict):
             raise ValueError("replication provenance must be an object")
+        content["execution_experiment_id"] = experiment_id
+        content["evidence_artifact_hashes"] = list(artifact_refs)
         content["evidence_status"] = "execution_artifacts_present_and_hash_verified"
         content["verification_status"] = "unverified"
         provenance["independence_status"] = (
