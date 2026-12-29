@@ -535,12 +535,17 @@ class AgentAPI:
                             return self.respond(409, {"error": "released reservation cannot be reconciled"})
                         result = experiment.get("result") or {}
                         provenance = result.get("provider_provenance")
-                        if not isinstance(provenance, dict):
-                            return self.respond(409, {"error": "provider provenance is unavailable"})
-                        generation_id = provenance.get("generation_id")
+                        provenance = provenance if isinstance(provenance, dict) else {}
+                        attempt = api.research.get_provider_attempt(experiment_id)
+                        if not attempt or attempt.get("provider") != "openrouter":
+                            return self.respond(409, {"error": "a persisted OpenRouter provider attempt is required"})
+                        generation_id = payload.get("generation_id") or provenance.get("generation_id")
                         expected_request_id = provenance.get("request_id")
-                        if not isinstance(generation_id, str) or not isinstance(expected_request_id, str):
-                            return self.respond(409, {"error": "generation and request IDs are required"})
+                        operator_supplied_id = bool(payload.get("generation_id"))
+                        if not isinstance(generation_id, str) or not generation_id:
+                            return self.respond(409, {
+                                "error": "generation_id is required; supply the ID from OpenRouter Logs when the response was lost"
+                            })
                         try:
                             generation = openrouter_generation_metadata(generation_id)
                         except Exception as exc:
@@ -552,15 +557,31 @@ class AgentAPI:
                                 "detail": str(exc)[:500],
                                 "reservation": api.research.spend_budget.reservation(experiment_id),
                             })
-                        if generation.get("request_id") != expected_request_id:
+                        saved_metadata = generation.get("metadata")
+                        saved_attempt_id = (
+                            saved_metadata.get("atlas_attempt_id")
+                            if isinstance(saved_metadata, dict) else None
+                        )
+                        if saved_attempt_id != attempt["attempt_id"]:
+                            return self.respond(409, {
+                                "error": "generation metadata does not match this Atlas provider attempt; "
+                                         "ensure OpenRouter Save request metadata was enabled before dispatch"
+                            })
+                        if expected_request_id and generation.get("request_id") != expected_request_id:
                             return self.respond(409, {
                                 "error": "provider request ID does not match the submitted generation provenance"
                             })
+                        if operator_supplied_id and not saved_attempt_id:
+                            return self.respond(409, {
+                                "error": "operator-supplied generation ID requires matching persisted Atlas metadata"
+                            })
+                        authoritative_request_id = generation.get("request_id") or expected_request_id
                         settled = api.research.spend_budget.settle(
                             experiment_id, generation["total_cost"],
                             cost_source="openrouter_generation_api.total_cost",
-                            authoritative=True, request_id=expected_request_id,
+                            authoritative=True, request_id=authoritative_request_id,
                         )
+                        api.research.mark_provider_attempt_reconciled(attempt["attempt_id"])
                         return self.respond(200, {
                             "status": "settled", "generation": generation,
                             "reservation": settled,

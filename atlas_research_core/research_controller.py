@@ -235,7 +235,7 @@ class ResearchController:
                 )
             attempt_number = int(row["attempts"]) + 1
             attempt_id = uuid.uuid4().hex
-            provider_name = str(row["spec_json"] and "provider-selected-by-worker")
+            provider_name = "provider-selected-by-worker"
             db.execute("""INSERT INTO provider_attempts
                 (attempt_id,experiment_id,attempt_number,worker_id,provider,status,
                  request_fingerprint,created_at,dispatched_at,completed_at)
@@ -321,6 +321,20 @@ class ResearchController:
                 WHERE experiment_id=?""", (request_id, now, experiment_id))
             result = SpendBudget.reservation_in_transaction(db, experiment_id)
             result["provider_attempt"] = attempt_result
+            db.commit()
+            return result
+
+    def get_provider_attempt(self, experiment_id: str) -> dict | None:
+        with self._session() as db:
+            row = db.execute("""SELECT * FROM provider_attempts WHERE experiment_id=?
+                ORDER BY attempt_number DESC LIMIT 1""", (experiment_id,)).fetchone()
+            return None if row is None else dict(row)
+
+    def mark_provider_attempt_reconciled(self, attempt_id: str) -> None:
+        with self._session() as db:
+            db.execute("""UPDATE provider_attempts SET status='response_received',
+                completed_at=? WHERE attempt_id=?""", (time.time(), attempt_id))
+            db.commit()
 
     def resolve_unknown_spend(self, experiment_id: str, *, evidence: dict,
                               resolved_by: str) -> dict:

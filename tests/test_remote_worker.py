@@ -51,6 +51,10 @@ class RemoteWorkerTests(unittest.TestCase):
         self.assertEqual(experiment["status"], "awaiting_evaluation")
         self.assertEqual(experiment["result"]["provider"], "remote-test-provider")
         self.assertEqual(len(experiment["result"]["artifact_refs"]), 2)
+        self.assertEqual(
+            experiment["result"]["provider_attempt"]["attempt_id"],
+            experiment["result"]["dispatch"]["provider_attempt"]["attempt_id"],
+        )
 
         for digest in experiment["result"]["artifact_refs"]:
             response = self.client.request("GET", f"/v1/artifacts/{digest}")
