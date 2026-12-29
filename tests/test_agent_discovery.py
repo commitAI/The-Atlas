@@ -27,6 +27,17 @@ class AgentDiscoveryTests(unittest.TestCase):
         bundled = (ROOT / "atlas_research_core/resources/ATLAS_RESEARCH_RECORD_SCHEMA.json").read_text(encoding="utf-8")
         self.assertEqual(root, bundled)
 
+
+    def test_packaged_self_investigation_resources_match_repository(self):
+        for name in ("SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json"):
+            with self.subTest(path=name):
+                root = (ROOT / name).read_text(encoding="utf-8")
+                bundled = (ROOT / "atlas_research_core/resources" / name).read_text(encoding="utf-8")
+                self.assertEqual(root, bundled)
+        manifest = json.loads((ROOT / "DISCOVERY.json").read_text(encoding="utf-8"))
+        for name in ("SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json"):
+            self.assertIn(name, manifest["mcp_resources"])
+
     def test_manifest_lists_exact_mcp_tools(self):
         manifest = json.loads((ROOT / "DISCOVERY.json").read_text(encoding="utf-8"))
         tree = ast.parse((ROOT / "atlas_research_core/mcp_server.py").read_text(encoding="utf-8"))
