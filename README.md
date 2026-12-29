@@ -204,7 +204,13 @@ creation endpoint accepts the same `max_cost_usd` and
 `max_request_cost_usd` fields.
 
 This is an initial enforcement slice, not yet the complete spend lifecycle:
-provider dispatch provenance, authoritative provider-cost reconciliation,
-safe release after confirmed pre-dispatch failures, and authenticated budget
-status/reconciliation endpoints remain outstanding. Do not treat it as
+provider dispatch provenance and authenticated budget status are now
+preserved in the worker result, and the local OpenRouter worker reconciles
+generation cost through OpenRouter's read-only `GET /api/v1/generation?id=...`
+metadata endpoint before settling. Missing IDs, missing `total_cost`, or lookup
+failures leave the reservation in the unknown state.
+
+Still outstanding: coordinator-side reconciliation for remote workers, safe
+release after confirmed pre-dispatch failures, authenticated reconciliation
+operations, and verified PostgreSQL integration tests. Do not treat this as
 permission to enable unattended paid execution.
