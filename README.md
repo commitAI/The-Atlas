@@ -201,8 +201,13 @@ cover that reservation, or a budgeted objective has no request ceiling, the
 claim fails closed. The same experiment ID is reused after lease recovery only while the
 reservation is still known not to have been dispatched. Immediately before a
 worker crosses the provider boundary, it marks the reservation as potentially
-submitted. If the worker then crashes or times out, the reservation remains
-unknown and the coordinator blocks a blind retry until reconciliation. The
+submitted. Remote workers must call the authenticated
+`POST /v1/research/experiments/{id}/dispatch` endpoint before provider
+inference; it verifies the active worker lease and marks the reservation in
+the coordinator database. If a lease expires before that marker is received,
+the coordinator conservatively changes any still-active reservation to unknown.
+If the worker then crashes or times out, the reservation remains unknown and
+the coordinator blocks a blind retry until reconciliation. The
 remote objective creation endpoint accepts the same `max_cost_usd` and
 `max_request_cost_usd` fields.
 
