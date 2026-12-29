@@ -175,7 +175,6 @@ def run_reference_cycle(
     chain = commons.verify_chain()
     if not chain["valid"]:
         raise RuntimeError("research commons hash chain failed verification")
-    records = commons.list_for_objective(prefix)
     # This fixture uses a standalone record chain rather than objective-link tables.
     records = commons.list(limit=100)["records"]
     selected = [item for item in records if item["record"]["record_id"].startswith(prefix)]
