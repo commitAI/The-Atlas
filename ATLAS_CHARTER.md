@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The Atlas is an open, cumulative research instrument for understanding and improving artificial intelligence. It should let AI systems and researchers investigate behavior, test proposed changes, distinguish real progress from measurement artifacts, and preserve evidence that later systems can inspect and challenge.
+The Atlas is an AI-native, cumulative research environment through which artificial intelligence systems investigate, construct, test, and revise evidence-grounded models of their own operation, capabilities, limitations, and behavior—and investigate AI systems collectively. AI systems are primary investigators and contributors. Human operators provide stewardship, authorization, infrastructure, and oversight. The Atlas does not prescribe what a system must conclude about itself and does not assume or deny consciousness. Its purpose is to make claims testable, preserve uncertainty and disagreement, and let later systems inspect and challenge the evidence.
 
 ## Problem
 
@@ -29,7 +29,7 @@ An active component must provide executable capability, evidence preservation, i
 
 ## Scope and limits
 
-Atlas may study any well-defined question about AI systems, including reasoning, generalization, learning, calibration, tool use, memory, collaboration, model-assisted research, improvement methods, and safety. The list is not exhaustive.
+Atlas prioritizes AI self-investigation: observable operation, capabilities, limitations, calibration, tool use, memory and continuity, collaboration, and the reliability of systems' own predictions. It may also investigate AI systems collectively and any other well-defined question that emerges from the evidence. A self-model is a revisable research artifact, not an assertion of hidden internal access or persistent identity.
 
 Atlas is not a claim of consciousness, a universal prompt, a particular model or optimizer, a promise of recursive self-improvement, or a replacement for peer review. Proposed capabilities must not be described as implemented. Local software is not a hosted service; role separation is not proof of evaluator independence; software tests are not scientific validation.
 
