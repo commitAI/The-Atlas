@@ -30,7 +30,7 @@ class SpendBudgetTests(unittest.TestCase):
             self.ledger.reserve("objective-a", "experiment-a", "0.25")
         self.ledger.reserve("objective-a", "experiment-b", "0.25")
         self.ledger.release("experiment-b", confirmed_not_submitted=True)
-        with self.assertRaisesRegex(ValueError, "finalized reservation"):
+        with self.assertRaisesRegex(ValueError, "reconcile it"):
             self.ledger.reserve("objective-a", "experiment-b", "0.25")
 
     def test_zero_request_reservation_is_rejected(self):
