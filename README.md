@@ -100,7 +100,7 @@ The provider defaults to disabling upstream provider fallbacks. To constrain rou
 export ATLAS_OPENROUTER_PROVIDER_ROUTING='{"order":["provider-slug"],"allow_fallbacks":false}'
 ```
 
-The routing setting accepts OpenRouter provider preferences as a JSON object. If omitted, Atlas sends `{"allow_fallbacks":false}`; OpenRouter still chooses an eligible endpoint for the requested model, so experiments requiring endpoint-level consistency should set `order` or `only` explicitly.
+The routing setting accepts OpenRouter provider preferences as a JSON object. If omitted, Atlas sends `{"allow_fallbacks":false,"require_parameters":true}` to prevent silent endpoint fallback and require support for the structured JSON response mode; OpenRouter still chooses an eligible endpoint for the requested model, so experiments requiring endpoint-level consistency should set `order` or `only` explicitly.
 
 Optional attribution headers can be set with `OPENROUTER_HTTP_REFERER` and `OPENROUTER_APP_TITLE`. The response artifact preserves the requested and returned model identifiers, OpenRouter generation ID, request ID, provider-routing preferences, finish reason, and returned usage data (including cost when supplied by OpenRouter). The generation ID can be used to audit the serving provider and final billing in OpenRouter's generation history.
 
