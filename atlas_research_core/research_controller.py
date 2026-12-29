@@ -461,6 +461,13 @@ class ResearchController:
                                      (objective_id,)).fetchall()
             events = db.execute("SELECT * FROM events WHERE objective_id=? ORDER BY id",
                                 (objective_id,)).fetchall()
-            return {"objective": dict(objective),
-                    "experiments": [self._experiment(r) for r in experiments],
-                    "events": [{**dict(e), "payload": json.loads(e["payload_json"])} for e in events]}
+            budgeted = db.execute(
+                "SELECT 1 FROM experiment_spend_budgets WHERE objective_id=?",
+                (objective_id,),
+            ).fetchone() is not None
+            result = {"objective": dict(objective),
+                      "experiments": [self._experiment(r) for r in experiments],
+                      "events": [{**dict(e), "payload": json.loads(e["payload_json"])} for e in events]}
+        if budgeted:
+            result["spend_budget"] = self.spend_budget.status(objective_id)
+        return result
