@@ -469,6 +469,21 @@ class AgentAPI:
                             return self.respond(400, {"error": "result must be an object"})
                         experiment = api.research.get_experiment(match.group(1))
                         verify_artifacts(api.artifacts, submitted_result)
+                        # A remote worker's billing claim is not authoritative.
+                        # Keep any reservation held until the coordinator can reconcile it.
+                        try:
+                            reservation = api.research.spend_budget.reservation(match.group(1))
+                            if reservation["status"] in ("reserved", "unknown"):
+                                provider_request_id = (
+                                    submitted_result.get("provider_provenance", {}).get("request_id")
+                                    if isinstance(submitted_result.get("provider_provenance"), dict)
+                                    else None
+                                )
+                                api.research.spend_budget.mark_unknown(
+                                    match.group(1), request_id=provider_request_id
+                                )
+                        except KeyError:
+                            pass
                         contribution = build_execution_contribution(api.commons, experiment, agent, submitted_result)
                         api.research.submit_result(match.group(1), agent, submitted_result,
                                                    contribution=contribution)
