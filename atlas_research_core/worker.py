@@ -64,7 +64,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "provider": provider.name,
         }, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
-        request_artifact = artifacts.put(request_bytes, content_type="application/json")
+        request_artifact = lease.run(lambda: artifacts.put(request_bytes, content_type="application/json"))
         _index_artifact(controller, request_artifact, worker_id)
     
         started = time.time()
@@ -97,7 +97,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
         }
         encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
-        result_artifact = artifacts.put(encoded, content_type="application/json")
+        result_artifact = lease.run(lambda: artifacts.put(encoded, content_type="application/json"))
         _index_artifact(controller, result_artifact, worker_id)
         result_payload["artifact_refs"] = [request_artifact["sha256"], result_artifact["sha256"]]
         verify_artifacts(artifacts, result_payload)
