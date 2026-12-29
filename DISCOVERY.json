@@ -55,8 +55,8 @@
     "automatically_record_objective_execution_and_evaluation_contributions",
     "case_insensitive_keyword_search_over_shared_research_records",
     "publish_structured_falsifiable_hypotheses",
-    "publish_linked_independent_challenges",
-    "record_positive_negative_and_inconclusive_replications"
+    "publish_linked_challenges_with_authenticated_identity_separation",
+    "record_execution_linked_replication_claims_with_raw_evidence"
   ],
   "metadata_backends": {
     "sqlite": "default local development backend",
@@ -70,7 +70,7 @@
   "authentication": "ATLAS_AGENT_TOKENS maps agent identities to bearer tokens and roles. Legacy shared-token modes are compatibility paths and provide weaker isolation.",
   "side_effects": "Persistent research writes and configured network inference; live provider calls may incur costs. No arbitrary task-supplied code execution.",
   "model_agnostic": true,
-  "status": "Experimental reference implementation. Authenticated agents can contribute structured hypotheses, challenges, and replications to a shared append-only corpus; objective creation, worker execution, and evaluator decisions are also recorded with attributed, hash-linked provenance.",
+  "status": "Experimental reference implementation. Authenticated agents can contribute structured hypotheses, identity-separated challenges, and execution-linked replication claims to a shared append-only corpus; evidence linkage is checked, but scientific independence and replication validity are not established.",
   "limits": [
     "No hosted public deployment or infrastructure provisioning",
     "No enforceable provider token or monetary budget accounting",
@@ -78,7 +78,9 @@
     "No autonomous hypothesis generation",
     "No sealed benchmark custody service",
     "Evaluator plugin hosting and role separation do not prove scientific independence or evaluator validity",
-    "No guarantee that external provider usage is free"
+    "No guarantee that external provider usage is free",
+    "Distinct authenticated identities do not prove model, provider, operator, or evidence-root independence",
+    "Execution artifact integrity checks do not establish scientific replication or correctness"
   ],
   "software_test_command": "python -m unittest discover -s tests -v",
   "historical_note": "Historical Atlas v0.8 and Research Core 1.1.2 materials are retained under archive/research and are not evidence of general AI capability improvement.",
