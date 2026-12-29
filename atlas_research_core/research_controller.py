@@ -121,6 +121,8 @@ class ResearchController:
             raise ValueError("max_cost_usd and max_request_cost_usd must be configured together")
         budget_microusd = None if max_cost_usd is None else _microusd(max_cost_usd, "max_cost_usd")
         request_microusd = None if max_request_cost_usd is None else _microusd(max_request_cost_usd, "max_request_cost_usd")
+        if request_microusd is not None and request_microusd <= 0:
+            raise ValueError("max_request_cost_usd must be positive")
         if request_microusd is not None and request_microusd > budget_microusd:
             raise ValueError("max_request_cost_usd cannot exceed max_cost_usd")
         now, objective_id, experiment_id = time.time(), uuid.uuid4().hex, uuid.uuid4().hex

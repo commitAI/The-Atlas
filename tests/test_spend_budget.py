@@ -23,6 +23,20 @@ class SpendBudgetTests(unittest.TestCase):
             self.ledger.reserve("objective-a", "experiment-b", "0.500001")
         self.assertEqual(self.ledger.status("objective-a")["remaining_cost_usd"], "0.400000")
 
+    def test_finalized_reservation_cannot_authorize_another_attempt(self):
+        self.ledger.reserve("objective-a", "experiment-a", "0.25")
+        self.ledger.settle("experiment-a", "0.10", cost_source="provider", authoritative=True)
+        with self.assertRaisesRegex(ValueError, "finalized reservation"):
+            self.ledger.reserve("objective-a", "experiment-a", "0.25")
+        self.ledger.reserve("objective-a", "experiment-b", "0.25")
+        self.ledger.release("experiment-b", confirmed_not_submitted=True)
+        with self.assertRaisesRegex(ValueError, "finalized reservation"):
+            self.ledger.reserve("objective-a", "experiment-b", "0.25")
+
+    def test_zero_request_reservation_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "positive"):
+            self.ledger.reserve("objective-a", "experiment-zero", "0")
+
     def test_settlement_requires_authoritative_cost_and_is_idempotent(self):
         self.ledger.reserve("objective-a", "experiment-a", "0.600000")
         with self.assertRaises(ValueError):

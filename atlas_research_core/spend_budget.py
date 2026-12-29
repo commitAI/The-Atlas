@@ -137,8 +137,8 @@ class SpendBudget:
         if not isinstance(experiment_id, str) or not experiment_id.strip():
             raise ValueError("experiment_id is required")
         amount = int(amount) if amount_is_microusd else _microusd(amount, "max_request_cost_usd")
-        if amount < 0:
-            raise ValueError("reservation must be non-negative")
+        if amount <= 0:
+            raise ValueError("reservation must be a positive USD amount")
         now = time.time() if now is None else now
         lock = " FOR UPDATE" if is_postgres(self.db_path) else ""
         budget_row = db.execute(
@@ -154,6 +154,8 @@ class SpendBudget:
         if existing is not None:
             if existing["objective_id"] != objective_id or int(existing["reserved_microusd"]) != amount:
                 raise ValueError("experiment already has a different spend reservation")
+            if existing["status"] not in ("reserved", "unknown"):
+                raise ValueError("finalized reservation cannot authorize another provider attempt")
             return dict(existing)
         totals = self._totals(db, objective_id)
         committed = totals["settled_microusd"] + totals["reserved_microusd"]
