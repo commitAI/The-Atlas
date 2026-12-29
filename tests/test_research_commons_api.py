@@ -356,5 +356,146 @@ class SharedResearchAPItests(unittest.TestCase):
         self.assertEqual(status, 403)
 
 
+    def test_authenticated_agents_extend_one_durable_research_investigation(self):
+        """Exercise discovery, hypothesis, challenge, evidence, synthesis and follow-up over HTTP.
+
+        All contributions are deterministic fixtures. Separate credentials prove
+        API attribution and access control, not independent model reasoning.
+        """
+        def contribute(agent, token, kind, title, summary, content, relations=None):
+            payload = {
+                "record_type": kind,
+                "title": title,
+                "summary": summary,
+                "content": content,
+                "limitations": [
+                    "Deterministic integration-test fixture; not empirical evidence.",
+                    "Distinct API identities do not establish independent reasoning.",
+                ],
+                "relations": relations or [],
+                "provenance": {"origin": "authenticated multi-agent API integration test"},
+            }
+            status, result = self.request(
+                "POST", "/v1/research/records", payload, agent=agent, token=token,
+            )
+            self.assertEqual(status, 201, result)
+            self.assertEqual(result["record"]["provenance"]["contributor"], agent)
+            return result["record"]
+
+        question = contribute(
+            "agent-a", "agent-a-secret-123456", "question",
+            "Does structured cooperation improve research quality?",
+            "Candidate question for a controlled study; unanswered by this fixture.",
+            {"question": "Does structured, evidence-preserving cooperation improve research quality?"},
+        )
+        question_id = question["record_id"]
+
+        # A second authenticated participant discovers the shared question
+        # through the reader endpoint before extending it.
+        status, discovered = self.request(
+            "GET", "/v1/research/records", agent="agent-b",
+            token="agent-b-secret-123456",
+        )
+        self.assertEqual(status, 200)
+        self.assertIn(question_id, [
+            item["record"]["record_id"] for item in discovered["records"]
+        ])
+
+        hypothesis = contribute(
+            "agent-b", "agent-b-secret-123456", "hypothesis",
+            "Structured cooperation may expose unsupported claims",
+            "A falsifiable prediction to test in a future controlled study.",
+            {"claim": "Structured cooperation reduces unsupported claims.",
+             "prediction": "The intervention has a lower blinded unsupported-claim rate.",
+             "status": "untested_fixture_claim"},
+            [{"relation": "depends_on", "target_record_id": question_id}],
+        )
+        hypothesis_id = hypothesis["record_id"]
+
+        critique = contribute(
+            "evaluator", "evaluator-secret-1234567", "critique",
+            "Challenge: cooperation may amplify shared errors",
+            "A competing explanation that must remain visible.",
+            {"target_hypothesis_record_id": hypothesis_id,
+             "alternative_explanation": "Agents may reinforce correlated errors.",
+             "discriminating_test": "Use matched budgets and blinded independent adjudication."},
+            [{"relation": "contradicts", "target_record_id": hypothesis_id}],
+        )
+        self.assertIn("not established", critique["provenance"]["independence_status"])
+
+        observation = contribute(
+            "agent-b", "agent-b-secret-123456", "observation",
+            "No empirical observation collected",
+            "The integration test deliberately records a null evidence state.",
+            {"status": "no_empirical_data", "observed_effect": None},
+            [{"relation": "depends_on", "target_record_id": hypothesis_id}],
+        )
+        analysis = contribute(
+            "evaluator", "evaluator-secret-1234567", "analysis",
+            "Analysis: evidence is insufficient",
+            "No effect estimate is possible because no empirical observations exist.",
+            {"result": "inconclusive", "effect_estimate": None,
+             "reason": "No empirical data were collected."},
+            [{"relation": "depends_on", "target_record_id": observation["record_id"]},
+             {"relation": "evaluates", "target_record_id": hypothesis_id}],
+        )
+        synthesis = contribute(
+            "agent-b", "agent-b-secret-123456", "synthesis",
+            "Synthesis preserves disagreement and uncertainty",
+            "The benefit hypothesis and correlated-error critique remain unresolved.",
+            {"conclusion": "No scientific conclusion can be drawn.",
+             "preserved_disagreement": [hypothesis_id, critique["record_id"]],
+             "unresolved_questions": ["Does cooperation improve quality?",
+                                     "When does cooperation amplify shared errors?"]},
+            [{"relation": "depends_on", "target_record_id": analysis["record_id"]},
+             {"relation": "depends_on", "target_record_id": critique["record_id"]}],
+        )
+
+        follow_up = contribute(
+            "agent-a", "agent-a-secret-123456", "question",
+            "Follow-up: when does cooperation amplify shared errors?",
+            "A new investigation explicitly extends the unresolved synthesis.",
+            {"question": "Under what conditions does agent cooperation amplify correlated errors?",
+             "status": "open_follow_up"},
+            [{"relation": "extends", "target_record_id": synthesis["record_id"]}],
+        )
+
+        # A later reader can retrieve the follow-up and its linked lineage.
+        status, fetched = self.request(
+            "GET", "/v1/research/records/" + follow_up["record_id"],
+            agent="reader", token="reader-secret-1234567",
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(fetched["record"]["relations"][0]["target_record_id"],
+                         synthesis["record_id"])
+        status, corpus = self.request(
+            "GET", "/v1/research/records", agent="reader",
+            token="reader-secret-1234567",
+        )
+        self.assertEqual(status, 200)
+        records = [item["record"] for item in corpus["records"]]
+        ids = {record["record_id"] for record in records}
+        self.assertTrue({question_id, hypothesis_id, critique["record_id"],
+                         observation["record_id"], analysis["record_id"],
+                         synthesis["record_id"], follow_up["record_id"]} <= ids)
+        status, verified = self.request(
+            "GET", "/v1/research/records/verify", agent="reader",
+            token="reader-secret-1234567",
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(verified["valid"])
+
+        # Reopening the API over the same database preserves the shared body of work.
+        reopened = AgentAPI(
+            self.temp.name + "/atlas.sqlite",
+            {"reader": {"token": "reader-secret-1234567", "roles": ["reader"]}},
+            artifact_store=FileArtifactStore(self.temp.name + "/artifacts"),
+        )
+        self.assertEqual(
+            reopened.commons.get(follow_up["record_id"])["record"]["record_id"],
+            follow_up["record_id"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
