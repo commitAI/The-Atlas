@@ -70,6 +70,30 @@ class OpenRouterProviderTests(unittest.TestCase):
         self.assertEqual(result["provider_routing"], {"allow_fallbacks": False, "require_parameters": True})
 
     @patch("atlas_research_core.adapters.urllib.request.urlopen")
+    def test_fetches_authoritative_generation_cost_metadata(self, urlopen):
+        from atlas_research_core.adapters import openrouter_generation_metadata
+        urlopen.return_value = FakeResponse({
+            "data": {
+                "id": "gen-cost-123", "total_cost": 0.00125,
+                "tokens_prompt": 20, "tokens_completion": 10,
+                "provider_name": "example-provider",
+            }
+        })
+        metadata = openrouter_generation_metadata("gen-cost-123")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url,
+                         "https://openrouter.ai/api/v1/generation?id=gen-cost-123")
+        self.assertEqual(metadata["total_cost"], "0.00125")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-openrouter-key")
+
+    @patch("atlas_research_core.adapters.urllib.request.urlopen")
+    def test_generation_metadata_without_total_cost_is_not_authoritative(self, urlopen):
+        from atlas_research_core.adapters import openrouter_generation_metadata
+        urlopen.return_value = FakeResponse({"data": {"id": "gen-no-cost"}})
+        with self.assertRaisesRegex(ValueError, "no authoritative total_cost"):
+            openrouter_generation_metadata("gen-no-cost")
+
+    @patch("atlas_research_core.adapters.urllib.request.urlopen")
     def test_allows_explicit_provider_order_without_fallbacks(self, urlopen):
         os.environ["ATLAS_OPENROUTER_PROVIDER_ROUTING"] = json.dumps({
             "order": ["example-provider"],

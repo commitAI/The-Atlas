@@ -47,7 +47,12 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(len(executions[0]["provenance"]["artifact_hashes"]), 2)
             self.assertEqual(controller.contribution_status(experiment["id"]), "published")
 
-    def test_worker_preserves_reservation_and_provider_provenance(self):
+    @patch("atlas_research_core.worker.openrouter_generation_metadata")
+    def test_worker_preserves_reservation_and_provider_provenance(self, generation_metadata):
+        generation_metadata.return_value = {
+            "id": "generation-123", "total_cost": "0.0002",
+            "request_id": "provider-request-123",
+        }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             controller = ResearchController(root / "research.sqlite")
@@ -78,8 +83,11 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(payload["spend_reservation"]["reserved_cost_usd"], "0.400000")
             self.assertEqual(payload["provider_provenance"]["generation_id"], "generation-123")
             self.assertEqual(payload["provider_provenance"]["usage"]["prompt_tokens"], 10)
+            self.assertEqual(payload["billing_reconciliation"]["status"], "settled")
+            self.assertEqual(controller.spend_budget.status(objective["objective_id"])["settled_cost_usd"],
+                             "0.000200")
             self.assertEqual(controller.spend_budget.status(objective["objective_id"])["reserved_cost_usd"],
-                             "0.400000")
+                             "0.000000")
 
     def test_local_worker_discards_result_after_heartbeat_failure(self):
         import time

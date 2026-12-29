@@ -5,6 +5,7 @@ import urllib.request
 import urllib.error
 from urllib.parse import urlencode
 from decimal import Decimal, InvalidOperation
+import re
 
 def resolve_inference_settings(temperature=None, max_tokens=None, max_price=None):
     """Resolve and validate request settings once for recording and execution."""
@@ -242,7 +243,7 @@ def openrouter(prompt, settings=None):
 
 def openrouter_generation_metadata(generation_id: str) -> dict:
     """Fetch provider-side generation metadata for authoritative cost reconciliation."""
-    if not isinstance(generation_id, str) or not __import__("re").fullmatch(
+    if not isinstance(generation_id, str) or not re.fullmatch(
         r"gen-[0-9A-Za-z-]{1,123}", generation_id
     ):
         raise ValueError("a valid OpenRouter generation ID is required")
