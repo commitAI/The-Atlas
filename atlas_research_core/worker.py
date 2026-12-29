@@ -119,6 +119,10 @@ def run_once(controller: ResearchController, provider: ModelProvider,
                     "reservation": unknown,
                 }
 
+        final_reservation = (
+            controller.spend_budget.reservation(experiment["id"])
+            if reservation is not None else None
+        )
         result_payload = {
             "schema_version": "atlas.experiment-result.v1",
             "experiment_id": experiment["id"],
@@ -132,7 +136,7 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "response": response,
             "error": error,
             "request_artifact": request_artifact["sha256"],
-            "spend_reservation": experiment.get("spend_reservation"),
+            "spend_reservation": final_reservation,
             "billing_reconciliation": billing_reconciliation,
             "provider_provenance": ({
                 "provider": response.get("provider", provider.name),
