@@ -96,6 +96,38 @@ class ResearchControllerTests(unittest.TestCase):
             self.controller.mark_dispatched(job["id"], "worker-b")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 
+    def test_unknown_spend_resolution_requires_inactive_experiment(self):
+        controller = ResearchController(self.temp.name + "/resolve-budget.sqlite")
+        created = controller.create_objective(
+            "resolve budget", "test safe recovery", {"prompt": "bounded"},
+            max_cost_usd="1.00", max_request_cost_usd="0.40",
+        )
+        job = controller.claim("worker-resolve")
+        controller.mark_dispatched(job["id"], "worker-resolve")
+        evidence = {
+            "kind": "transport_failure_before_request_write",
+            "reference": "trace-closed-001",
+            "detail": "Transport instrumentation confirms no request bytes were written.",
+        }
+        with self.assertRaisesRegex(PermissionError, "must be terminal"):
+            controller.resolve_unknown_spend(job["id"], evidence=evidence, resolved_by="coordinator")
+        with controller._connect() as db:
+            db.execute(
+                "UPDATE experiments SET status='failed',worker_id=NULL,lease_until=NULL WHERE id=?",
+                (job["id"],),
+            )
+            db.commit()
+        resolved = controller.resolve_unknown_spend(
+            job["id"], evidence=evidence, resolved_by="coordinator",
+        )
+        self.assertEqual(resolved["status"], "released")
+        with controller._session() as db:
+            events = db.execute(
+                "SELECT event_type,payload_json FROM events WHERE experiment_id=? ORDER BY id",
+                (job["id"],),
+            ).fetchall()
+        self.assertIn("spend_reservation_released_with_evidence", [row["event_type"] for row in events])
+
     def test_dispatched_budgeted_lease_cannot_be_reclaimed_blindly(self):
         from atlas_research_core.spend_budget import SpendBudget
         budget = SpendBudget(self.temp.name + "/research.sqlite")

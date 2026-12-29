@@ -168,7 +168,7 @@ that no request was submitted. The authenticated API endpoint is
 `POST /v1/research/experiments/{experiment_id}/resolve-not-submitted`.
 Its evidence object must contain kind `transport_failure_before_request_write`,
 a trace/log `reference`, and a specific `detail`. Only coordinator credentials
-may invoke the endpoint; resolver identity and evidence are persisted.
+may invoke the endpoint, and only after the experiment is no longer running; resolver identity and evidence are persisted in both the reservation and the coordinator event log.
 
 The Python test workflow provisions PostgreSQL 16 and enables spend-ledger
 concurrency tests with `ATLAS_TEST_POSTGRES_URL`.
