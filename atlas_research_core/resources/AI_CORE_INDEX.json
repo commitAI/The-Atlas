@@ -5,6 +5,16 @@
   "purpose": "Minimal machine routing from agent task to implementation and tests. Paths are navigation hints; implementation and schemas remain authoritative.",
   "task_routes": [
     {
+      "task": "investigate_ai_systems_and_maintain_evidence_grounded_self_models",
+      "read": [
+        "SELF_INVESTIGATION_PROTOCOL.md",
+        "SELF_MODEL_SCHEMA.json",
+        "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+        "atlas_research_core/research_commons.py",
+        "tests/test_research_commons.py"
+      ]
+    },
+    {
       "task": "discover_capabilities_and_limits",
       "read": [
         "DISCOVERY.json",
