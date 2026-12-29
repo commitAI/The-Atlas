@@ -158,8 +158,13 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "dispatch": dispatch,
             "provider_attempt": {
                 **experiment["provider_attempt"],
-                "status": "dispatched",
+                "provider": provider.name,
+                "status": "dispatched" if dispatch else "claimed",
                 "request_fingerprint": request_fingerprint if "request_fingerprint" in locals() else None,
+                "dispatched_at": (
+                    dispatch.get("provider_attempt", {}).get("dispatched_at")
+                    if isinstance(dispatch, dict) else None
+                ),
             },
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()

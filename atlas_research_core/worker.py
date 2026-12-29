@@ -145,8 +145,13 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "request_artifact": request_artifact["sha256"],
             "provider_attempt": {
                 **experiment["provider_attempt"],
+                "provider": provider.name,
                 "status": "dispatched",
                 "request_fingerprint": hashlib.sha256(request_bytes).hexdigest(),
+                "dispatched_at": (
+                    dispatch.get("provider_attempt", dispatch).get("dispatched_at")
+                    if isinstance(dispatch, dict) else None
+                ),
             },
             "spend_reservation": final_reservation,
             "billing_reconciliation": billing_reconciliation,
