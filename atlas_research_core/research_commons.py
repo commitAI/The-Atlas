@@ -112,6 +112,17 @@ class ResearchCommons:
             if is_postgres(self.db_path):
                 # Serialize global chain appends across API processes.
                 db.execute("SELECT pg_advisory_xact_lock(1414280019)")
+            existing = db.execute(
+                "SELECT sequence,record_json FROM research_records WHERE record_id=?", (record_id,)
+            ).fetchone()
+            if existing is not None:
+                stored = json.loads(existing["record_json"])
+                stable_fields = ("record_type", "title", "summary", "content", "provenance",
+                                 "limitations", "relations")
+                if any(stored.get(field) != record.get(field) for field in stable_fields):
+                    raise ValueError("record_id already exists with a different contribution")
+                db.commit()
+                return {"sequence": existing["sequence"], "record": stored}
             previous = db.execute(
                 "SELECT record_hash FROM research_records ORDER BY sequence DESC LIMIT 1"
             ).fetchone()
@@ -183,6 +194,12 @@ class ResearchCommons:
     def link_objective(self, objective_id, record_id):
         db = connect_database(self.db_path, timeout=30)
         try:
+            existing = db.execute("SELECT record_id FROM research_objective_links WHERE objective_id=?",
+                                  (objective_id,)).fetchone()
+            if existing:
+                if existing["record_id"] != record_id:
+                    raise ValueError("objective is already linked to a different research record")
+                return
             db.execute("INSERT INTO research_objective_links(objective_id,record_id) VALUES(?,?)",
                        (objective_id, record_id))
             db.commit()
@@ -192,6 +209,12 @@ class ResearchCommons:
     def link_experiment(self, experiment_id, objective_id, record_id, record_type):
         db = connect_database(self.db_path, timeout=30)
         try:
+            existing = db.execute("""SELECT record_id,objective_id FROM research_experiment_links
+                WHERE experiment_id=? AND record_type=?""", (experiment_id, record_type)).fetchone()
+            if existing:
+                if existing["record_id"] != record_id or existing["objective_id"] != objective_id:
+                    raise ValueError("experiment is already linked to a different research record")
+                return
             db.execute("""INSERT INTO research_experiment_links
                 (experiment_id,objective_id,record_id,record_type) VALUES(?,?,?,?)""",
                 (experiment_id, objective_id, record_id, record_type))
