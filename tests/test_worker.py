@@ -67,7 +67,7 @@ class WorkerTests(unittest.TestCase):
                 name = "slow-local-provider"
 
                 def generate(self, prompt, settings=None):
-                    time.sleep(2)
+                    time.sleep(4)
                     return {"text": "late result"}
 
             with self.assertRaises(LeaseLostError):
