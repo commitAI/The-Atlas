@@ -26,4 +26,4 @@ atlas-openrouter-models = "atlas_research_core.openrouter_catalog:main"
 include = ["atlas_research_core*"]
 
 [tool.setuptools.package-data]
-"atlas_research_core.resources" = ["README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json"]
+"atlas_research_core.resources" = ["README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json", "ATLAS_RESEARCH_RECORD_SCHEMA.json", "SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json"]
