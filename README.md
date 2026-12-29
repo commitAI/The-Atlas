@@ -198,9 +198,12 @@ The coordinator creates the objective budget in the same transaction as the
 objective. Before granting any worker lease, it reserves the configured
 per-request amount in the same transaction as the claim. If the budget cannot
 cover that reservation, or a budgeted objective has no request ceiling, the
-claim fails closed. The same experiment ID is reused after lease recovery, so
-the reservation is idempotent rather than duplicated. The remote objective
-creation endpoint accepts the same `max_cost_usd` and
+claim fails closed. The same experiment ID is reused after lease recovery only while the
+reservation is still known not to have been dispatched. Immediately before a
+worker crosses the provider boundary, it marks the reservation as potentially
+submitted. If the worker then crashes or times out, the reservation remains
+unknown and the coordinator blocks a blind retry until reconciliation. The
+remote objective creation endpoint accepts the same `max_cost_usd` and
 `max_request_cost_usd` fields.
 
 This is an initial enforcement slice, not yet the complete spend lifecycle:
