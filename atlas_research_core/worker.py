@@ -62,6 +62,8 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "iteration": experiment["iteration"],
             "spec": spec,
             "provider": provider.name,
+            "spend_reservation": experiment.get("spend_reservation"),
+            "request_policy": spec.get("settings", {}),
         }, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
         request_artifact = lease.run(lambda: artifacts.put(request_bytes, content_type="application/json"))
@@ -94,6 +96,17 @@ def run_once(controller: ResearchController, provider: ModelProvider,
             "response": response,
             "error": error,
             "request_artifact": request_artifact["sha256"],
+            "spend_reservation": experiment.get("spend_reservation"),
+            "provider_provenance": ({
+                "provider": response.get("provider", provider.name),
+                "requested_model": response.get("requested_model"),
+                "returned_model": response.get("model"),
+                "request_id": response.get("request_id"),
+                "generation_id": response.get("generation_id"),
+                "usage": response.get("usage"),
+                "request_policy": response.get("request_policy"),
+                "provider_routing": response.get("provider_routing"),
+            } if isinstance(response, dict) else None),
         }
         encoded = json.dumps(result_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
         lease.check()
