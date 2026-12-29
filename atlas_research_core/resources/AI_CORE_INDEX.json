@@ -87,6 +87,16 @@
       ]
     },
     {
+      "task": "propose_challenge_and_replicate_hypotheses",
+      "read": [
+        "atlas_research_core/research_protocol.py",
+        "atlas_research_core/mcp_server.py",
+        "atlas_research_core/research_commons.py",
+        "tests/test_research_protocol.py",
+        "tests/test_mcp_server.py"
+      ]
+    },
+    {
       "task": "modify_software",
       "read": [
         "AGENTS.md",
