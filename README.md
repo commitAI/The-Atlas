@@ -213,7 +213,18 @@ generation cost through OpenRouter's read-only `GET /api/v1/generation?id=...`
 metadata endpoint before settling. Missing IDs, missing `total_cost`, or lookup
 failures leave the reservation in the unknown state.
 
-Still outstanding: coordinator-side reconciliation for remote workers, safe
-release after confirmed pre-dispatch failures, authenticated reconciliation
-operations, and verified PostgreSQL integration tests. Do not treat this as
-permission to enable unattended paid execution.
+Remote workers submit their provider generation ID and request ID as
+provenance only; the API does not trust a worker-supplied cost. A coordinator
+can call the authenticated
+`POST /v1/research/experiments/{id}/reconcile` endpoint. The coordinator
+queries OpenRouter itself using its server-side `OPENROUTER_API_KEY`, verifies
+that the provider's request ID matches the submitted request provenance, and
+then settles from the provider's `total_cost`. If the coordinator cannot
+access that generation or the IDs do not match, the reservation remains held.
+This requires the coordinator's key to have access to the same OpenRouter
+account/generation.
+
+Still outstanding: safe release after confirmed pre-dispatch failures,
+verified PostgreSQL integration tests, and the broader failure and
+concurrent-settlement test matrix. Do not treat this as permission to enable
+unattended paid execution.
