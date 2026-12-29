@@ -103,7 +103,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
         }
         request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
-        request_meta = client.put_artifact(request_data)
+        request_meta = lease.run(lambda: client.put_artifact(request_data))
         try:
             prompt = spec.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
@@ -135,7 +135,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
-        result_meta = client.put_artifact(result_data)
+        result_meta = lease.run(lambda: client.put_artifact(result_data))
         result["artifact_refs"] = [request_meta["sha256"], result_meta["sha256"]]
         lease.check()
         client.submit_result(experiment["id"], result)
