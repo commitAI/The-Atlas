@@ -113,6 +113,23 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(persisted["provider"], "openrouter")
         self.assertEqual(persisted["request_fingerprint"], fingerprint)
 
+    def test_dispatched_unbudgeted_attempt_is_not_retried_after_worker_lease_expires(self):
+        job = self.controller.claim("worker-a", lease_seconds=10)
+        attempt = job["provider_attempt"]
+        self.controller.mark_dispatched(
+            job["id"], "worker-a", attempt_id=attempt["attempt_id"],
+            provider="test-provider",
+            request_fingerprint="b" * 64,
+        )
+        with self.controller._connect() as db:
+            db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (job["id"],))
+            db.commit()
+        self.assertIsNone(self.controller.claim("worker-b"))
+        state = self.controller.get_objective(self.objective_id)
+        self.assertEqual(state["experiments"][0]["status"], "failed")
+        persisted = self.controller.get_provider_attempt(job["id"])
+        self.assertEqual(persisted["status"], "unknown")
+
     def test_unknown_spend_resolution_requires_inactive_experiment(self):
         controller = ResearchController(self.temp.name + "/resolve-budget.sqlite")
         created = controller.create_objective(

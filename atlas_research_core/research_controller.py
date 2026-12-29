@@ -181,16 +181,29 @@ class ResearchController:
                     "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
                     (item["id"],),
                 ).fetchone()
-                if reservation is not None:
-                    if reservation["status"] in ("reserved", "unknown"):
+                provider_attempt = db.execute("""SELECT attempt_id,status FROM provider_attempts
+                    WHERE experiment_id=? ORDER BY attempt_number DESC LIMIT 1""",
+                    (item["id"],)).fetchone()
+                may_have_dispatched = (
+                    provider_attempt is not None
+                    and provider_attempt["status"] in ("dispatched", "unknown")
+                )
+                if reservation is not None or may_have_dispatched:
+                    if reservation is not None and reservation["status"] in ("reserved", "unknown"):
                         db.execute("""UPDATE experiment_spend_reservations
                             SET status='unknown',updated_at=? WHERE experiment_id=?""",
                             (now, item["id"]))
+                    if provider_attempt is not None and provider_attempt["status"] == "dispatched":
+                        db.execute("""UPDATE provider_attempts SET status='unknown',completed_at=?
+                            WHERE attempt_id=?""", (now, provider_attempt["attempt_id"]))
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
                         lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
                     self._event(db, item["objective_id"], item["id"],
                                 "lease_expired_spend_reconciliation_required",
-                                {"attempts": item["attempts"], "reservation_status": "unknown"})
+                                {"attempts": item["attempts"],
+                                 "reservation_status": "unknown" if reservation is not None else None,
+                                 "provider_attempt_id": provider_attempt["attempt_id"] if provider_attempt else None,
+                                 "provider_attempt_status": "unknown" if may_have_dispatched else "not_dispatched"})
                     continue
                 if item["attempts"] >= 3:
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,

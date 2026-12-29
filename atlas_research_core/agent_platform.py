@@ -562,18 +562,18 @@ class AgentAPI:
                             saved_metadata.get("atlas_attempt_id")
                             if isinstance(saved_metadata, dict) else None
                         )
-                        if saved_attempt_id != attempt["attempt_id"]:
+                        if saved_attempt_id and saved_attempt_id != attempt["attempt_id"]:
                             return self.respond(409, {
-                                "error": "generation metadata does not match this Atlas provider attempt; "
-                                         "ensure OpenRouter Save request metadata was enabled before dispatch"
+                                "error": "generation metadata does not match this Atlas provider attempt"
+                            })
+                        if operator_supplied_id and saved_attempt_id != attempt["attempt_id"]:
+                            return self.respond(409, {
+                                "error": "operator-supplied generation ID requires matching persisted Atlas metadata; "
+                                         "enable OpenRouter Save request metadata before dispatch"
                             })
                         if expected_request_id and generation.get("request_id") != expected_request_id:
                             return self.respond(409, {
                                 "error": "provider request ID does not match the submitted generation provenance"
-                            })
-                        if operator_supplied_id and not saved_attempt_id:
-                            return self.respond(409, {
-                                "error": "operator-supplied generation ID requires matching persisted Atlas metadata"
                             })
                         authoritative_request_id = generation.get("request_id") or expected_request_id
                         settled = api.research.spend_budget.settle(
