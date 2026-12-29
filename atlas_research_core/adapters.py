@@ -184,6 +184,15 @@ def openrouter(prompt, settings=None):
         "response_format": settings["response_format"],
         "provider": routing,
     }
+    execution_context = settings.get("atlas_execution")
+    if execution_context is not None:
+        if not isinstance(execution_context, dict):
+            raise ValueError("atlas_execution must be an object")
+        attempt_id = execution_context.get("attempt_id")
+        if not isinstance(attempt_id, str) or not re.fullmatch(r"[0-9a-f]{32}", attempt_id):
+            raise ValueError("atlas_execution requires a valid attempt_id")
+        # OpenRouter persists this only when workspace request-metadata logging is enabled.
+        body["metadata"] = {"atlas_attempt_id": attempt_id}
     if settings.get("max_tokens") is not None:
         body["max_tokens"] = settings["max_tokens"]
     headers = {

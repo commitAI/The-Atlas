@@ -42,6 +42,21 @@ class ResearchController:
                     ON experiments(status, created_at);
                 CREATE INDEX IF NOT EXISTS experiments_objective
                     ON experiments(objective_id, iteration);
+                CREATE TABLE IF NOT EXISTS provider_attempts(
+                    attempt_id TEXT PRIMARY KEY,
+                    experiment_id TEXT NOT NULL,
+                    attempt_number INTEGER NOT NULL,
+                    worker_id TEXT NOT NULL,
+                    provider TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('claimed','dispatched','response_received','unknown')),
+                    request_fingerprint TEXT,
+                    created_at REAL NOT NULL,
+                    dispatched_at REAL,
+                    completed_at REAL,
+                    FOREIGN KEY(experiment_id) REFERENCES experiments(id)
+                );
+                CREATE INDEX IF NOT EXISTS provider_attempts_experiment
+                    ON provider_attempts(experiment_id, attempt_number);
                 CREATE TABLE IF NOT EXISTS events(
                     id {event_id}, objective_id TEXT NOT NULL,
                     experiment_id TEXT, event_type TEXT NOT NULL, payload_json TEXT NOT NULL,
@@ -218,6 +233,14 @@ class ResearchController:
                     amount_is_microusd=True,
                     now=now,
                 )
+            attempt_number = int(row["attempts"]) + 1
+            attempt_id = uuid.uuid4().hex
+            provider_name = str(row["spec_json"] and "provider-selected-by-worker")
+            db.execute("""INSERT INTO provider_attempts
+                (attempt_id,experiment_id,attempt_number,worker_id,provider,status,
+                 request_fingerprint,created_at,dispatched_at,completed_at)
+                VALUES(?,?,?,?,?,'claimed',NULL,?,NULL,NULL)""",
+                (attempt_id, row["id"], attempt_number, worker_id, provider_name, now))
             changed = db.execute("""UPDATE experiments SET status='running',worker_id=?,
                 lease_until=?,attempts=attempts+1,updated_at=? WHERE id=? AND status='queued'""",
                 (worker_id, now + lease_seconds, now, row["id"])).rowcount
@@ -231,10 +254,18 @@ class ResearchController:
             item = self._experiment(claimed)
             if reservation is not None:
                 item["spend_reservation"] = reservation
+            item["provider_attempt"] = {
+                "attempt_id": attempt_id,
+                "attempt_number": attempt_number,
+                "provider": provider_name,
+                "status": "claimed",
+            }
             return item
 
     def mark_dispatched(self, experiment_id: str, worker_id: str,
-                        *, request_id: str | None = None) -> dict | None:
+                        *, attempt_id: str | None = None, provider: str | None = None,
+                        request_fingerprint: str | None = None,
+                        request_id: str | None = None) -> dict | None:
         """Atomically verify the lease and mark its spend reservation as possibly submitted."""
         now = time.time()
         with self._session() as db:
@@ -248,21 +279,48 @@ class ResearchController:
             if (experiment["status"] != "running" or experiment["worker_id"] != worker_id
                     or (experiment["lease_until"] or 0) < now):
                 raise PermissionError("experiment is not actively leased to this worker")
+            attempt_sql = """SELECT * FROM provider_attempts WHERE experiment_id=?
+                AND worker_id=? AND status='claimed'"""
+            attempt_params = [experiment_id, worker_id]
+            if attempt_id is not None:
+                attempt_sql += " AND attempt_id=?"
+                attempt_params.append(attempt_id)
+            attempt_sql += " ORDER BY attempt_number DESC LIMIT 1"
+            attempt = db.execute(attempt_sql, tuple(attempt_params)).fetchone()
+            if attempt is None:
+                raise PermissionError("provider attempt is not owned by this active worker")
+            if provider is not None and (not isinstance(provider, str) or not provider.strip() or len(provider) > 128):
+                raise ValueError("provider must be 1-128 characters")
+            if request_fingerprint is not None and (
+                not isinstance(request_fingerprint, str)
+                or len(request_fingerprint) != 64
+                or any(ch not in "0123456789abcdef" for ch in request_fingerprint)
+            ):
+                raise ValueError("request_fingerprint must be a lowercase SHA-256 hex digest")
+            db.execute("""UPDATE provider_attempts SET status='dispatched',provider=?,
+                request_fingerprint=?,dispatched_at=? WHERE attempt_id=? AND status='claimed'""",
+                (provider or attempt["provider"], request_fingerprint, now, attempt["attempt_id"]))
+            attempt_result = dict(attempt)
+            attempt_result.update({
+                "status": "dispatched",
+                "provider": provider or attempt["provider"],
+                "request_fingerprint": request_fingerprint,
+                "dispatched_at": now,
+            })
             reservation = db.execute(
                 "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
                 (experiment_id,),
             ).fetchone()
             if reservation is None:
                 db.commit()
-                return None
+                return attempt_result
             if reservation["status"] in ("settled", "released"):
                 raise ValueError("finalized reservation cannot authorize provider dispatch")
             db.execute("""UPDATE experiment_spend_reservations
                 SET status='unknown',request_id=COALESCE(?,request_id),updated_at=?
                 WHERE experiment_id=?""", (request_id, now, experiment_id))
             result = SpendBudget.reservation_in_transaction(db, experiment_id)
-            db.commit()
-            return result
+            result["provider_attempt"] = attempt_result
 
     def resolve_unknown_spend(self, experiment_id: str, *, evidence: dict,
                               resolved_by: str) -> dict:
@@ -321,6 +379,15 @@ class ResearchController:
             db.execute("""UPDATE experiments SET status='awaiting_evaluation',result_json=?,
                 lease_until=NULL,updated_at=? WHERE id=?""",
                 (json.dumps(result, sort_keys=True), now, experiment_id))
+            attempt_id = (result.get("provider_attempt") or {}).get("attempt_id")
+            if attempt_id:
+                response_provenance = result.get("provider_provenance") or {}
+                attempt_status = "response_received" if (
+                    response_provenance.get("generation_id") or response_provenance.get("request_id")
+                ) else "unknown"
+                db.execute("""UPDATE provider_attempts SET status=?,completed_at=?
+                    WHERE attempt_id=? AND experiment_id=? AND worker_id=?""",
+                    (attempt_status, now, attempt_id, experiment_id, worker_id))
             self._event(db, row["objective_id"], experiment_id, "result_submitted",
                         {"contribution_pending": contribution is not None})
             if contribution is not None:

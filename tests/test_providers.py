@@ -4,6 +4,16 @@ from atlas_research_core.providers import FunctionProvider, provider_from_env
 
 
 class ProviderTests(unittest.TestCase):
+    def test_function_provider_passes_atlas_attempt_context_to_adapter(self):
+        captured = {}
+        def adapter(prompt, settings):
+            captured.update(settings)
+            return {"ok": True}
+        provider = FunctionProvider("context-test", adapter)
+        provider.generate("test", {"_atlas_execution": {"attempt_id": "a" * 32}})
+        self.assertEqual(captured["atlas_execution"]["attempt_id"], "a" * 32)
+        self.assertNotIn("_atlas_execution", captured)
+
     def test_demo_provider_is_explicitly_synthetic(self):
         provider = provider_from_env("demo")
         result = provider.generate("test")

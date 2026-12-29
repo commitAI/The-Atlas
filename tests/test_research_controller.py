@@ -96,6 +96,23 @@ class ResearchControllerTests(unittest.TestCase):
             self.controller.mark_dispatched(job["id"], "worker-b")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 
+    def test_claim_persists_provider_attempt_and_dispatch_fingerprint(self):
+        import hashlib
+        job = self.controller.claim("worker-correlation")
+        attempt = job["provider_attempt"]
+        self.assertEqual(len(attempt["attempt_id"]), 32)
+        self.assertEqual(attempt["status"], "claimed")
+        fingerprint = hashlib.sha256(b"canonical request").hexdigest()
+        dispatched = self.controller.mark_dispatched(
+            job["id"], "worker-correlation", attempt_id=attempt["attempt_id"],
+            provider="openrouter", request_fingerprint=fingerprint,
+        )
+        persisted = self.controller.get_provider_attempt(job["id"])
+        self.assertEqual(persisted["attempt_id"], attempt["attempt_id"])
+        self.assertEqual(persisted["status"], "dispatched")
+        self.assertEqual(persisted["provider"], "openrouter")
+        self.assertEqual(persisted["request_fingerprint"], fingerprint)
+
     def test_unknown_spend_resolution_requires_inactive_experiment(self):
         controller = ResearchController(self.temp.name + "/resolve-budget.sqlite")
         created = controller.create_objective(

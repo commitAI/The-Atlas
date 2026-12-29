@@ -461,12 +461,22 @@ class AgentAPI:
                         if not self.authorize(agent, "worker"):
                             return
                         try:
-                            reservation = api.research.mark_dispatched(match.group(1), agent)
+                            reservation = api.research.mark_dispatched(
+                                match.group(1), agent,
+                                attempt_id=payload.get("attempt_id"),
+                                provider=payload.get("provider"),
+                                request_fingerprint=payload.get("request_fingerprint"),
+                            )
                         except (KeyError, PermissionError, ValueError) as exc:
                             return self.respond(409, {"error": str(exc)})
+                        provider_attempt = (
+                            reservation.get("provider_attempt", reservation)
+                            if isinstance(reservation, dict) else None
+                        )
                         return self.respond(200, {
-                            "status": "dispatch_marked" if reservation else "unbudgeted",
-                            "reservation": reservation,
+                            "status": "dispatch_marked",
+                            "reservation": reservation if isinstance(reservation, dict) and "reserved_cost_usd" in reservation else None,
+                            "provider_attempt": provider_attempt,
                         })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/heartbeat", path)
                     if match:
