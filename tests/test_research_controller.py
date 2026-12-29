@@ -109,8 +109,8 @@ class ResearchControllerTests(unittest.TestCase):
         with self.controller._connect() as db:
             db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (first["id"],))
             db.commit()
-        with self.assertRaisesRegex(ValueError, "reconcile it"):
-            self.controller.claim("worker-b", lease_seconds=10)
+        self.assertIsNone(self.controller.claim("worker-b", lease_seconds=10))
+        self.assertEqual(budget.reservation(first["id"])["status"], "unknown")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 
     def test_expired_budgeted_lease_is_held_unknown_not_retried(self):
@@ -127,8 +127,8 @@ class ResearchControllerTests(unittest.TestCase):
         with self.controller._connect() as db:
             db.execute("UPDATE experiments SET lease_until=0 WHERE id=?", (first["id"],))
             db.commit()
-        with self.assertRaisesRegex(ValueError, "reconcile it"):
-            self.controller.claim("worker-b", lease_seconds=10)
+        self.assertIsNone(self.controller.claim("worker-b", lease_seconds=10))
+        self.assertEqual(self.controller.get_objective(self.objective_id)["experiments"][0]["status"], "failed")
         self.assertEqual(budget.reservation(first["id"])["status"], "unknown")
         self.assertEqual(budget.status(self.objective_id)["reserved_cost_usd"], "0.400000")
 

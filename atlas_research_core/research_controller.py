@@ -161,10 +161,22 @@ class ResearchController:
             expired = db.execute(expired_sql, (now,)).fetchall()
             for item in expired:
                 # An expired budgeted lease may have crossed the provider boundary.
-                # Never assume an interrupted request was free; hold its reservation.
-                db.execute("""UPDATE experiment_spend_reservations
-                    SET status='unknown',updated_at=?
-                    WHERE experiment_id=? AND status='reserved'""", (now, item["id"]))
+                # Never assume an interrupted request was free or blindly retry it.
+                reservation = db.execute(
+                    "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?",
+                    (item["id"],),
+                ).fetchone()
+                if reservation is not None:
+                    if reservation["status"] in ("reserved", "unknown"):
+                        db.execute("""UPDATE experiment_spend_reservations
+                            SET status='unknown',updated_at=? WHERE experiment_id=?""",
+                            (now, item["id"]))
+                    db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
+                        lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
+                    self._event(db, item["objective_id"], item["id"],
+                                "lease_expired_spend_reconciliation_required",
+                                {"attempts": item["attempts"], "reservation_status": "unknown"})
+                    continue
                 if item["attempts"] >= 3:
                     db.execute("""UPDATE experiments SET status='failed',worker_id=NULL,
                         lease_until=NULL,updated_at=? WHERE id=?""", (now, item["id"]))
