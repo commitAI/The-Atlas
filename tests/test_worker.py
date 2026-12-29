@@ -48,12 +48,7 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(len(executions[0]["provenance"]["artifact_hashes"]), 2)
             self.assertEqual(controller.contribution_status(experiment["id"]), "published")
 
-    @patch("atlas_research_core.worker.openrouter_generation_metadata")
-    def test_worker_preserves_reservation_and_provider_provenance(self, generation_metadata):
-        generation_metadata.return_value = {
-            "id": "generation-123", "total_cost": "0.0002",
-            "request_id": "provider-request-123",
-        }
+    def test_worker_preserves_reservation_and_provider_provenance(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             controller = ResearchController(root / "research.sqlite")
@@ -75,6 +70,15 @@ class WorkerTests(unittest.TestCase):
                         "usage": {"prompt_tokens": 10, "completion_tokens": 5},
                         "request_policy": {"max_tokens": 64},
                     }
+                def reconcile_cost(self, provenance, attempt, operator_reference=None):
+                    return {
+                        "provider": "openrouter", "authoritative": True,
+                        "cost_usd": "0.0002",
+                        "cost_source": "mock-provider-billing-api",
+                        "provider_reference": "generation-123",
+                        "request_id": provenance["request_id"],
+                        "attempt_id": attempt["attempt_id"],
+                    }
 
             result = run_once(controller, ProvenanceProvider(),
                               FileArtifactStore(root / "artifacts"), "worker-a")
@@ -91,9 +95,29 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(controller.spend_budget.status(objective["objective_id"])["reserved_cost_usd"],
                              "0.000000")
 
-    @patch("atlas_research_core.worker.openrouter_generation_metadata")
-    def test_accepted_request_with_lost_response_keeps_full_reservation(self, generation_metadata):
-        generation_metadata.side_effect = AssertionError("no generation ID is available after response loss")
+
+    def test_budgeted_generation_only_provider_keeps_reservation_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = ResearchController(root / "research.sqlite")
+            objective = controller.create_objective(
+                "generation only", "do not settle from usage estimates",
+                {"prompt": "bounded request"},
+                max_cost_usd="1.00", max_request_cost_usd="0.40",
+            )
+            class GenerationOnlyProvider:
+                name = "generation-only"
+                def generate(self, prompt, settings=None):
+                    return {"text": "answer", "usage": {"total_tokens": 100}}
+            run_once(controller, GenerationOnlyProvider(),
+                     FileArtifactStore(root / "artifacts"), "worker-a")
+            experiment = controller.get_objective(objective["objective_id"])["experiments"][0]
+            reservation = controller.spend_budget.reservation(experiment["id"])
+            self.assertEqual(reservation["status"], "unknown")
+            self.assertEqual(reservation["reserved_cost_usd"], "0.400000")
+            self.assertIsNone(reservation["actual_cost_usd"])
+
+    def test_accepted_request_with_lost_response_keeps_full_reservation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             controller = ResearchController(root / "research.sqlite")
@@ -120,7 +144,6 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(controller.spend_budget.status(objective["objective_id"])["reserved_cost_usd"],
                              "0.400000")
             self.assertIsNone(reservation["actual_cost_usd"])
-            generation_metadata.assert_not_called()
 
     def test_process_crash_after_dispatch_survives_coordinator_restart_without_retry(self):
         with tempfile.TemporaryDirectory() as tmp:

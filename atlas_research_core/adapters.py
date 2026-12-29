@@ -290,3 +290,34 @@ def openrouter_generation_metadata(generation_id: str) -> dict:
         raise ValueError("OpenRouter generation total_cost must be finite and non-negative")
     data["total_cost"] = format(cost, "f")
     return data
+
+
+def openrouter_reconcile_cost(
+    provenance: dict | None, attempt: dict, operator_reference: str | None = None,
+) -> dict:
+    """Return normalized authoritative cost evidence for the provider contract."""
+    provenance = provenance if isinstance(provenance, dict) else {}
+    generation_id = operator_reference or provenance.get("generation_id")
+    if not isinstance(generation_id, str) or not generation_id:
+        raise ValueError("OpenRouter generation ID is required for cost reconciliation")
+    generation = openrouter_generation_metadata(generation_id)
+    metadata = generation.get("metadata")
+    saved_attempt_id = metadata.get("atlas_attempt_id") if isinstance(metadata, dict) else None
+    if operator_reference is not None and saved_attempt_id != attempt.get("attempt_id"):
+        raise ValueError(
+            "operator-supplied generation ID requires matching saved Atlas attempt metadata"
+        )
+    if saved_attempt_id is not None and saved_attempt_id != attempt.get("attempt_id"):
+        raise ValueError("OpenRouter generation metadata does not match the Atlas attempt")
+    expected_request_id = provenance.get("request_id")
+    if expected_request_id and generation.get("request_id") != expected_request_id:
+        raise ValueError("OpenRouter request ID does not match saved request provenance")
+    return {
+        "provider": "openrouter",
+        "authoritative": True,
+        "cost_usd": generation["total_cost"],
+        "cost_source": "openrouter_generation_api.total_cost",
+        "provider_reference": generation_id,
+        "request_id": generation.get("request_id"),
+        "attempt_id": saved_attempt_id,
+    }

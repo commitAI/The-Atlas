@@ -4,6 +4,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 
 from atlas_research_core.agent_platform import AgentAPI
@@ -290,6 +291,62 @@ class SharedResearchAPItests(unittest.TestCase):
             agent="agent-b", token="agent-b-secret-123456")
         self.assertEqual(status, 404)
         self.assertIn("research record not found", rejected["error"])
+
+
+    @patch("atlas_research_core.agent_platform.provider_from_env")
+    def test_coordinator_reconciles_budget_through_persisted_provider_capability(self, provider_factory):
+        status, objective = self.request("POST", "/v1/research/objectives", {
+            "title": "Provider-neutral billing",
+            "objective": "Reconcile authoritative cost through the provider capability.",
+            "baseline_spec": {"prompt": "bounded request"},
+            "max_iterations": 1, "max_experiments": 1,
+            "max_cost_usd": "1.00", "max_request_cost_usd": "0.40",
+        })
+        self.assertEqual(status, 201)
+        status, claimed = self.request(
+            "POST", "/v1/research/claim", {},
+            agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 200)
+        experiment = claimed["experiment"]
+        experiment_id = experiment["id"]
+        attempt_id = experiment["provider_attempt"]["attempt_id"]
+        status, dispatched = self.request(
+            "POST", f"/v1/research/experiments/{experiment_id}/dispatch", {
+                "attempt_id": attempt_id, "provider": "test-billing-provider",
+                "request_fingerprint": "a" * 64,
+            }, agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 200)
+        self.assertEqual(dispatched["provider_attempt"]["provider"], "test-billing-provider")
+        status, submitted = self.request(
+            "POST", f"/v1/research/experiments/{experiment_id}/results", {
+                "result": {
+                    "execution_status": "completed",
+                    "provider_provenance": {
+                        "provider": "test-billing-provider", "request_id": "request-77",
+                    },
+                },
+            }, agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 202)
+
+        class BillingProvider:
+            name = "test-billing-provider"
+            def reconcile_cost(self, provenance, attempt, operator_reference=None):
+                return {
+                    "provider": self.name, "authoritative": True,
+                    "cost_usd": "0.125",
+                    "cost_source": "test-provider.billing-api",
+                    "provider_reference": "billing-record-77",
+                    "request_id": "request-77",
+                    "attempt_id": attempt["attempt_id"],
+                }
+
+        provider_factory.return_value = BillingProvider()
+        status, reconciled = self.request(
+            "POST", f"/v1/research/experiments/{experiment_id}/reconcile", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(reconciled["evidence"]["provider"], "test-billing-provider")
+        self.assertEqual(reconciled["reservation"]["actual_cost_usd"], "0.125000")
+        self.assertEqual(reconciled["reservation"]["status"], "settled")
 
     def test_reader_cannot_contribute(self):
         status, _ = self.request("POST", "/v1/research/records", {
