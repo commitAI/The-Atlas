@@ -35,6 +35,19 @@ def _price_per_million(value: Any) -> float | None:
     return float(price * Decimal(1_000_000))
 
 
+def _price_usd(value: Any) -> float | None:
+    """Parse a direct USD-per-request or USD-per-image price."""
+    if value is None:
+        return None
+    try:
+        price = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    if not price.is_finite() or price < 0:
+        return None
+    return float(price)
+
+
 def normalize_model(item: dict[str, Any]) -> dict[str, Any]:
     """Return stable, useful catalogue fields without inventing missing data."""
     model_id = item.get("id")
@@ -59,8 +72,8 @@ def normalize_model(item: dict[str, Any]) -> dict[str, Any]:
         "pricing": {
             "prompt_usd_per_million_tokens": _price_per_million(pricing.get("prompt")),
             "completion_usd_per_million_tokens": _price_per_million(pricing.get("completion")),
-            "request_usd": _price_per_million(pricing.get("request")) / 1_000_000 if _price_per_million(pricing.get("request")) is not None else None,
-            "image_usd": _price_per_million(pricing.get("image")) / 1_000_000 if _price_per_million(pricing.get("image")) is not None else None,
+            "request_usd": _price_usd(pricing.get("request")),
+            "image_usd": _price_usd(pricing.get("image")),
             "raw": {key: pricing.get(key) for key in ("prompt", "completion", "request", "image") if key in pricing},
         },
         "top_provider": {
