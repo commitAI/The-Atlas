@@ -47,4 +47,4 @@ Research and artifact routes require bearer authentication and an agent identity
 
 ## Boundaries
 
-Workers execute prompt specifications only; they do not run arbitrary task code. The evaluator command hosts a plugin and enforces exclusive renewable leases, but does not guarantee evaluator quality or scientific independence. Live provider calls may incur costs. Provider token/cost accounting and enforceable experiment budgets are not yet implemented. There is no hosted public deployment or production security boundary.
+Workers execute prompt specifications only; they do not run arbitrary task code. The evaluator command hosts a plugin and enforces exclusive renewable leases, but does not guarantee evaluator quality or scientific independence. Live provider calls may incur costs. Configured experiment spend budgets use transactional reservations and conservative settlement from authoritative evidence where a provider supports reconciliation. Unsupported or ambiguous provider outcomes remain unknown. Atlas reservations are not provider-side hard spending caps. There is no hosted public deployment or production security boundary.
