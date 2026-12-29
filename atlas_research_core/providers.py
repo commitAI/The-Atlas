@@ -28,11 +28,13 @@ class FunctionProvider:
     def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
         if settings is not None and not isinstance(settings, dict):
             raise ValueError("provider settings must be a JSON object")
-        unsupported = set(settings or {}) - {"temperature"}
+        unsupported = set(settings or {}) - {"temperature", "max_tokens", "max_price"}
         if unsupported:
             raise ValueError("unsupported provider settings: " + ", ".join(sorted(unsupported)))
         temperature = settings.get("temperature") if settings else None
-        resolved = resolve_inference_settings(temperature)
+        max_tokens = settings.get("max_tokens") if settings else None
+        max_price = settings.get("max_price") if settings else None
+        resolved = resolve_inference_settings(temperature, max_tokens, max_price)
         result = self._function(prompt, resolved)
         if not isinstance(result, dict):
             raise TypeError(f"provider {self.name!r} returned a non-object response")

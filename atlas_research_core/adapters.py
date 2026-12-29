@@ -4,7 +4,7 @@ import os
 import urllib.request
 import urllib.error
 
-def resolve_inference_settings(temperature=None):
+def resolve_inference_settings(temperature=None, max_tokens=None, max_price=None):
     """Resolve and validate request settings once for recording and execution."""
     raw_temperature = (
         temperature if temperature is not None
@@ -16,6 +16,26 @@ def resolve_inference_settings(temperature=None):
         raise ValueError("temperature must be a number between 0 and 2") from exc
     if not math.isfinite(resolved_temperature) or not 0 <= resolved_temperature <= 2:
         raise ValueError("temperature must be a finite number between 0 and 2")
+    if max_tokens is not None and (not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or max_tokens < 1):
+        raise ValueError("max_tokens must be a positive integer")
+    if max_price is not None:
+        if not isinstance(max_price, dict) or not max_price:
+            raise ValueError("max_price must be a non-empty object")
+        allowed_prices = {"prompt", "completion", "request", "image"}
+        if set(max_price) - allowed_prices:
+            raise ValueError("max_price supports only prompt, completion, request, and image")
+        normalized_prices = {}
+        for field, value in max_price.items():
+            if isinstance(value, bool):
+                raise ValueError("max_price values must be finite non-negative numbers")
+            try:
+                price = float(value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("max_price values must be finite non-negative numbers") from exc
+            if not math.isfinite(price) or price < 0:
+                raise ValueError("max_price values must be finite non-negative numbers")
+            normalized_prices[field] = price
+        max_price = normalized_prices
     try:
         timeout_seconds = int(os.environ.get("ATLAS_TIMEOUT", "90"))
     except ValueError as exc:
@@ -24,6 +44,8 @@ def resolve_inference_settings(temperature=None):
         raise ValueError("ATLAS_TIMEOUT must be a positive integer")
     return {
         "temperature": resolved_temperature,
+        "max_tokens": max_tokens,
+        "max_price": max_price,
         "response_format": {"type": "json_object"},
         "timeout_seconds": timeout_seconds,
     }
@@ -49,6 +71,8 @@ def openai_compatible(prompt, settings=None):
         "temperature": settings["temperature"],
         "response_format": settings["response_format"],
     }
+    if settings.get("max_tokens") is not None:
+        body["max_tokens"] = settings["max_tokens"]
     headers = {"Content-Type": "application/json"}
     if key:
         headers["Authorization"] = "Bearer " + key
@@ -123,12 +147,32 @@ def openrouter(prompt, settings=None):
             or not all(isinstance(item, str) and item for item in routing[key_name])
         ):
             raise ValueError(f"OpenRouter routing {key_name} must be a list of strings")
+    if "max_price" in routing:
+        if not isinstance(routing["max_price"], dict):
+            raise ValueError("OpenRouter routing max_price must be an object")
+        routing["max_price"] = resolve_inference_settings(
+            max_price=routing["max_price"]
+        )["max_price"]
     for key_name in ("allow_fallbacks", "require_parameters", "zdr"):
         if key_name in routing and not isinstance(routing[key_name], bool):
             raise ValueError(f"OpenRouter routing {key_name} must be a boolean")
     if "data_collection" in routing and routing["data_collection"] not in {"allow", "deny"}:
         raise ValueError("OpenRouter data_collection must be 'allow' or 'deny'")
 
+    # Request ceilings tighten, but never weaken, environment-level ceilings.
+    if settings.get("max_price") is not None:
+        configured = routing.get("max_price", {})
+        if not isinstance(configured, dict):
+            raise ValueError("OpenRouter routing max_price must be an object")
+        effective = {}
+        for field in set(settings["max_price"]) | set(configured):
+            request_limit = settings["max_price"].get(field)
+            environment_limit = configured.get(field)
+            if request_limit is not None and environment_limit is not None:
+                effective[field] = min(request_limit, environment_limit)
+            else:
+                effective[field] = request_limit if request_limit is not None else environment_limit
+        routing["max_price"] = effective
     body = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
@@ -136,6 +180,8 @@ def openrouter(prompt, settings=None):
         "response_format": settings["response_format"],
         "provider": routing,
     }
+    if settings.get("max_tokens") is not None:
+        body["max_tokens"] = settings["max_tokens"]
     headers = {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + key,
@@ -185,4 +231,8 @@ def openrouter(prompt, settings=None):
     parsed["finish_reason"] = choice.get("finish_reason")
     parsed["usage"] = payload.get("usage")
     parsed["provider_routing"] = routing
+    parsed["request_policy"] = {
+        "max_tokens": settings.get("max_tokens"),
+        "max_price": routing.get("max_price"),
+    }
     return parsed
