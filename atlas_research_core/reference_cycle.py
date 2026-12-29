@@ -34,7 +34,7 @@ def run_reference_cycle(
         "fixture": "atlas-reference-cycle-v1",
         "synthetic": True,
         "conditions": [
-            {"condition": "baseline", "task_count": 4, "quality_score": 0.50},
+            {"condition": "baseline", "task_count": 4, "unsupported_claim_rate": 0.50},
             {"condition": "structured_cooperation", "task_count": 4, "quality_score": 0.50},
         ],
         "note": "Illustrative fixed values; not model outputs or empirical observations.",
@@ -95,7 +95,7 @@ def run_reference_cycle(
     )
     protocol = append(
         "protocol", "atlas-agent-alpha-demo", "protocol",
-        "Preregistered demonstration protocol",
+        "Pre-execution protocol fixture",
         "Defines the illustrative comparison and outcome before the fixture execution.",
         {"status": "synthetic_protocol_fixture",
          "conditions": ["baseline", "structured_cooperation"],
@@ -125,8 +125,8 @@ def run_reference_cycle(
         "Fixture observation: no measured difference",
         "Both synthetic conditions have the same illustrative score.",
         {"status": "synthetic_fixture",
-         "baseline_score": 0.50,
-         "cooperation_score": 0.50,
+         "baseline_unsupported_claim_rate": 0.50,
+         "cooperation_unsupported_claim_rate": 0.50,
          "difference": 0.0,
          "artifact_sha256": artifact["sha256"]},
         [{"relation": "depends_on", "target_record_id": execution["record"]["record_id"]}],
