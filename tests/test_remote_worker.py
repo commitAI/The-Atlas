@@ -8,6 +8,7 @@ from pathlib import Path
 from atlas_research_core.agent_platform import AgentAPI
 from atlas_research_core.artifact_store import FileArtifactStore
 from atlas_research_core.remote_worker import AtlasHTTPClient, run_once
+from atlas_research_core.lease import LeaseLostError
 from atlas_research_core.research_controller import ResearchController
 
 
@@ -59,6 +60,35 @@ class RemoteWorkerTests(unittest.TestCase):
             "GET", f"/v1/artifacts/{experiment['result']['artifact_refs'][1]}")
         self.assertEqual(result_artifact["response"]["text"], "remote answer")
         self.assertEqual(result_artifact["worker_id"], "remote-worker-a")
+
+    def test_remote_worker_discards_result_after_heartbeat_failure(self):
+        import time
+
+        db_path = str(Path(self.temp.name) / "metadata.sqlite")
+        created = ResearchController(db_path).create_objective(
+            "Lease loss", "Do not submit after renewal fails", {"prompt": "wait"})
+        calls = []
+
+        def failed_heartbeat(experiment_id, lease_seconds):
+            calls.append(experiment_id)
+            raise RuntimeError("coordinator unavailable")
+
+        self.client.heartbeat = failed_heartbeat
+
+        class SlowProvider:
+            name = "slow-remote-provider"
+
+            def generate(self, prompt, settings=None):
+                time.sleep(2)
+                return {"text": "late result"}
+
+        with self.assertRaises(LeaseLostError):
+            run_once(self.client, SlowProvider(), "remote-worker-a", lease_seconds=10)
+
+        state = ResearchController(db_path).get_objective(created["objective_id"])
+        self.assertEqual(state["experiments"][0]["status"], "running")
+        self.assertIsNone(state["experiments"][0]["result"])
+        self.assertTrue(calls)
 
     def test_remote_worker_requires_strong_agent_credential(self):
         with self.assertRaises(ValueError):
