@@ -108,6 +108,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
         request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
         request_meta = lease.run(lambda: client.put_artifact(request_data))
+        dispatch = None
         try:
             prompt = spec.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
@@ -139,7 +140,7 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "response": response,
             "error": error,
             "request_artifact": request_meta["sha256"],
-            "dispatch": dispatch if "dispatch" in locals() else None,
+            "dispatch": dispatch,
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
         lease.check()
