@@ -18,6 +18,7 @@ import urllib.request
 from typing import Any
 
 from .providers import ModelProvider, provider_from_env
+from .lease import LeaseHeartbeat, LeaseLostError
 
 MAX_ARTIFACT_BYTES = 5 * 1024 * 1024
 
@@ -81,30 +82,6 @@ class AtlasHTTPClient:
                      {"result": result})
 
 
-class _LeaseHeartbeat:
-    def __init__(self, client: AtlasHTTPClient, experiment_id: str, lease_seconds: int):
-        self.client, self.experiment_id, self.lease_seconds = client, experiment_id, lease_seconds
-        self.stop_event = threading.Event()
-        self.thread = threading.Thread(target=self._run, daemon=True)
-
-    def _run(self):
-        interval = max(3, self.lease_seconds // 3)
-        while not self.stop_event.wait(interval):
-            try:
-                self.client.heartbeat(self.experiment_id, self.lease_seconds)
-            except Exception:
-                # The final submission will report ownership/lease loss if it occurred.
-                return
-
-    def __enter__(self):
-        self.thread.start()
-        return self
-
-    def __exit__(self, *_):
-        self.stop_event.set()
-        self.thread.join(timeout=2)
-
-
 def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
              *, lease_seconds: int = 300) -> dict | None:
     experiment = client.claim(lease_seconds)
@@ -112,7 +89,9 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
         return None
 
     started = time.time()
-    with _LeaseHeartbeat(client, experiment["id"], lease_seconds):
+    with LeaseHeartbeat(
+        lambda: client.heartbeat(experiment["id"], lease_seconds), lease_seconds,
+    ) as lease:
         spec = experiment["spec"]
         request_payload = {
             "experiment_id": experiment["id"],
@@ -123,13 +102,16 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "worker_id": worker_id,
         }
         request_data = json.dumps(request_payload, sort_keys=True, ensure_ascii=False).encode()
+        lease.check()
         request_meta = client.put_artifact(request_data)
         try:
             prompt = spec.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
                 raise ValueError("experiment spec must contain a non-empty 'prompt' string")
-            response = provider.generate(prompt, spec.get("settings"))
+            response = lease.run(lambda: provider.generate(prompt, spec.get("settings")))
             outcome, error = "completed", None
+        except LeaseLostError:
+            raise
         except Exception as exc:
             response = {}
             outcome = "execution_error"
@@ -152,8 +134,10 @@ def run_once(client: AtlasHTTPClient, provider: ModelProvider, worker_id: str,
             "request_artifact": request_meta["sha256"],
         }
         result_data = json.dumps(result, sort_keys=True, ensure_ascii=False).encode()
+        lease.check()
         result_meta = client.put_artifact(result_data)
         result["artifact_refs"] = [request_meta["sha256"], result_meta["sha256"]]
+        lease.check()
         client.submit_result(experiment["id"], result)
     return {"experiment_id": experiment["id"], "execution_status": outcome,
             "artifact_refs": result["artifact_refs"], "submitted": True}
