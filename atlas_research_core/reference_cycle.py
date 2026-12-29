@@ -35,7 +35,7 @@ def run_reference_cycle(
         "synthetic": True,
         "conditions": [
             {"condition": "baseline", "task_count": 4, "unsupported_claim_rate": 0.50},
-            {"condition": "structured_cooperation", "task_count": 4, "quality_score": 0.50},
+            {"condition": "structured_cooperation", "task_count": 4, "unsupported_claim_rate": 0.50},
         ],
         "note": "Illustrative fixed values; not model outputs or empirical observations.",
     }
@@ -47,7 +47,7 @@ def run_reference_cycle(
     limitations = [
         "This is a synthetic software integration fixture, not a real AI research experiment.",
         "Contributor identifiers are demonstration identities and do not establish independent reasoning.",
-        "The illustrative scores are fixed fixture data and must not be interpreted as empirical results.",
+        "The illustrative rates are fixed fixture data and must not be interpreted as empirical results.",
     ]
 
     def append(suffix: str, agent: str, kind: str, title: str, summary: str,
@@ -176,12 +176,12 @@ def run_reference_cycle(
     if not chain["valid"]:
         raise RuntimeError("research commons hash chain failed verification")
     # This fixture uses a standalone record chain rather than objective-link tables.
-    selected = [commons.get(record_id) for record_id in expected_ids]
     expected_ids = {question["record"]["record_id"], hypothesis["record"]["record_id"],
                     critique["record"]["record_id"], protocol["record"]["record_id"],
                     execution["record"]["record_id"], observation["record"]["record_id"],
                     analysis["record"]["record_id"], synthesis["record"]["record_id"],
                     decision["record"]["record_id"]}
+    selected = [commons.get(record_id) for record_id in expected_ids]
     if {item["record"]["record_id"] for item in selected} != expected_ids:
         raise RuntimeError("reference-cycle records could not be retrieved after publication")
     return {
