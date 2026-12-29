@@ -77,7 +77,7 @@ class SpendBudgetTests(unittest.TestCase):
                 evidence={"kind": "provider_not_found", "reference": "lookup-1", "detail": "not found"},
                 resolved_by="coordinator-a",
             )
-        with self.assertRaisesRegex(ValueError, "before request write"):
+        with self.assertRaisesRegex(ValueError, "evidence detail"):
             self.ledger.resolve_unknown_not_submitted(
                 "experiment-evidence",
                 evidence={"kind": "transport_failure_before_request_write", "reference": "trace-1"},
@@ -124,9 +124,6 @@ class SpendBudgetTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.ledger.set_budget("bad-" + str(value), value)
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 @unittest.skipUnless(os.getenv("ATLAS_TEST_POSTGRES_URL"), "PostgreSQL service is not configured")
 class PostgresSpendBudgetTests(unittest.TestCase):
@@ -177,3 +174,7 @@ class PostgresSpendBudgetTests(unittest.TestCase):
         self.assertTrue(all(not thread.is_alive() for thread in threads))
         self.assertEqual(outcomes, ["settled", "settled"])
         self.assertEqual(self.ledger.status(self.objective_id)["settled_cost_usd"], "0.120000")
+
+
+if __name__ == "__main__":
+    unittest.main()
