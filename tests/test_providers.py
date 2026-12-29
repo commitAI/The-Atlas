@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from atlas_research_core.adapters import openrouter
+from atlas_research_core.billing import validate_cost_evidence
 from atlas_research_core.providers import FunctionProvider, provider_from_env
 
 
@@ -38,6 +39,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(body["metadata"], {"atlas_attempt_id": "a" * 32})
         self.assertEqual(result["generation_id"], "gen-atlas-test")
         self.assertEqual(result["request_id"], "request-123")
+        self.assertTrue(callable(provider.reconcile_cost))
 
     def test_function_provider_passes_atlas_attempt_context_to_adapter(self):
         captured = {}
@@ -48,6 +50,30 @@ class ProviderTests(unittest.TestCase):
         provider.generate("test", {"_atlas_execution": {"attempt_id": "a" * 32}})
         self.assertEqual(captured["atlas_execution"]["attempt_id"], "a" * 32)
         self.assertNotIn("_atlas_execution", captured)
+
+
+    def test_provider_without_billing_capability_remains_generation_only(self):
+        provider = FunctionProvider("generation-only", lambda prompt, settings: {"ok": True})
+        self.assertFalse(callable(getattr(provider, "reconcile_cost", None)))
+
+    @patch("atlas_research_core.adapters.openrouter_generation_metadata")
+    def test_openrouter_reconciliation_binds_operator_reference_to_attempt(self, lookup):
+        lookup.return_value = {
+            "id": "gen-test-1", "total_cost": "0.003",
+            "request_id": "req-test-1",
+            "metadata": {"atlas_attempt_id": "a" * 32},
+        }
+        provider = provider_from_env("openrouter")
+        evidence = provider.reconcile_cost(
+            {}, {"attempt_id": "a" * 32, "provider": "openrouter"}, "gen-test-1"
+        )
+        normalized = validate_cost_evidence(
+            evidence, provider="openrouter",
+            attempt={"attempt_id": "a" * 32, "provider": "openrouter"},
+            operator_reference="gen-test-1",
+        )
+        self.assertEqual(normalized["cost_usd"], "0.003")
+        self.assertEqual(normalized["request_id"], "req-test-1")
 
     def test_demo_provider_is_explicitly_synthetic(self):
         provider = provider_from_env("demo")
