@@ -10,7 +10,7 @@ import os
 from importlib.metadata import entry_points
 from typing import Any, Protocol
 
-from .adapters import demo, openai_compatible, resolve_inference_settings
+from .adapters import demo, openai_compatible, openrouter, resolve_inference_settings
 
 
 class ModelProvider(Protocol):
@@ -44,6 +44,7 @@ def provider_from_env(name: str | None = None) -> ModelProvider:
     selected = (name or os.getenv("ATLAS_PROVIDER", "openai-compatible")).strip().lower()
     providers = {
         "openai-compatible": FunctionProvider("openai-compatible", openai_compatible),
+        "openrouter": FunctionProvider("openrouter", openrouter),
         "demo": FunctionProvider("demo-synthetic", demo),
     }
     if selected in providers:
