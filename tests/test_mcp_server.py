@@ -77,7 +77,7 @@ class MCPServerTests(unittest.TestCase):
         existing.return_value = {"record_type": "hypothesis"}
         request.return_value = {"sequence": 3}
         mcp_server.atlas_record_replication(
-            "hypothesis-1", "failed_to_replicate", '{"sample": 24}',
+            "hypothesis-1", "execution-1", "failed_to_replicate", '{"sample": 24}',
             '{"effect": 0}', '["One task was excluded."]',
             '["Single replication."]',
         )
