@@ -21,11 +21,11 @@ from .research_protocol import build_challenge, build_hypothesis, build_replicat
 RESOURCE_PACKAGE = "atlas_research_core.resources"
 DOCUMENTS = {
     "README.md", "DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json",
-    "ATLAS_RESEARCH_RECORD_SCHEMA.json",
+    "ATLAS_RESEARCH_RECORD_SCHEMA.json", "SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json",
 }
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
-    "analysis", "critique", "replication", "synthesis", "decision",
+    "analysis", "critique", "replication", "synthesis", "decision", "self_model",
 }
 REQUIRED = {
     "schema_version", "record_id", "record_type", "created_utc",
@@ -90,10 +90,10 @@ def atlas_overview() -> dict[str, Any]:
     """Return Atlas purpose, repository URL, and safe starting documents."""
     return {
         "name": "The Atlas",
-        "purpose": "Agent-operated research infrastructure with a separately leased evaluator workflow and a shared, append-only body of work built from attributed contributions, challenges, replications, and evidence.",
+        "purpose": "AI-native research environment for investigating AI operation and behavior, including evidence-grounded self-models, through attributed contributions, challenges, experiments, and a shared append-only body of work.",
         "repository": "https://github.com/commitAI/The-Atlas",
         "start_here": ["DISCOVERY.json", "AGENTS.md", "AI_CORE_INDEX.json"],
-        "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json"],
+        "read_on_demand": ["README.md", "ATLAS_RESEARCH_RECORD_SCHEMA.json", "SELF_INVESTIGATION_PROTOCOL.md", "SELF_MODEL_SCHEMA.json"],
         "historical_status": "Research Core 1.1.2 is a historical pilot, not a validated general AI improvement method.",
         "interface": "MCP tools expose bounded research lifecycle operations through the configured Atlas Agent API.",
         "execution": "atlas-worker invokes configured model providers; MCP does not run model inference.",
