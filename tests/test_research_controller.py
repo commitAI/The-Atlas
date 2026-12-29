@@ -35,6 +35,26 @@ class ResearchControllerTests(unittest.TestCase):
         self.assertEqual(next_job["parent_id"], self.baseline_id)
         self.assertEqual(next_job["iteration"], 1)
 
+    def test_objective_creation_configures_budget_and_exposes_status(self):
+        controller = ResearchController(self.temp.name + "/created-budget.sqlite")
+        created = controller.create_objective(
+            "bounded objective", "stay within declared spend",
+            {"prompt": "bounded"},
+            max_cost_usd="2.00", max_request_cost_usd="0.50",
+        )
+        job = controller.claim("worker-a")
+        self.assertEqual(job["spend_reservation"]["reserved_cost_usd"], "0.500000")
+        state = controller.get_objective(created["objective_id"])
+        self.assertEqual(state["spend_budget"]["max_cost_usd"], "2.000000")
+        self.assertEqual(state["spend_budget"]["reserved_cost_usd"], "0.500000")
+
+    def test_objective_budget_requires_both_total_and_request_limits(self):
+        with self.assertRaisesRegex(ValueError, "configured together"):
+            self.controller.create_objective(
+                "invalid budget", "missing request limit", {"prompt": "x"},
+                max_cost_usd="1.00",
+            )
+
     def test_budgeted_claim_reserves_before_granting_lease(self):
         from atlas_research_core.spend_budget import SpendBudget
         budget = SpendBudget(self.temp.name + "/research.sqlite")
