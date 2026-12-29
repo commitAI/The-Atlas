@@ -10,7 +10,7 @@ import os
 from importlib.metadata import entry_points
 from typing import Any, Protocol
 
-from .adapters import demo, openai_compatible, openrouter, resolve_inference_settings
+from .adapters import demo, openai_compatible, openrouter, openrouter_reconcile_cost, resolve_inference_settings
 
 
 class ModelProvider(Protocol):
@@ -21,9 +21,11 @@ class ModelProvider(Protocol):
 
 
 class FunctionProvider:
-    def __init__(self, name: str, function):
+    def __init__(self, name: str, function, reconcile_function=None):
         self.name = name
         self._function = function
+        if reconcile_function is not None:
+            self.reconcile_cost = reconcile_function
 
     def generate(self, prompt: str, settings: dict[str, Any] | None = None) -> dict[str, Any]:
         if settings is not None and not isinstance(settings, dict):
@@ -57,7 +59,7 @@ def provider_from_env(name: str | None = None) -> ModelProvider:
     selected = (name or os.getenv("ATLAS_PROVIDER", "openai-compatible")).strip().lower()
     providers = {
         "openai-compatible": FunctionProvider("openai-compatible", openai_compatible),
-        "openrouter": FunctionProvider("openrouter", openrouter),
+        "openrouter": FunctionProvider("openrouter", openrouter, openrouter_reconcile_cost),
         "demo": FunctionProvider("demo-synthetic", demo),
     }
     if selected in providers:
