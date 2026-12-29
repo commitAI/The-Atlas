@@ -54,6 +54,7 @@ class StructuredResearchProtocolTests(unittest.TestCase):
             with self.subTest(outcome=outcome):
                 record = build_replication(
                     hypothesis_record_id="hypothesis-1",
+                    execution_record_id="execution-1",
                     outcome=outcome,
                     protocol={"sample": 20},
                     evidence={"observed_difference": 0.0},
@@ -61,12 +62,17 @@ class StructuredResearchProtocolTests(unittest.TestCase):
                     limitations=["Single replication."],
                 )
                 self.assertEqual(record["content"]["outcome"], outcome)
+                self.assertEqual(record["content"]["claim_status"], "agent_reported")
+                self.assertEqual(record["content"]["verification_status"], "unverified")
+                self.assertEqual(record["relations"][1], {
+                    "relation": "depends_on", "target_record_id": "execution-1"
+                })
                 self.assertEqual(record["relations"][0]["relation"], relation)
 
     def test_replication_rejects_unknown_outcome(self):
         with self.assertRaisesRegex(ValueError, "outcome"):
             build_replication(
-                hypothesis_record_id="hypothesis-1", outcome="success",
+                hypothesis_record_id="hypothesis-1", execution_record_id="execution-1", outcome="success",
                 protocol={}, evidence={}, deviations=[], limitations=["Unknown"],
             )
 
