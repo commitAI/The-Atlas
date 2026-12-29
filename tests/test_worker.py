@@ -7,6 +7,7 @@ from atlas_research_core.artifact_store import FileArtifactStore
 from atlas_research_core.research_controller import ResearchController
 from atlas_research_core.research_commons import ResearchCommons
 from atlas_research_core.worker import run_once
+from atlas_research_core.lease import LeaseLostError
 
 
 class FakeProvider:
@@ -45,6 +46,38 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(executions[0]["provenance"]["contributor"], "worker-a")
             self.assertEqual(len(executions[0]["provenance"]["artifact_hashes"]), 2)
             self.assertEqual(controller.contribution_status(experiment["id"]), "published")
+
+    def test_local_worker_discards_result_after_heartbeat_failure(self):
+        import time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            controller = ResearchController(root / "research.sqlite")
+            objective = controller.create_objective(
+                "Lease loss", "Do not submit after renewal fails", {"prompt": "wait"})
+            calls = []
+
+            def failed_heartbeat(experiment_id, worker_id, *, lease_seconds=300):
+                calls.append(experiment_id)
+                raise RuntimeError("coordinator unavailable")
+
+            controller.heartbeat = failed_heartbeat
+
+            class SlowProvider:
+                name = "slow-local-provider"
+
+                def generate(self, prompt, settings=None):
+                    time.sleep(2)
+                    return {"text": "late result"}
+
+            with self.assertRaises(LeaseLostError):
+                run_once(controller, SlowProvider(), FileArtifactStore(root / "artifacts"),
+                         "worker-a", lease_seconds=10)
+
+            state = controller.get_objective(objective["objective_id"])
+            self.assertEqual(state["experiments"][0]["status"], "running")
+            self.assertIsNone(state["experiments"][0]["result"])
+            self.assertTrue(calls)
 
     def test_worker_records_provider_failure_as_result(self):
         class BrokenProvider:
