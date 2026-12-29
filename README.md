@@ -176,9 +176,35 @@ budget.settle(
 print(budget.status(objective_id))
 ```
 
-A reservation is not a provider-side hard cap. The caller must reserve a
-conservative worst-case amount before dispatch. Unknown outcomes retain the
+A reservation is not a provider-side hard cap. Unknown outcomes retain the
 full reservation; release is permitted only with positive confirmation that
-no provider request was submitted. This ledger is a persistence primitive;
-coordinator claim/lease and remote API integration remain required before
-autonomous paid experiments are safe.
+no provider request was submitted.
+
+Budgeted objectives can now be created through the coordinator (and the
+authenticated research objective API) with both an objective ceiling and a
+per-request worst-case reservation:
+
+```python
+objective = controller.create_objective(
+    "Compare reasoning strategies",
+    "Measure the pre-registered benchmark outcome.",
+    {"prompt": "Run the baseline."},
+    max_cost_usd="5.00",
+    max_request_cost_usd="0.75",
+)
+```
+
+The coordinator creates the objective budget in the same transaction as the
+objective. Before granting any worker lease, it reserves the configured
+per-request amount in the same transaction as the claim. If the budget cannot
+cover that reservation, or a budgeted objective has no request ceiling, the
+claim fails closed. The same experiment ID is reused after lease recovery, so
+the reservation is idempotent rather than duplicated. The remote objective
+creation endpoint accepts the same `max_cost_usd` and
+`max_request_cost_usd` fields.
+
+This is an initial enforcement slice, not yet the complete spend lifecycle:
+provider dispatch provenance, authoritative provider-cost reconciliation,
+safe release after confirmed pre-dispatch failures, and authenticated budget
+status/reconciliation endpoints remain outstanding. Do not treat it as
+permission to enable unattended paid execution.
