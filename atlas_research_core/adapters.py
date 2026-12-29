@@ -147,6 +147,12 @@ def openrouter(prompt, settings=None):
             or not all(isinstance(item, str) and item for item in routing[key_name])
         ):
             raise ValueError(f"OpenRouter routing {key_name} must be a list of strings")
+    if "max_price" in routing:
+        if not isinstance(routing["max_price"], dict):
+            raise ValueError("OpenRouter routing max_price must be an object")
+        routing["max_price"] = resolve_inference_settings(
+            max_price=routing["max_price"]
+        )["max_price"]
     for key_name in ("allow_fallbacks", "require_parameters", "zdr"):
         if key_name in routing and not isinstance(routing[key_name], bool):
             raise ValueError(f"OpenRouter routing {key_name} must be a boolean")
@@ -225,4 +231,8 @@ def openrouter(prompt, settings=None):
     parsed["finish_reason"] = choice.get("finish_reason")
     parsed["usage"] = payload.get("usage")
     parsed["provider_routing"] = routing
+    parsed["request_policy"] = {
+        "max_tokens": settings.get("max_tokens"),
+        "max_price": routing.get("max_price"),
+    }
     return parsed
