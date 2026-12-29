@@ -33,7 +33,7 @@ class OpenRouterCatalogueTests(unittest.TestCase):
                 "output_modalities": ["text"],
             },
             "supported_parameters": ["temperature", "response_format"],
-            "pricing": {"prompt": "0.000001", "completion": "0.000002"},
+            "pricing": {"prompt": "0.000001", "completion": "0.000002", "request": "0.01", "image": "0.02"},
         }]})
 
         models = list_models()
@@ -44,6 +44,8 @@ class OpenRouterCatalogueTests(unittest.TestCase):
         self.assertEqual(models[0]["context_length"], 128000)
         self.assertEqual(models[0]["pricing"]["prompt_usd_per_million_tokens"], 1.0)
         self.assertEqual(models[0]["pricing"]["completion_usd_per_million_tokens"], 2.0)
+        self.assertEqual(models[0]["pricing"]["request_usd"], 0.01)
+        self.assertEqual(models[0]["pricing"]["image_usd"], 0.02)
         self.assertEqual(models[0]["input_modalities"], ["text", "image"])
 
     def test_variable_price_is_not_reported_as_zero(self):
