@@ -79,3 +79,29 @@ Historical protocols, task banks, pilots, audits, and intervention specification
 ## Engineering rule
 
 A change belongs in active Atlas only when it adds executable capability, improves evidence integrity or interoperability, or enforces a scientific, security, or operational boundary. Prefer existing mature infrastructure over duplicating it.
+
+
+## OpenRouter inference
+
+The built-in `openrouter` provider uses OpenRouter's OpenAI-compatible Chat Completions endpoint. No additional Python dependency is required.
+
+Configure a worker with an OpenRouter API key and an explicit model slug:
+
+```bash
+export ATLAS_PROVIDER=openrouter
+export OPENROUTER_API_KEY='replace-with-your-key'
+export ATLAS_OPENROUTER_MODEL='provider/model-slug'
+atlas-worker --max-jobs 1
+```
+
+The provider defaults to disabling upstream provider fallbacks. To constrain routing to a specific serving provider, configure an explicit ordered provider list:
+
+```bash
+export ATLAS_OPENROUTER_PROVIDER_ROUTING='{"order":["provider-slug"],"allow_fallbacks":false}'
+```
+
+The routing setting accepts OpenRouter provider preferences as a JSON object. If omitted, Atlas sends `{"allow_fallbacks":false}`; OpenRouter still chooses an eligible endpoint for the requested model, so experiments requiring endpoint-level consistency should set `order` or `only` explicitly.
+
+Optional attribution headers can be set with `OPENROUTER_HTTP_REFERER` and `OPENROUTER_APP_TITLE`. The response artifact preserves the requested and returned model identifiers, OpenRouter generation ID, request ID, provider-routing preferences, finish reason, and returned usage data (including cost when supplied by OpenRouter). The generation ID can be used to audit the serving provider and final billing in OpenRouter's generation history.
+
+Atlas records usage metadata but does not yet enforce an objective-level monetary budget. Set account/key limits in OpenRouter and keep experiments bounded until Atlas's transactional budget enforcement is implemented. Model and provider availability, pricing, and data handling are determined by OpenRouter and the selected upstream endpoint; review them before running research involving sensitive data.
