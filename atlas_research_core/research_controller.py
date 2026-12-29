@@ -53,7 +53,7 @@ class ResearchController:
                     created_at REAL NOT NULL,
                     dispatched_at REAL,
                     completed_at REAL,
-                    FOREIGN KEY(experiment_id) REFERENCES experiments(id)
+                    FOREIGN KEY(experiment_id) REFERENCES experiments(id) ON DELETE CASCADE
                 );
                 CREATE INDEX IF NOT EXISTS provider_attempts_experiment
                     ON provider_attempts(experiment_id, attempt_number);
