@@ -223,6 +223,49 @@ class SharedResearchAPItests(unittest.TestCase):
         self.assertIn("provider, model, operator", record["provenance"]["independence_status"])
         self.assertEqual(record["provenance"]["contributor"], "agent-b")
 
+    def test_replication_rejects_execution_without_preserved_artifacts(self):
+        status, hypothesis = self.request("POST", "/v1/research/records", {
+            "record_type": "hypothesis", "title": "Hypothesis",
+            "summary": "A claim", "content": {"claim": "A claim"},
+            "limitations": ["Not tested."], "relations": [],
+        })
+        self.assertEqual(status, 201)
+        hypothesis_id = hypothesis["record"]["record_id"]
+        status, objective = self.request("POST", "/v1/research/objectives", {
+            "title": "No-artifact execution",
+            "objective": "Ensure a replication claim cannot cite an execution without raw artifacts.",
+            "baseline_spec": {"prompt": "Return atlas."},
+            "max_iterations": 1, "max_experiments": 1,
+        })
+        self.assertEqual(status, 201)
+        status, claim = self.request(
+            "POST", "/v1/research/claim", {},
+            agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 200)
+        experiment_id = claim["experiment"]["id"]
+        status, submitted = self.request(
+            "POST", f"/v1/research/experiments/{experiment_id}/results",
+            {"result": {"answer": "atlas", "artifact_refs": []}},
+            agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 202)
+        execution_id = submitted["research_record_id"]
+        replication = {
+            "record_type": "replication", "title": "Replication claim",
+            "summary": "Agent-reported outcome",
+            "content": {"target_hypothesis_record_id": hypothesis_id,
+                        "execution_record_id": execution_id, "outcome": "replicated"},
+            "limitations": ["No raw evidence."],
+            "relations": [
+                {"relation": "replicates", "target_record_id": hypothesis_id},
+                {"relation": "depends_on", "target_record_id": execution_id},
+            ],
+        }
+        status, rejected = self.request(
+            "POST", "/v1/research/records", replication,
+            agent="agent-b", token="agent-b-secret-123456")
+        self.assertEqual(status, 400)
+        self.assertIn("preserved evidence artifacts", rejected["error"])
+
     def test_replication_rejects_unlinked_execution_reference(self):
         hypothesis = {
             "record_type": "hypothesis", "title": "Hypothesis",
