@@ -6,6 +6,7 @@ import urllib.error
 from urllib.parse import urlencode
 from decimal import Decimal, InvalidOperation
 import re
+import re
 
 def resolve_inference_settings(temperature=None, max_tokens=None, max_price=None):
     """Resolve and validate request settings once for recording and execution."""
