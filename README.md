@@ -107,6 +107,29 @@ Optional attribution headers can be set with `OPENROUTER_HTTP_REFERER` and `OPEN
 Atlas records usage metadata but does not yet enforce an objective-level monetary budget. Set account/key limits in OpenRouter and keep experiments bounded until Atlas's transactional budget enforcement is implemented. Model and provider availability, pricing, and data handling are determined by OpenRouter and the selected upstream endpoint; review them before running research involving sensitive data.
 
 
+### Per-experiment OpenRouter request ceilings
+
+Experiment specifications may include provider request controls under `settings`:
+
+```json
+{
+  "prompt": "Run the declared experiment.",
+  "settings": {
+    "temperature": 0,
+    "max_tokens": 2048,
+    "max_price": {
+      "prompt": 2.0,
+      "completion": 4.0
+    }
+  }
+}
+```
+
+`max_tokens` caps generated output tokens for a request. `max_price` is passed to OpenRouter's provider routing preferences as a per-unit price ceiling for the supported `prompt`, `completion`, `request`, and `image` fields. Values must be finite and non-negative. If an environment-level `ATLAS_OPENROUTER_PROVIDER_ROUTING` already sets a ceiling, an experiment may tighten it but cannot loosen it. Invalid controls fail before the network request.
+
+These controls constrain an individual request and provider selection; they do **not** enforce a cumulative objective budget or guarantee a fixed total request cost. Objective-level transactional reservations and authoritative settlement remain separate work tracked in [issue #51](https://github.com/commitAI/The-Atlas/issues/51). Keep provider/account spend limits in place until that coordinator-level control is implemented.
+
+
 ### OpenRouter model discovery
 
 The live public model catalogue can be queried without an API key and without
