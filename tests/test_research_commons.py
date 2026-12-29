@@ -77,5 +77,23 @@ class ResearchCommonsTests(unittest.TestCase):
             self.commons.append("agent-a", self.contribution(limitations=[]))
 
 
+    def test_self_model_is_a_first_class_research_record(self):
+        record = self.commons.append("model-instance-a", self.contribution(
+            record_type="self_model",
+            title="Initial evidence-grounded self-model",
+            summary="A versioned self-model with explicit unknowns and evidence links.",
+            content={
+                "self_model_schema_version": "1.0",
+                "subject": {"participant_id": "model-instance-a", "identity_status": "unknown"},
+                "claims": [],
+                "limitations": ["No internal architecture access is available."],
+                "uncertainties": ["Model version has not been independently verified."],
+            },
+        ))
+        self.assertEqual(record["record"]["record_type"], "self_model")
+        self.assertEqual(record["record"]["provenance"]["contributor"], "model-instance-a")
+        self.assertTrue(self.commons.verify_chain()["valid"])
+
+
 if __name__ == "__main__":
     unittest.main()
