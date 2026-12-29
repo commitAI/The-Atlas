@@ -7,6 +7,7 @@ import unittest
 from http.server import ThreadingHTTPServer
 
 from atlas_research_core.agent_platform import AgentAPI
+from atlas_research_core.artifact_store import FileArtifactStore
 
 
 class SharedResearchAPItests(unittest.TestCase):
@@ -18,7 +19,8 @@ class SharedResearchAPItests(unittest.TestCase):
             "reader": {"token": "reader-secret-1234567", "roles": ["reader"]},
             "evaluator": {"token": "evaluator-secret-1234567", "roles": ["evaluator", "reader"]},
         }
-        api = AgentAPI(self.temp.name + "/atlas.sqlite", tokens)
+        api = AgentAPI(self.temp.name + "/atlas.sqlite", tokens,
+                        artifact_store=FileArtifactStore(self.temp.name + "/artifacts"))
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), api.handler())
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
