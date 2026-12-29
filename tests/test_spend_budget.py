@@ -1,6 +1,8 @@
+import os
 import tempfile
 import threading
 import unittest
+import uuid
 
 from atlas_research_core.spend_budget import SpendBudget
 
@@ -66,6 +68,33 @@ class SpendBudgetTests(unittest.TestCase):
         self.ledger.release("experiment-a", confirmed_not_submitted=True)
         self.assertEqual(self.ledger.status("objective-a")["remaining_cost_usd"], "1.000000")
 
+    def test_unknown_reservation_requires_audited_pre_send_evidence_to_release(self):
+        self.ledger.reserve("objective-a", "experiment-evidence", "0.40")
+        self.ledger.mark_unknown("experiment-evidence", request_id="req-uncertain")
+        with self.assertRaisesRegex(ValueError, "evidence kind"):
+            self.ledger.resolve_unknown_not_submitted(
+                "experiment-evidence",
+                evidence={"kind": "provider_not_found", "reference": "lookup-1", "detail": "not found"},
+                resolved_by="coordinator-a",
+            )
+        with self.assertRaisesRegex(ValueError, "before request write"):
+            self.ledger.resolve_unknown_not_submitted(
+                "experiment-evidence",
+                evidence={"kind": "transport_failure_before_request_write", "reference": "trace-1"},
+                resolved_by="coordinator-a",
+            )
+        resolved = self.ledger.resolve_unknown_not_submitted(
+            "experiment-evidence",
+            evidence={"kind": "transport_failure_before_request_write",
+                      "reference": "trace-2026-001",
+                      "detail": "Connection failed before request headers or body were written."},
+            resolved_by="coordinator-a",
+        )
+        self.assertEqual(resolved["status"], "released")
+        self.assertEqual(resolved["resolved_by"], "coordinator-a")
+        self.assertEqual(resolved["resolution_evidence"]["reference"], "trace-2026-001")
+        self.assertEqual(self.ledger.status("objective-a")["reserved_cost_usd"], "0.000000")
+
     def test_budget_cannot_be_reduced_below_committed_spend(self):
         self.ledger.reserve("objective-a", "experiment-a", "0.7")
         with self.assertRaises(ValueError):
@@ -98,3 +127,53 @@ class SpendBudgetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+@unittest.skipUnless(os.getenv("ATLAS_TEST_POSTGRES_URL"), "PostgreSQL service is not configured")
+class PostgresSpendBudgetTests(unittest.TestCase):
+    def setUp(self):
+        self.ledger = SpendBudget(os.environ["ATLAS_TEST_POSTGRES_URL"])
+        self.objective_id = "pg-objective-" + uuid.uuid4().hex
+        self.ledger.set_budget(self.objective_id, "1.00")
+
+    def test_concurrent_reservations_are_serialized(self):
+        barrier = threading.Barrier(2)
+        outcomes = []
+        def reserve(experiment_id):
+            barrier.wait()
+            try:
+                self.ledger.reserve(self.objective_id, experiment_id, "0.70")
+                outcomes.append("reserved")
+            except ValueError:
+                outcomes.append("rejected")
+        threads = [threading.Thread(target=reserve, args=(uuid.uuid4().hex,)) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=20)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertCountEqual(outcomes, ["reserved", "rejected"])
+        self.assertEqual(self.ledger.status(self.objective_id)["reserved_cost_usd"], "0.700000")
+
+    def test_concurrent_duplicate_settlement_is_idempotent(self):
+        experiment_id = "pg-experiment-" + uuid.uuid4().hex
+        self.ledger.reserve(self.objective_id, experiment_id, "0.70")
+        self.ledger.mark_unknown(experiment_id, request_id="pg-request")
+        barrier = threading.Barrier(2)
+        outcomes = []
+        def settle():
+            barrier.wait()
+            try:
+                self.ledger.settle(experiment_id, "0.12",
+                    cost_source="postgres-concurrency-test", authoritative=True,
+                    request_id="pg-request")
+                outcomes.append("settled")
+            except Exception as exc:
+                outcomes.append(type(exc).__name__)
+        threads = [threading.Thread(target=settle) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=20)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(outcomes, ["settled", "settled"])
+        self.assertEqual(self.ledger.status(self.objective_id)["settled_cost_usd"], "0.120000")

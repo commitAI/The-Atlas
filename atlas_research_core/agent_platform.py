@@ -555,6 +555,17 @@ class AgentAPI:
                             "status": "settled", "generation": generation,
                             "reservation": settled,
                         })
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/resolve-not-submitted", path)
+                    if match:
+                        if not self.authorize(agent, "coordinator"):
+                            return
+                        try:
+                            reservation = api.research.spend_budget.resolve_unknown_not_submitted(
+                                match.group(1), evidence=payload.get("evidence"), resolved_by=agent,
+                            )
+                        except (KeyError, ValueError) as exc:
+                            return self.respond(409, {"error": str(exc)})
+                        return self.respond(200, {"status": "released_with_evidence", "reservation": reservation})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
                         if not self.authorize(agent, "evaluator"):

@@ -54,6 +54,9 @@ class SpendBudget:
                     provider TEXT,
                     request_id TEXT,
                     cost_source TEXT,
+                    resolution_json TEXT,
+                    resolved_by TEXT,
+                    resolved_at REAL,
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL,
                     FOREIGN KEY(objective_id) REFERENCES experiment_spend_budgets(objective_id)
@@ -61,6 +64,17 @@ class SpendBudget:
                 CREATE INDEX IF NOT EXISTS spend_reservations_objective
                     ON experiment_spend_reservations(objective_id,status);
             """)
+            db.commit()
+
+            columns = ({row[1] for row in db.execute("PRAGMA table_info(experiment_spend_reservations)")}
+                       if not is_postgres(self.db_path) else
+                       {row["column_name"] for row in db.execute(
+                           "SELECT column_name FROM information_schema.columns WHERE table_name='experiment_spend_reservations'"
+                       ).fetchall()})
+            for column, sql_type in (("resolution_json", "TEXT"), ("resolved_by", "TEXT"),
+                                     ("resolved_at", "REAL" if not is_postgres(self.db_path) else "DOUBLE PRECISION")):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE experiment_spend_reservations ADD COLUMN {column} {sql_type}")
             db.commit()
 
     @contextmanager
@@ -262,6 +276,43 @@ class SpendBudget:
             db.commit()
         return self.reservation(experiment_id)
 
+    def resolve_unknown_not_submitted(self, experiment_id: str, *, evidence: dict,
+                                      resolved_by: str) -> dict:
+        """Release an unknown reservation only with auditable pre-send evidence."""
+        if not isinstance(evidence, dict):
+            raise ValueError("resolution evidence must be an object")
+        if evidence.get("kind") != "transport_failure_before_request_write":
+            raise ValueError("evidence kind must establish failure before request write")
+        reference, detail = evidence.get("reference"), evidence.get("detail")
+        if not isinstance(reference, str) or not reference.strip() or len(reference) > 500:
+            raise ValueError("evidence reference is required and must be at most 500 characters")
+        if not isinstance(detail, str) or not detail.strip() or len(detail) > 2000:
+            raise ValueError("evidence detail is required and must be at most 2000 characters")
+        if not isinstance(resolved_by, str) or not resolved_by.strip() or len(resolved_by) > 128:
+            raise ValueError("resolved_by is required and must be at most 128 characters")
+        import json
+        now = time.time()
+        encoded = json.dumps({"kind": evidence["kind"], "reference": reference.strip(),
+                              "detail": detail.strip()}, sort_keys=True)
+        with self._session() as db:
+            db.execute("BEGIN IMMEDIATE")
+            lock = " FOR UPDATE" if is_postgres(self.db_path) else ""
+            row = db.execute(
+                "SELECT status FROM experiment_spend_reservations WHERE experiment_id=?" + lock,
+                (experiment_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError("spend reservation not found")
+            if row["status"] != "unknown":
+                raise ValueError("only unknown reservations can use evidence-backed resolution")
+            db.execute("""
+                UPDATE experiment_spend_reservations
+                SET status='released',resolution_json=?,resolved_by=?,resolved_at=?,updated_at=?
+                WHERE experiment_id=? AND status='unknown'
+            """, (encoded, resolved_by.strip(), now, now, experiment_id))
+            db.commit()
+        return self.reservation(experiment_id)
+
     def reservation(self, experiment_id: str) -> dict:
         with self._session() as db:
             row = db.execute(
@@ -274,6 +325,11 @@ class SpendBudget:
         item["reserved_cost_usd"] = _usd(int(item.pop("reserved_microusd")))
         actual = item.pop("actual_microusd")
         item["actual_cost_usd"] = None if actual is None else _usd(int(actual))
+        if item.get("resolution_json"):
+            import json
+            item["resolution_evidence"] = json.loads(item.pop("resolution_json"))
+        else:
+            item.pop("resolution_json", None)
         return item
 
     def status(self, objective_id: str) -> dict:
