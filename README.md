@@ -152,3 +152,33 @@ The discovery module is also available as
 `atlas_research_core.openrouter_catalog.list_models()` for agent-side model
 selection and policy code. It deliberately does not choose a model, create a
 key, read credentials, or make inference calls.
+
+
+### Transactional spend ledger foundation
+
+The spend ledger stores USD values as integer micro-USD and supports atomic
+objective budgets, idempotent experiment reservations, authoritative settlement,
+and conservative handling of unknown provider outcomes:
+
+```python
+from atlas_research_core.spend_budget import SpendBudget
+
+budget = SpendBudget("atlas-platform.sqlite")
+budget.set_budget(objective_id, "5.00")
+budget.reserve(objective_id, experiment_id, "0.75", provider="openrouter")
+# If the provider outcome is ambiguous, retain the reservation:
+budget.mark_unknown(experiment_id, request_id="provider-request-id")
+# Settle only after authoritative cost reconciliation:
+budget.settle(
+    experiment_id, "0.42", cost_source="provider billing metadata",
+    authoritative=True,
+)
+print(budget.status(objective_id))
+```
+
+A reservation is not a provider-side hard cap. The caller must reserve a
+conservative worst-case amount before dispatch. Unknown outcomes retain the
+full reservation; release is permitted only with positive confirmation that
+no provider request was submitted. This ledger is a persistence primitive;
+coordinator claim/lease and remote API integration remain required before
+autonomous paid experiments are safe.
