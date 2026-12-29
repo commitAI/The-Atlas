@@ -105,3 +105,27 @@ The routing setting accepts OpenRouter provider preferences as a JSON object. If
 Optional attribution headers can be set with `OPENROUTER_HTTP_REFERER` and `OPENROUTER_APP_TITLE`. The response artifact preserves the requested and returned model identifiers, OpenRouter generation ID, request ID, provider-routing preferences, finish reason, and returned usage data (including cost when supplied by OpenRouter). The generation ID can be used to audit the serving provider and final billing in OpenRouter's generation history.
 
 Atlas records usage metadata but does not yet enforce an objective-level monetary budget. Set account/key limits in OpenRouter and keep experiments bounded until Atlas's transactional budget enforcement is implemented. Model and provider availability, pricing, and data handling are determined by OpenRouter and the selected upstream endpoint; review them before running research involving sensitive data.
+
+
+### OpenRouter model discovery
+
+The live public model catalogue can be queried without an API key and without
+making an inference request or spending credits:
+
+```bash
+atlas-openrouter-models --search "reasoning" --limit 20
+atlas-openrouter-models --json
+```
+
+The command retrieves model IDs, descriptions, context lengths, supported
+parameters, input/output modalities, and catalogue pricing. Token prices are
+shown in USD per million tokens; request and image prices retain their direct
+USD units. Negative or missing catalogue prices are reported as
+`variable/unknown`, never as zero. This is discovery metadata, not a quote for
+a particular routed request: actual usage and cost must be read from the
+inference response or the corresponding OpenRouter generation record.
+
+The discovery module is also available as
+`atlas_research_core.openrouter_catalog.list_models()` for agent-side model
+selection and policy code. It deliberately does not choose a model, create a
+key, read credentials, or make inference calls.

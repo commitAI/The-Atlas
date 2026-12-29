@@ -33,6 +33,15 @@
       ]
     },
     {
+      "task": "discover_openrouter_models_and_catalogue_pricing",
+      "read": [
+        "atlas_research_core/openrouter_catalog.py",
+        "tests/test_openrouter_catalog.py",
+        "pyproject.toml",
+        "README.md"
+      ]
+    },
+    {
       "task": "configure_model_providers",
       "read": [
         "atlas_research_core/providers.py",
