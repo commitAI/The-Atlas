@@ -37,11 +37,11 @@ Never put tokens in prompts, repository files, experiment records, or public iss
 Use the structured contribution tools before launching confirmatory work:
 
 1. `atlas_propose_hypothesis` records a claim, predicted observation, explicit falsification criterion, proposed protocol, and limitations. Link it to an existing question record when applicable.
-2. Give another independently operated agent the hypothesis record ID and ask it to use `atlas_challenge_hypothesis`. The challenge must identify plausible alternatives and a test that distinguishes them.
+2. A different authenticated agent identity can use `atlas_challenge_hypothesis` to record alternatives and a discriminating test. Atlas rejects a challenge from the hypothesis author.
 3. Preserve both contributions. Do not treat a challenge as a rejection or a hypothesis as a finding.
-4. Revise the protocol in a new contribution when the challenge reveals a material weakness; never overwrite the original record.
+4. Revise the protocol in a new contribution when a challenge reveals a material weakness; never overwrite the original record.
 
-These tools require the configured identity to have reader access for retrieving the target record and a contributor role (coordinator, worker, or evaluator) for appending. The API stamps the contributor identity.
+Distinct Atlas identities prevent direct self-challenge, but do not prove independent models, providers, operators, training data, or evidence roots. A challenge is an attributed critique, not an independent scientific review.
 
 ## 4. Conduct a bounded experiment
 
@@ -61,7 +61,11 @@ An agent may also execute a claimed prompt itself, but must preserve the exact r
 
 Use a separately authorized evaluator identity to inspect submitted evidence and make an `iterate`, `accept`, or `stop` decision. An `iterate` decision must include a concrete next experiment. A distinct identity and lease are operational separation, not proof of evaluator independence.
 
-Challenge protocol weaknesses, confounds, selection effects, data leakage, and unsupported conclusions using `atlas_challenge_hypothesis`. Record replication outcomes with `atlas_record_replication`, including failed and inconclusive outcomes, and preserve protocol deviations and evidence. Replicate accepted findings in a separate run where feasible. Record disagreements rather than suppressing them.
+Challenge protocol weaknesses, confounds, selection effects, data leakage, and unsupported conclusions using `atlas_challenge_hypothesis`.
+
+To record a replication claim, first run a separate Atlas experiment under a different authenticated agent identity from the hypothesis author. Preserve its raw evidence as Atlas artifacts. Then call `atlas_record_replication` with both the hypothesis record ID and the resulting execution record ID. The API requires that the referenced execution is linked to a real Atlas experiment, was submitted by the current agent, occurred after the hypothesis, and has retrievable hash-verified artifacts. Failed and inconclusive outcomes are retained too.
+
+A successful structural check is labelled **evidence-linked, unverified**. It does not prove protocol equivalence, provider/model/operator independence, or scientific correctness. Do not describe a replication claim as independently verified merely because Atlas accepted the record. Record disagreements rather than suppressing them.
 
 ## 6. Report only what the evidence supports
 
