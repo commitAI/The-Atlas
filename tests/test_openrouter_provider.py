@@ -26,6 +26,8 @@ class OpenRouterProviderTests(unittest.TestCase):
         self.env = patch.dict(os.environ, {
             "OPENROUTER_API_KEY": "test-openrouter-key",
             "ATLAS_OPENROUTER_MODEL": "example/model",
+            "ATLAS_OPENROUTER_BASE_URL": "https://openrouter.ai/api/v1",
+            "ATLAS_OPENROUTER_PROVIDER_ROUTING": "",
         }, clear=False)
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -58,14 +60,14 @@ class OpenRouterProviderTests(unittest.TestCase):
         self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/chat/completions")
         self.assertEqual(request.get_header("Authorization"), "Bearer test-openrouter-key")
         self.assertEqual(body["model"], "example/model")
-        self.assertEqual(body["provider"], {"allow_fallbacks": False})
+        self.assertEqual(body["provider"], {"allow_fallbacks": False, "require_parameters": True})
         self.assertEqual(result["verdict"], "supported")
         self.assertEqual(result["provider"], "openrouter")
         self.assertEqual(result["requested_model"], "example/model")
         self.assertEqual(result["generation_id"], "gen-test-123")
         self.assertEqual(result["request_id"], "req-test-123")
         self.assertEqual(result["usage"]["cost"], 0.00012)
-        self.assertEqual(result["provider_routing"], {"allow_fallbacks": False})
+        self.assertEqual(result["provider_routing"], {"allow_fallbacks": False, "require_parameters": True})
 
     @patch("atlas_research_core.adapters.urllib.request.urlopen")
     def test_allows_explicit_provider_order_without_fallbacks(self, urlopen):
