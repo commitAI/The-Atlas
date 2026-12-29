@@ -15,7 +15,7 @@ from .database import connect_database, is_postgres
 
 RECORD_TYPES = {
     "question", "hypothesis", "protocol", "execution", "observation",
-    "analysis", "critique", "replication", "synthesis", "decision",
+    "analysis", "critique", "replication", "synthesis", "decision", "self_model",
 }
 RELATIONS = {
     "supports", "contradicts", "replicates", "fails_to_replicate", "extends",
