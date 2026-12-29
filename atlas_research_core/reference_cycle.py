@@ -123,7 +123,7 @@ def run_reference_cycle(
     observation = append(
         "observation", "atlas-demo-worker", "observation",
         "Fixture observation: no measured difference",
-        "Both synthetic conditions have the same illustrative score.",
+        "Both synthetic conditions have the same illustrative unsupported-claim rate.",
         {"status": "synthetic_fixture",
          "baseline_unsupported_claim_rate": 0.50,
          "cooperation_unsupported_claim_rate": 0.50,
@@ -135,7 +135,7 @@ def run_reference_cycle(
     analysis = append(
         "analysis", "atlas-agent-gamma-demo", "analysis",
         "Descriptive analysis of fixture",
-        "The fixed values show no difference; no inferential claim is possible.",
+        "The fixed unsupported-claim rates show no difference; no inferential claim is possible.",
         {"result": "inconclusive_fixture",
          "difference": 0.0,
          "inferential_statistics": None,
