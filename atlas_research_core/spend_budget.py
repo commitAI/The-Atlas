@@ -154,8 +154,10 @@ class SpendBudget:
         if existing is not None:
             if existing["objective_id"] != objective_id or int(existing["reserved_microusd"]) != amount:
                 raise ValueError("experiment already has a different spend reservation")
-            if existing["status"] not in ("reserved", "unknown"):
-                raise ValueError("finalized reservation cannot authorize another provider attempt")
+            if existing["status"] != "reserved":
+                raise ValueError(
+                    "reservation may already have been dispatched; reconcile it before another attempt"
+                )
             return dict(existing)
         totals = self._totals(db, objective_id)
         committed = totals["settled_microusd"] + totals["reserved_microusd"]
