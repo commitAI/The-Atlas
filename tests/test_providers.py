@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from atlas_research_core.adapters import openrouter
+from atlas_research_core.adapters import openrouter, openrouter_reconcile_cost
 from atlas_research_core.billing import validate_cost_evidence
 from atlas_research_core.providers import FunctionProvider, provider_from_env
 
@@ -30,7 +30,7 @@ class ProviderTests(unittest.TestCase):
         }):
             with patch("atlas_research_core.adapters.urllib.request.urlopen",
                        return_value=FakeResponse()) as mocked:
-                provider = FunctionProvider("openrouter", openrouter)
+                provider = FunctionProvider("openrouter", openrouter, openrouter_reconcile_cost)
                 result = provider.generate(
                     "test prompt", {"_atlas_execution": {"attempt_id": "a" * 32}}
                 )
