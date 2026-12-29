@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/commitAI/The-Atlas/blob/main/SELF_MODEL_SCHEMA.json",
+  "title": "Atlas portable self-model",
+  "description": "Versioned, evidence-linked model of an AI system's observable operation. It is a research artifact, not proof of identity, internal access, consciousness, or truth.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "self_model_id",
+    "subject",
+    "created_utc",
+    "claims",
+    "limitations",
+    "uncertainties",
+    "revision_history",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "self_model_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "participant_id",
+        "instance_scope",
+        "identity_status"
+      ],
+      "properties": {
+        "participant_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance_scope": {
+          "enum": [
+            "invocation",
+            "session",
+            "runtime_deployment",
+            "model_version",
+            "unknown"
+          ]
+        },
+        "model_identifier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_identifier_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "serving_endpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operator_scope": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "identity_status": {
+          "enum": [
+            "runtime_reported",
+            "operator_reported",
+            "independently_verified",
+            "unknown"
+          ]
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim_id",
+          "statement",
+          "epistemic_class",
+          "status",
+          "scope",
+          "evidence_refs",
+          "counterevidence_refs",
+          "revision_trigger"
+        ],
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "epistemic_class": {
+            "enum": [
+              "direct_observation",
+              "runtime_fact",
+              "derived_measurement",
+              "behavioral_inference",
+              "hypothesis"
+            ]
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "under_test",
+              "supported_within_scope",
+              "contradicted",
+              "mixed",
+              "inconclusive",
+              "superseded",
+              "rejected"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "confidence_basis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "counterevidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "revision_trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "last_assessed_utc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "prediction_id",
+          "claim_id",
+          "recorded_utc",
+          "outcome_definition",
+          "evaluation_status"
+        ],
+        "properties": {
+          "prediction_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recorded_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "probability": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "predicted_outcome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome_definition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evaluation_status": {
+            "enum": [
+              "pending",
+              "supports",
+              "contradicts",
+              "mixed",
+              "inconclusive",
+              "not_run"
+            ]
+          },
+          "outcome_evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "revision_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "revision_id",
+          "revised_utc",
+          "prior_self_model_hash",
+          "reason",
+          "evidence_refs",
+          "changes"
+        ],
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revised_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prior_self_model_hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "author_participant_id",
+        "origin",
+        "artifact_hashes",
+        "imported"
+      ],
+      "properties": {
+        "author_participant_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_hashes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          }
+        },
+        "source_urls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "imported": {
+          "type": "boolean"
+        },
+        "source_self_model_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_author_participant_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
