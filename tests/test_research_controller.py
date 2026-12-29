@@ -75,7 +75,7 @@ class ResearchControllerTests(unittest.TestCase):
         from atlas_research_core.spend_budget import SpendBudget
         budget = SpendBudget(self.temp.name + "/research.sqlite")
         budget.set_budget(self.objective_id, "1.00")
-        with self.assertRaisesRegex(ValueError, "max_request_cost_usd"):
+        with self.assertRaisesRegex(ValueError, "per-request reservation ceiling"):
             self.controller.claim("worker-budgeted")
         state = self.controller.get_objective(self.objective_id)
         self.assertEqual(state["experiments"][0]["status"], "queued")
@@ -104,7 +104,9 @@ class ResearchControllerTests(unittest.TestCase):
         budget.set_budget(self.objective_id, "1.00")
         with self.controller._connect() as db:
             db.execute("UPDATE experiments SET spec_json=? WHERE id=?",
-                       ('{"prompt":"bounded","max_request_cost_usd":"0.40"}', self.baseline_id))
+                       ('{"prompt":"bounded"}', self.baseline_id))
+            db.execute("UPDATE objectives SET max_request_cost_microusd=400000 WHERE id=?",
+                       (self.objective_id,))
             db.commit()
         first = self.controller.claim("worker-a", lease_seconds=10)
         with self.controller._connect() as db:
