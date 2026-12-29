@@ -20,6 +20,7 @@ atlas-agent-api = "atlas_research_core.agent_platform:main"
 atlas-worker = "atlas_research_core.worker:main"
 atlas-remote-worker = "atlas_research_core.remote_worker:main"
 atlas-remote-evaluator = "atlas_research_core.remote_evaluator:main"
+atlas-openrouter-models = "atlas_research_core.openrouter_catalog:main"
 
 [tool.setuptools.packages.find]
 include = ["atlas_research_core*"]
