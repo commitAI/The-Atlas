@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
+from .adapters import openrouter_generation_metadata
 from .research_commons import ResearchCommons
 from .research_contributions import (
     build_execution_contribution, publish_pending_contributions as publish_outbox,
@@ -276,6 +277,7 @@ class AgentAPI:
                                               "claim": "/v1/research/claim",
                                               "heartbeat": "/v1/research/experiments/{id}/heartbeat",
                                               "results": "/v1/research/experiments/{id}/results",
+                                              "reconcile_spend": "/v1/research/experiments/{id}/reconcile",
                                               "evaluation": "/v1/research/experiments/{id}/evaluation",
                                               "pending_evaluations": "/v1/research/evaluations/pending",
                                               "claim_evaluation": "/v1/research/evaluations/claim",
@@ -493,6 +495,52 @@ class AgentAPI:
                             "research_record_id": contribution["record_id"],
                             "contribution_status": api.research.contribution_status(match.group(1)),
                             "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
+                        })
+                    match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/reconcile", path)
+                    if match:
+                        if not self.authorize(agent, "coordinator"):
+                            return
+                        experiment_id = match.group(1)
+                        try:
+                            experiment = api.research.get_experiment(experiment_id)
+                            reservation = api.research.spend_budget.reservation(experiment_id)
+                        except KeyError:
+                            return self.respond(404, {"error": "budgeted experiment or reservation not found"})
+                        if reservation["status"] == "settled":
+                            return self.respond(200, {"status": "settled", "reservation": reservation})
+                        if reservation["status"] == "released":
+                            return self.respond(409, {"error": "released reservation cannot be reconciled"})
+                        result = experiment.get("result") or {}
+                        provenance = result.get("provider_provenance")
+                        if not isinstance(provenance, dict):
+                            return self.respond(409, {"error": "provider provenance is unavailable"})
+                        generation_id = provenance.get("generation_id")
+                        expected_request_id = provenance.get("request_id")
+                        if not isinstance(generation_id, str) or not isinstance(expected_request_id, str):
+                            return self.respond(409, {"error": "generation and request IDs are required"})
+                        try:
+                            generation = openrouter_generation_metadata(generation_id)
+                        except Exception as exc:
+                            api.research.spend_budget.mark_unknown(
+                                experiment_id, request_id=expected_request_id
+                            )
+                            return self.respond(502, {
+                                "error": "provider generation could not be authoritatively reconciled",
+                                "detail": str(exc)[:500],
+                                "reservation": api.research.spend_budget.reservation(experiment_id),
+                            })
+                        if generation.get("request_id") != expected_request_id:
+                            return self.respond(409, {
+                                "error": "provider request ID does not match the submitted generation provenance"
+                            })
+                        settled = api.research.spend_budget.settle(
+                            experiment_id, generation["total_cost"],
+                            cost_source="openrouter_generation_api.total_cost",
+                            authoritative=True, request_id=expected_request_id,
+                        )
+                        return self.respond(200, {
+                            "status": "settled", "generation": generation,
+                            "reservation": settled,
                         })
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
