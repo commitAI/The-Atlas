@@ -61,6 +61,32 @@ class SpendBudgetTests(unittest.TestCase):
                            authoritative=True)
         self.assertEqual(self.ledger.status("objective-a")["reserved_cost_usd"], "0.000000")
 
+    def test_coordinator_restart_during_settlement_is_idempotent(self):
+        self.ledger.reserve("objective-a", "experiment-restart", "0.40")
+        self.ledger.mark_unknown("experiment-restart", request_id="request-restart")
+        restarted = SpendBudget(self.path)
+        first = restarted.settle(
+            "experiment-restart", "0.17",
+            cost_source="authoritative-provider-reconciliation",
+            authoritative=True, request_id="request-restart",
+        )
+        after_second_restart = SpendBudget(self.path)
+        repeated = after_second_restart.settle(
+            "experiment-restart", "0.17",
+            cost_source="replayed-reconciliation",
+            authoritative=True, request_id="request-restart",
+        )
+        self.assertEqual(first["status"], "settled")
+        self.assertEqual(repeated["actual_cost_usd"], "0.170000")
+        self.assertEqual(after_second_restart.status("objective-a")["settled_cost_usd"], "0.170000")
+        self.assertEqual(after_second_restart.status("objective-a")["reserved_cost_usd"], "0.000000")
+        with self.assertRaisesRegex(ValueError, "different amount"):
+            after_second_restart.settle(
+                "experiment-restart", "0.18",
+                cost_source="conflicting-provider-reconciliation",
+                authoritative=True, request_id="request-restart",
+            )
+
     def test_release_requires_positive_non_submission_confirmation(self):
         self.ledger.reserve("objective-a", "experiment-a", "0.25")
         with self.assertRaises(ValueError):
