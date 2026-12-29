@@ -251,25 +251,32 @@ the coordinator blocks a blind retry until reconciliation. The
 remote objective creation endpoint accepts the same `max_cost_usd` and
 `max_request_cost_usd` fields.
 
-This is an initial enforcement slice, not yet the complete spend lifecycle:
-provider dispatch provenance and authenticated budget status are now
-preserved in the worker result, and the local OpenRouter worker reconciles
-generation cost through OpenRouter's read-only `GET /api/v1/generation?id=...`
-metadata endpoint before settling. Missing IDs, missing `total_cost`, or lookup
-failures leave the reservation in the unknown state.
+The spend lifecycle now includes transactional reservations, authoritative
+settlement, conservative unknown-outcome handling, evidence-backed release
+when transport evidence proves no request bytes could have been written,
+PostgreSQL concurrency coverage, and restart/interruption tests. The
+coordinator records durable provider-attempt IDs before dispatch; dispatched
+attempts are not blindly retried, including on unbudgeted objectives.
 
-Remote workers submit their provider generation ID and request ID as
-provenance only; the API does not trust a worker-supplied cost. A coordinator
-can call the authenticated
-`POST /v1/research/experiments/{id}/reconcile` endpoint. The coordinator
-queries OpenRouter itself using its server-side `OPENROUTER_API_KEY`, verifies
-that the provider's request ID matches the submitted request provenance, and
-then settles from the provider's `total_cost`. If the coordinator cannot
-access that generation or the IDs do not match, the reservation remains held.
-This requires the coordinator's key to have access to the same OpenRouter
-account/generation.
+For OpenRouter, local workers can reconcile a returned generation ID through
+the read-only `GET /api/v1/generation?id=...` endpoint. Remote workers submit
+generation and request IDs as provenance only; the coordinator performs the
+lookup with its server-side `OPENROUTER_API_KEY` and settles only from
+provider-reported `total_cost`. The coordinator key must have access to the
+same OpenRouter account and generation.
 
-Still outstanding: safe release after confirmed pre-dispatch failures,
-verified PostgreSQL integration tests, and the broader failure and
-concurrent-settlement test matrix. Do not treat this as permission to enable
-unattended paid execution.
+If the response carrying a generation ID is lost, recovery is operator-assisted:
+when OpenRouter's **Save request metadata** setting was enabled before dispatch,
+an operator can find the generation in Logs/Activity and submit its generation
+ID to the coordinator. Atlas verifies the saved `atlas_attempt_id` before
+settling. OpenRouter has no generation-list endpoint, and metadata saving is
+off by default; without saved matching metadata, the reservation remains
+unknown. Atlas does not infer zero cost or retry the attempt.
+
+The implementation is still deliberately conservative, not a provider-side
+hard spending cap. The reservation bounds Atlas-authorized concurrent work;
+actual upstream billing and account-level limits remain controlled by the
+provider. Provider-neutral reconciliation for additional providers, operational
+deployment validation, and a complete unattended multi-agent paid-run
+readiness review remain separate work. Do not treat these foundations as
+permission to enable unattended paid execution.
