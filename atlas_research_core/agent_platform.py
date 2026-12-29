@@ -262,7 +262,7 @@ class AgentAPI:
                         "capabilities": ["legacy-task-discovery", "legacy-task-submission",
                                          "legacy-task-claiming-without-lease", "artifact-upload", "artifact-retrieval",
                                          "research-objectives", "experiment-leasing",
-                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification"],
+                                         "leased-evaluator-workflow", "bounded-automatic-iteration", "remote-evaluator-queue", "evaluator-leasing", "shared-research-records", "append-only-contributions", "hash-chain-verification", "structured-hypotheses", "identity-separated-challenges", "execution-linked-replication-claims-with-artifact-checks"],
                         "legacy_task_api_note": "The generic task queue is retained for compatibility. Claims have no renewable lease or expiry/recovery; use research objective and experiment lease endpoints for distributed research.",
                         "endpoints": {"tasks": "/v1/tasks", "claim": "/v1/tasks/claim",
                                       "results": "/v1/tasks/{task_id}/results",
