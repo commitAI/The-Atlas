@@ -17,6 +17,10 @@ from typing import Any
 from .artifact_store import ArtifactStore, artifact_store_from_env
 from .providers import ModelProvider, provider_from_env
 from .research_controller import ResearchController
+from .research_commons import ResearchCommons
+from .research_contributions import (
+    build_execution_contribution, publish_pending_contributions, verify_artifacts,
+)
 
 
 def _index_artifact(controller: ResearchController, metadata: dict[str, str], worker_id: str) -> None:
@@ -39,6 +43,8 @@ def _index_artifact(controller: ResearchController, metadata: dict[str, str], wo
 def run_once(controller: ResearchController, provider: ModelProvider,
              artifacts: ArtifactStore, worker_id: str,
              *, lease_seconds: int = 300) -> dict[str, Any] | None:
+    commons = ResearchCommons(controller.db_path)
+    publish_pending_contributions(controller, commons)
     experiment = controller.claim(worker_id, lease_seconds=lease_seconds)
     if experiment is None:
         return None
@@ -85,11 +91,18 @@ def run_once(controller: ResearchController, provider: ModelProvider,
     result_artifact = artifacts.put(encoded, content_type="application/json")
     _index_artifact(controller, result_artifact, worker_id)
     result_payload["artifact_refs"] = [request_artifact["sha256"], result_artifact["sha256"]]
-    controller.submit_result(experiment["id"], worker_id, result_payload)
+    verify_artifacts(artifacts, result_payload)
+    experiment_context = controller.get_experiment(experiment["id"])
+    contribution = build_execution_contribution(commons, experiment_context, worker_id, result_payload)
+    controller.submit_result(experiment["id"], worker_id, result_payload, contribution=contribution)
+    publication = publish_pending_contributions(controller, commons)
     return {
         "experiment_id": experiment["id"],
         "execution_status": outcome,
         "artifact_refs": result_payload["artifact_refs"],
+        "research_record_id": contribution["record_id"],
+        "contribution_status": controller.contribution_status(experiment["id"]),
+        "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
         "submitted": True,
     }
 

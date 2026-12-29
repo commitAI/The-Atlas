@@ -63,10 +63,15 @@ jobs:
           python - "$RUN_DIR/atlas.sqlite" "$OBJECTIVE_ID" <<'PY'
           import sys
           from atlas_research_core.research_controller import ResearchController
+          from atlas_research_core.research_commons import ResearchCommons
           state = ResearchController(sys.argv[1]).get_objective(sys.argv[2])
           assert state["experiments"][0]["status"] == "awaiting_evaluation"
           assert state["experiments"][0]["result"]["execution_status"] == "completed"
           assert len(state["experiments"][0]["result"]["artifact_refs"]) == 2
+          records = ResearchCommons(sys.argv[1]).list_for_objective(sys.argv[2])
+          executions = [item["record"] for item in records if item["record"]["record_type"] == "execution"]
+          assert len(executions) == 1, executions
+          assert executions[0]["provenance"]["artifact_hashes"] == state["experiments"][0]["result"]["artifact_refs"]
           PY
       - name: Run demo-to-ledger integration smoke test
         run: |

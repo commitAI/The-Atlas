@@ -21,6 +21,10 @@ from urllib.parse import parse_qs, urlparse
 from .artifact_store import artifact_store_from_env
 from .research_controller import ResearchController
 from .research_commons import ResearchCommons
+from .research_contributions import (
+    build_execution_contribution, publish_pending_contributions as publish_outbox,
+    verify_artifacts,
+)
 
 MAX_BODY = 8 * 1024 * 1024
 TASK_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -84,6 +88,11 @@ class AgentAPI:
         # Tasks, artifacts, objectives, and experiment lineage share one metadata database.
         self.research = ResearchController(db_path)
         self.commons = ResearchCommons(db_path)
+        # A process restart is also an opportunity to recover interrupted publications.
+        self.flush_contributions()
+
+    def flush_contributions(self):
+        return publish_outbox(self.research, self.commons)
 
     def handler(self):
         api = self
@@ -192,6 +201,7 @@ class AgentAPI:
                 agent = self.authenticate()
                 if agent is None:
                     return
+                api.flush_contributions()
                 if path.path == "/v1/research/search":
                     if not self.authorize(agent, "reader"):
                         return
@@ -290,6 +300,7 @@ class AgentAPI:
                 agent = self.authenticate()
                 if agent is None:
                     return
+                api.flush_contributions()
                 try:
                     payload = self.body()
                     path = urlparse(self.path).path
@@ -364,40 +375,20 @@ class AgentAPI:
                         if not self.authorize(agent, "worker"):
                             return
                         submitted_result = payload.get("result", {})
-                        api.research.submit_result(match.group(1), agent, submitted_result)
+                        if not isinstance(submitted_result, dict):
+                            return self.respond(400, {"error": "result must be an object"})
                         experiment = api.research.get_experiment(match.group(1))
-                        relations = []
-                        question_id = api.commons.objective_record_id(experiment["objective_id"])
-                        protocol_id = api.commons.experiment_record_id(match.group(1), "protocol")
-                        if question_id:
-                            relations.append({"relation": "depends_on", "target_record_id": question_id})
-                        if protocol_id:
-                            relations.append({"relation": "depends_on", "target_record_id": protocol_id})
-                        raw_artifacts = submitted_result.get("artifact_refs", [])
-                        if not isinstance(raw_artifacts, list):
-                            raw_artifacts = []
-                        artifact_hashes = [item for item in raw_artifacts
-                                           if isinstance(item, str) and re.fullmatch(r"[0-9a-fA-F]{64}", item)]
-                        execution = api.commons.append(agent, {
-                            "record_type": "execution",
-                            "title": "Execution: " + experiment["objective"]["title"],
-                            "summary": "Worker submitted an execution result for experiment " + match.group(1) + ".",
-                            "content": {"objective_id": experiment["objective_id"],
-                                        "experiment_id": match.group(1),
-                                        "iteration": experiment["iteration"],
-                                        "kind": experiment["kind"],
-                                        "worker_id": agent,
-                                        "spec": experiment["spec"],
-                                        "result": submitted_result},
-                            "limitations": ["Worker-submitted result is awaiting evaluator review; submission is not validation."],
-                            "relations": relations,
-                            "provenance": {"origin": "Atlas worker result submission",
-                                           "artifact_hashes": artifact_hashes}
+                        verify_artifacts(api.artifacts, submitted_result)
+                        contribution = build_execution_contribution(api.commons, experiment, agent, submitted_result)
+                        api.research.submit_result(match.group(1), agent, submitted_result,
+                                                   contribution=contribution)
+                        publication = api.flush_contributions()
+                        return self.respond(202, {
+                            "status": "awaiting_evaluation",
+                            "research_record_id": contribution["record_id"],
+                            "contribution_status": api.research.contribution_status(match.group(1)),
+                            "publication_error": publication["failed"][0]["error"] if publication["failed"] else None,
                         })
-                        api.commons.link_experiment(match.group(1), experiment["objective_id"],
-                                                    execution["record"]["record_id"], "execution")
-                        return self.respond(202, {"status": "awaiting_evaluation",
-                                                  "research_record_id": execution["record"]["record_id"]})
                     match = re.fullmatch(r"/v1/research/experiments/([0-9a-f]{32})/evaluation", path)
                     if match:
                         if not self.authorize(agent, "evaluator"):

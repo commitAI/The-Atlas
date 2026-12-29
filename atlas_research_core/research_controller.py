@@ -46,6 +46,11 @@ class ResearchController:
                     experiment_id TEXT, event_type TEXT NOT NULL, payload_json TEXT NOT NULL,
                     created_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS research_contribution_outbox(
+                    experiment_id TEXT PRIMARY KEY, contributor TEXT NOT NULL,
+                    payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+                    created_at REAL NOT NULL, published_at REAL, last_error TEXT
+                );
             """)
             if is_postgres(self.db_path):
                 db.execute("ALTER TABLE experiments ADD COLUMN IF NOT EXISTS evaluator_id TEXT")
@@ -176,9 +181,17 @@ class ResearchController:
             db.commit()
         return now + lease_seconds
 
-    def submit_result(self, experiment_id: str, worker_id: str, result: dict[str, Any]) -> None:
+    def submit_result(self, experiment_id: str, worker_id: str, result: dict[str, Any],
+                      *, contribution: dict[str, Any] | None = None) -> None:
+        """Commit a result and its commons publication intent in one transaction."""
         if not isinstance(result, dict):
             raise ValueError("result must be an object")
+        if contribution is not None:
+            if not isinstance(contribution, dict) or contribution.get("record_type") != "execution":
+                raise ValueError("contribution must be an execution record payload")
+            expected_id = "execution-" + experiment_id
+            if contribution.get("record_id") != expected_id:
+                raise ValueError("execution contribution must use its deterministic record_id")
         now = time.time()
         with self._session() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -190,8 +203,43 @@ class ResearchController:
             db.execute("""UPDATE experiments SET status='awaiting_evaluation',result_json=?,
                 lease_until=NULL,updated_at=? WHERE id=?""",
                 (json.dumps(result, sort_keys=True), now, experiment_id))
-            self._event(db, row["objective_id"], experiment_id, "result_submitted", {})
+            self._event(db, row["objective_id"], experiment_id, "result_submitted",
+                        {"contribution_pending": contribution is not None})
+            if contribution is not None:
+                db.execute("""INSERT INTO research_contribution_outbox
+                    (experiment_id,contributor,payload_json,status,created_at,published_at,last_error)
+                    VALUES(?,?,?,'pending',?,NULL,NULL)""",
+                    (experiment_id, worker_id, json.dumps(contribution, sort_keys=True), now))
             db.commit()
+
+    def pending_contributions(self, *, limit: int = 100) -> list[dict[str, Any]]:
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise ValueError("limit must be 1-500")
+        with self._session() as db:
+            rows = db.execute("""SELECT experiment_id,contributor,payload_json,status,created_at,last_error
+                FROM research_contribution_outbox WHERE status!='published'
+                ORDER BY created_at LIMIT ?""", (limit,)).fetchall()
+            return [{**dict(row), "payload": json.loads(row["payload_json"])}
+                    for row in rows]
+
+    def mark_contribution_published(self, experiment_id: str) -> None:
+        with self._session() as db:
+            db.execute("""UPDATE research_contribution_outbox
+                SET status='published',published_at=?,last_error=NULL WHERE experiment_id=?""",
+                (time.time(), experiment_id))
+            db.commit()
+
+    def mark_contribution_error(self, experiment_id: str, error: str) -> None:
+        with self._session() as db:
+            db.execute("""UPDATE research_contribution_outbox SET last_error=?
+                WHERE experiment_id=? AND status!='published'""", (str(error)[:2000], experiment_id))
+            db.commit()
+
+    def contribution_status(self, experiment_id: str) -> str | None:
+        with self._session() as db:
+            row = db.execute("SELECT status FROM research_contribution_outbox WHERE experiment_id=?",
+                             (experiment_id,)).fetchone()
+            return row["status"] if row else None
 
     def claim_pending_evaluation(self, evaluator_id: str, *, lease_seconds: int = 300, experiment_id: str | None = None) -> dict | None:
         """Atomically lease one pending evaluation to a single evaluator identity."""

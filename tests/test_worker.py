@@ -5,6 +5,7 @@ from pathlib import Path
 
 from atlas_research_core.artifact_store import FileArtifactStore
 from atlas_research_core.research_controller import ResearchController
+from atlas_research_core.research_commons import ResearchCommons
 from atlas_research_core.worker import run_once
 
 
@@ -35,6 +36,15 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(request["spec"]["prompt"], "Return a test response")
             response = json.loads(artifacts.get(experiment["result"]["artifact_refs"][1]))
             self.assertEqual(response["response"]["text"], "answer")
+            commons = ResearchCommons(root / "research.sqlite")
+            records = commons.list_for_objective(objective["objective_id"])
+            executions = [item["record"] for item in records
+                          if item["record"]["record_type"] == "execution"]
+            self.assertEqual(len(executions), 1)
+            self.assertEqual(executions[0]["record_id"], "execution-" + experiment["id"])
+            self.assertEqual(executions[0]["provenance"]["contributor"], "worker-a")
+            self.assertEqual(len(executions[0]["provenance"]["artifact_hashes"]), 2)
+            self.assertEqual(controller.contribution_status(experiment["id"]), "published")
 
     def test_worker_records_provider_failure_as_result(self):
         class BrokenProvider:
@@ -54,6 +64,11 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(result["execution_status"], "execution_error")
             self.assertEqual(state["experiments"][0]["result"]["error"]["message"],
                              "provider unavailable")
+            commons = ResearchCommons(root / "research.sqlite")
+            executions = [item["record"] for item in commons.list_for_objective(objective["objective_id"])
+                          if item["record"]["record_type"] == "execution"]
+            self.assertEqual(len(executions), 1)
+            self.assertEqual(executions[0]["content"]["result"]["execution_status"], "execution_error")
 
 
 if __name__ == "__main__":
