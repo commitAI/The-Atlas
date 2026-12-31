@@ -72,6 +72,34 @@ class ResearchCommonsTests(unittest.TestCase):
         self.assertTrue(self.commons.verify_chain()["valid"])
         self.assertEqual(self.commons.verify_chain()["records_checked"], 1)
 
+    def test_retry_distinguishes_stored_json_values_inside_nested_results(self):
+        for index, (first, changed) in enumerate(((True, 1), (0, False), (1, 1.0))):
+            with self.subTest(first=first, changed=changed):
+                record_id = f"observation-{index}"
+                payload = self.contribution(
+                    record_id=record_id, record_type="observation",
+                    content={"trials": [{"result": first}]},
+                )
+                saved = self.commons.append("agent-a", payload)
+                payload["content"] = {"trials": [{"result": changed}]}
+                with self.assertRaisesRegex(ValueError, "different contribution"):
+                    self.commons.append("agent-a", payload)
+                self.assertEqual(self.commons.get(record_id), saved)
+        self.assertEqual(self.commons.verify_chain()["records_checked"], 3)
+
+    def test_retry_still_matches_reordered_keys_and_normalized_title(self):
+        payload = self.contribution(
+            record_id="same", title="  First observation  ",
+            content={"values": [True, 0], "count": 2},
+        )
+        saved = self.commons.append("agent-a", payload)
+        self.commons.append("agent-b", self.contribution(record_id="later"))
+        retry = dict(payload, title="First observation", content={"count": 2, "values": [True, 0]})
+        self.assertEqual(self.commons.append("agent-a", retry), saved)
+        chain = self.commons.verify_chain()
+        self.assertTrue(chain["valid"])
+        self.assertEqual(chain["records_checked"], 2)
+
     def test_record_validation_rejects_empty_limitations(self):
         with self.assertRaisesRegex(ValueError, "limitations"):
             self.commons.append("agent-a", self.contribution(limitations=[]))

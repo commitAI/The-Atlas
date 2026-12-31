@@ -119,7 +119,12 @@ class ResearchCommons:
                 stored = json.loads(existing["record_json"])
                 stable_fields = ("record_type", "title", "summary", "content", "provenance",
                                  "limitations", "relations")
-                if any(stored.get(field) != record.get(field) for field in stable_fields):
+                # Python equates True with 1, even inside a list of observations.
+                # Compare the same JSON representation we persist, ignoring key order.
+                if any(
+                    canonical_json(stored.get(field)) != canonical_json(record.get(field))
+                    for field in stable_fields
+                ):
                     raise ValueError("record_id already exists with a different contribution")
                 db.commit()
                 return {"sequence": existing["sequence"], "record": stored}
